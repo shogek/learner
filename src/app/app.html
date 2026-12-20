@@ -1,6 +1,15 @@
 <main class="experience">
-   <app-atlas-map [selected]="lithuaniaSelected()" (countrySelected)="selectLithuania()" />
-   @if (lithuaniaSelected()) {
-      <app-answer-dock [countrySelected]="lithuaniaSelected()" />
+   <app-atlas-map
+      [selected]="isLithuaniaSelected()"
+      [completion]="completedResult()"
+      (countrySelected)="selectLithuania()"
+   />
+   @if (!completedResult()) {
+      @if (lithuaniaSelected()) {
+         <app-answer-dock
+            [countrySelected]="lithuaniaSelected()"
+            (submitted)="completeLithuania($event)"
+         />
+      }
    }
 </main>

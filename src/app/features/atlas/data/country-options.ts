@@ -6,6 +6,18 @@ export interface CountryOption {
    readonly flag: string
 }
 
+export interface CountryAnswerSubmission {
+   readonly flag: CountryOption
+   readonly country: CountryOption
+}
+
+export interface CountryAnswerResult extends CountryAnswerSubmission {
+   readonly flagCorrect: boolean
+   readonly countryCorrect: boolean
+   readonly correctFlag: CountryOption
+   readonly correctCountry: CountryOption
+}
+
 export const COUNTRY_OPTIONS: readonly CountryOption[] = [
    { code: 'AL', name: 'Albania', flag: '🇦🇱' },
    { code: 'AD', name: 'Andorra', flag: '🇦🇩' },

@@ -1,7 +1,7 @@
 <section class="map-stage" aria-label="Atlas map canvas">
    <div class="map-toolbar" aria-hidden="true">
       <span class="map-mode"><span class="mode-dot"></span> ATLAS VIEW</span>
-      <span class="map-index">0 <span>/</span> 49</span>
+      <span class="map-index">{{ completion() ? '1' : '0' }} <span>/</span> 49</span>
    </div>
 
    <div class="map-canvas" aria-label="Map area">
@@ -43,10 +43,16 @@
          <g
             class="country-target"
             [class.selected]="selected()"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="selected() ? 'Lithuania selected' : 'Select Lithuania'"
-            [attr.aria-pressed]="selected()"
+            [attr.role]="completion() ? 'img' : 'button'"
+            [attr.tabindex]="completion() ? -1 : 0"
+            [attr.aria-label]="
+               completion()
+                  ? 'Lithuania completed'
+                  : selected()
+                    ? 'Lithuania selected'
+                    : 'Select Lithuania'
+            "
+            [attr.aria-pressed]="completion() ? null : selected()"
             (click)="selectCountry()"
             (keydown.enter)="activateFromKeyboard($event)"
             (keydown.space)="activateFromKeyboard($event)"
@@ -95,7 +101,44 @@
          </text>
       </svg>
 
-      @if (selected()) {
+      @if (completion(); as result) {
+         <section class="completion-card" aria-labelledby="completion-title" role="status">
+            <header class="completion-heading">
+               <div>
+                  <p class="section-kicker">COUNTRY COMPLETE</p>
+                  <h2 id="completion-title">Lithuania</h2>
+               </div>
+               <span class="completion-mark" aria-hidden="true">✓</span>
+            </header>
+
+            <div class="completed-answer" [class.is-correct]="result.flagCorrect">
+               <span class="answer-status" aria-hidden="true">
+                  {{ result.flagCorrect ? '✓' : '×' }}
+               </span>
+               <span class="completed-label">FLAG</span>
+               <span class="completed-value">
+                  <span class="completed-flag" aria-hidden="true">{{ result.flag.flag }}</span>
+                  {{ result.flag.name }}
+               </span>
+               @if (!result.flagCorrect) {
+                  <span class="correct-answer">
+                     Correct: {{ result.correctFlag.flag }} {{ result.correctFlag.name }}
+                  </span>
+               }
+            </div>
+
+            <div class="completed-answer" [class.is-correct]="result.countryCorrect">
+               <span class="answer-status" aria-hidden="true">
+                  {{ result.countryCorrect ? '✓' : '×' }}
+               </span>
+               <span class="completed-label">COUNTRY</span>
+               <span class="completed-value">{{ result.country.name }}</span>
+               @if (!result.countryCorrect) {
+                  <span class="correct-answer">Correct: {{ result.correctCountry.name }}</span>
+               }
+            </div>
+         </section>
+      } @else if (selected()) {
          <div class="selected-country" role="status">
             <span class="selected-country-dot" aria-hidden="true"></span>
             LITHUANIA SELECTED

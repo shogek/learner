@@ -1,7 +1,7 @@
-import { Component, computed, input, signal } from '@angular/core'
+import { Component, computed, input, output, signal } from '@angular/core'
 import { AnswerCardComponent } from '../answer-card/answer-card'
 import { COUNTRY_OPTIONS } from '../../data/country-options'
-import type { AnswerKind, CountryOption } from '../../data/country-options'
+import type { AnswerKind, CountryAnswerSubmission, CountryOption } from '../../data/country-options'
 
 @Component({
    imports: [AnswerCardComponent],
@@ -11,12 +11,16 @@ import type { AnswerKind, CountryOption } from '../../data/country-options'
 })
 export class AnswerDockComponent {
    readonly countrySelected = input(false)
+   readonly submitted = output<CountryAnswerSubmission>()
    protected readonly countryOptions = COUNTRY_OPTIONS
    protected readonly pickerKind = signal<AnswerKind | null>(null)
    protected readonly flagChoice = signal<CountryOption | null>(null)
    protected readonly countryChoice = signal<CountryOption | null>(null)
    protected readonly answerCount = computed(
       () => Number(this.flagChoice() !== null) + Number(this.countryChoice() !== null),
+   )
+   protected readonly canSubmit = computed(
+      () => this.flagChoice() !== null && this.countryChoice() !== null,
    )
 
    protected openPicker(kind: AnswerKind, dialog: HTMLDialogElement): void {
@@ -36,6 +40,14 @@ export class AnswerDockComponent {
       }
 
       this.closePicker(dialog)
+   }
+
+   protected submitAnswers(): void {
+      const flag = this.flagChoice()
+      const country = this.countryChoice()
+      if (flag && country) {
+         this.submitted.emit({ flag, country })
+      }
    }
 
    protected cancelPicker(event: Event, dialog: HTMLDialogElement): void {

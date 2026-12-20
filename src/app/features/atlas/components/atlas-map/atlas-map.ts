@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core'
+import type { CountryAnswerResult } from '../../data/country-options'
 
 @Component({
    selector: 'app-atlas-map',
@@ -7,10 +8,13 @@ import { Component, input, output } from '@angular/core'
 })
 export class AtlasMapComponent {
    readonly selected = input(false)
+   readonly completion = input<CountryAnswerResult | null>(null)
    readonly countrySelected = output<void>()
 
    protected selectCountry(): void {
-      this.countrySelected.emit()
+      if (!this.completion()) {
+         this.countrySelected.emit()
+      }
    }
 
    protected activateFromKeyboard(event: Event): void {

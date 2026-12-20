@@ -23,6 +23,10 @@
          (choose)="openPicker('country', pickerDialog)"
       />
    </div>
+
+   @if (canSubmit()) {
+      <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
+   }
 </section>
 
 <dialog
