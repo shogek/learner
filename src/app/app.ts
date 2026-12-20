@@ -1,4 +1,4 @@
-import { Component } from '@angular/core'
+import { Component, signal } from '@angular/core'
 import { AnswerDockComponent } from './features/atlas/components/answer-dock/answer-dock'
 import { AtlasMapComponent } from './features/atlas/components/atlas-map/atlas-map'
 
@@ -8,4 +8,10 @@ import { AtlasMapComponent } from './features/atlas/components/atlas-map/atlas-m
    styleUrl: './app.css',
    templateUrl: './app.html',
 })
-export class App {}
+export class App {
+   protected readonly lithuaniaSelected = signal(false)
+
+   protected selectLithuania(): void {
+      this.lithuaniaSelected.set(true)
+   }
+}

@@ -7,13 +7,30 @@
       <h2 [id]="'answer-card-title-' + kind()">{{ title() }}</h2>
       <span class="card-number">{{ kind() === 'flag' ? '01' : '02' }}</span>
    </div>
-   <div
+   <button
       class="empty-answer"
       [class.flag-placeholder]="kind() === 'flag'"
       [class.name-placeholder]="kind() === 'country'"
-      [attr.aria-labelledby]="'answer-card-title-' + kind()"
+      [class.has-choice]="choice() !== null"
+      [disabled]="!enabled()"
+      [attr.aria-label]="
+         choice()
+            ? 'Change ' + title().toLowerCase() + '. Current selection: ' + choice()?.name
+            : 'Choose ' + title().toLowerCase()
+      "
+      type="button"
+      (click)="choose.emit()"
    >
-      @if (kind() === 'flag') {
+      @if (choice(); as selectedChoice) {
+         @if (kind() === 'flag') {
+            <span class="chosen-flag" aria-hidden="true">{{ selectedChoice.flag }}</span>
+         } @else {
+            <span class="selected-country-icon" aria-hidden="true">
+               <span></span><span></span><span></span>
+            </span>
+         }
+         <span class="answer-value">{{ selectedChoice.name }}</span>
+      } @else if (kind() === 'flag') {
          <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
             <path d="M11 7v28" />
             <path d="M12 9c8-5 12 4 20 0v15c-8 4-12-5-20 0V9Z" />
@@ -24,5 +41,5 @@
          <span class="placeholder-lines" aria-hidden="true"><i></i><i></i><i></i></span>
          <span>Country not chosen</span>
       }
-   </div>
+   </button>
 </section>

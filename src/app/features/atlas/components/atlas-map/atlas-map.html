@@ -9,8 +9,9 @@
          class="map-texture"
          viewBox="0 0 1200 800"
          preserveAspectRatio="xMidYMid slice"
-         aria-hidden="true"
-         focusable="false"
+         role="group"
+         aria-label="Map with Lithuania"
+         focusable="true"
       >
          <defs>
             <pattern id="map-grid" width="84" height="84" patternUnits="userSpaceOnUse">
@@ -39,23 +40,35 @@
             <path d="M-77 549c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
             <path d="M-91 576c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
          </g>
-         <path
-            class="country-shape"
-            fill="#b7cbb9"
-            stroke="#c9774e"
-            stroke-width="5"
-            stroke-linejoin="round"
-            d="M525.6 479.5 519.6 454 527.6 426.6 494.5 410.7 415.9 393.2 400 309.1 485.9 278.5 611.7 284.9 685.4 275 695.9 295.8 735.8 302.2 807.9 350.7 814.9 395.5 753.4 427.6 736 484 654.6 521.7 582.1 521 564.1 490.2 525.6 479.5Z"
-         />
-         <circle
-            class="country-focus"
-            cx="610"
-            cy="400"
-            r="11"
-            fill="#c9774e"
-            stroke="#fffefa"
-            stroke-width="4"
-         />
+         <g
+            class="country-target"
+            [class.selected]="selected()"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="selected() ? 'Lithuania selected' : 'Select Lithuania'"
+            [attr.aria-pressed]="selected()"
+            (click)="selectCountry()"
+            (keydown.enter)="activateFromKeyboard($event)"
+            (keydown.space)="activateFromKeyboard($event)"
+         >
+            <path
+               class="country-shape"
+               fill="#b7cbb9"
+               stroke="#c9774e"
+               stroke-width="5"
+               stroke-linejoin="round"
+               d="M525.6 479.5 519.6 454 527.6 426.6 494.5 410.7 415.9 393.2 400 309.1 485.9 278.5 611.7 284.9 685.4 275 695.9 295.8 735.8 302.2 807.9 350.7 814.9 395.5 753.4 427.6 736 484 654.6 521.7 582.1 521 564.1 490.2 525.6 479.5Z"
+            />
+            <circle
+               class="country-focus"
+               cx="610"
+               cy="400"
+               r="11"
+               fill="#c9774e"
+               stroke="#fffefa"
+               stroke-width="4"
+            />
+         </g>
          <g
             transform="translate(1050 126)"
             fill="none"
@@ -81,5 +94,14 @@
             N
          </text>
       </svg>
+
+      @if (selected()) {
+         <div class="selected-country" role="status">
+            <span class="selected-country-dot" aria-hidden="true"></span>
+            LITHUANIA SELECTED
+         </div>
+      } @else {
+         <div class="selection-hint">TAP LITHUANIA TO BEGIN</div>
+      }
    </div>
 </section>

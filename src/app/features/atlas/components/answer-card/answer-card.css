@@ -38,7 +38,34 @@
    background: #f1f1ec;
    border: 1px solid #e8e8e1;
    border-radius: 10px;
+   font-family: inherit;
    font-size: 0.66rem;
+   text-align: left;
+   cursor: pointer;
+   transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+}
+
+.empty-answer:not(:disabled):hover {
+   background: #eeefe7;
+   border-color: #b8c5b9;
+}
+
+.empty-answer:focus-visible {
+   outline: 3px solid #416864;
+   outline-offset: 3px;
+}
+
+.empty-answer:disabled {
+   cursor: default;
+}
+
+.empty-answer.has-choice {
+   color: #374c44;
+   background: #fffefa;
+   border-color: #b9c9b9;
 }
 
 .flag-placeholder svg {
@@ -53,6 +80,40 @@
 
 .name-placeholder {
    gap: 10px;
+}
+
+.chosen-flag {
+   flex: 0 0 auto;
+   font-size: 1.6rem;
+   line-height: 1;
+}
+
+.selected-country-icon {
+   display: grid;
+   width: 32px;
+   flex: 0 0 32px;
+   gap: 4px;
+}
+
+.selected-country-icon span {
+   height: 4px;
+   background: #6a9484;
+   border-radius: 99px;
+}
+
+.selected-country-icon span:nth-child(2) {
+   width: 74%;
+}
+
+.selected-country-icon span:nth-child(3) {
+   width: 48%;
+}
+
+.answer-value {
+   overflow: hidden;
+   font-weight: 650;
+   text-overflow: ellipsis;
+   white-space: nowrap;
 }
 
 .placeholder-lines {
@@ -87,5 +148,9 @@
       gap: 7px;
       padding-inline: 8px;
       font-size: 0.59rem;
+   }
+
+   .chosen-flag {
+      font-size: 1.35rem;
    }
 }
