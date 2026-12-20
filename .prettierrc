@@ -1,12 +1,14 @@
 {
-  "printWidth": 100,
-  "singleQuote": true,
-  "overrides": [
-    {
-      "files": "*.html",
-      "options": {
-        "parser": "angular"
+   "printWidth": 100,
+   "semi": false,
+   "singleQuote": true,
+   "tabWidth": 3,
+   "overrides": [
+      {
+         "files": "*.html",
+         "options": {
+            "parser": "angular"
+         }
       }
-    }
-  ]
+   ]
 }

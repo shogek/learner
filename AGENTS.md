@@ -56,5 +56,6 @@ Use the conventions below when writing or changing code in this Angular project.
 
 - This is the `learner` Angular application, using Angular 22. Application source lives in `src/`.
 - Use npm; `package-lock.json` is the lockfile.
-- Available project commands are `npm start`, `npm run build`, and `npm test`. The test dependencies include Vitest.
+- Available project commands are `npm start`, `npm run build`, `npm test`, `npm run lint`, `npm run format`, and `npm run format:check`. The test dependencies include Vitest.
+- After making code changes, run `npm run format` and `npm run lint`.
 - When Angular CLI MCP is available, call `list_projects` first to identify the workspace and project. Load `get_best_practices` before changing Angular source, and use `run_target` for configured targets such as `build` and `test`.
