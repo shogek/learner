@@ -1,7 +1,6 @@
 :host {
    --ink: #20342f;
    --muted: #718078;
-   --accent: #c9774e;
    display: block;
    min-height: 100%;
    color: var(--ink);
@@ -12,7 +11,7 @@
    display: grid;
    width: min(100%, 1440px);
    min-height: 100dvh;
-   grid-template-rows: auto minmax(230px, 1fr) auto;
+   grid-template-rows: minmax(230px, 1fr) auto;
    gap: clamp(12px, 2.4vh, 24px);
    margin: auto;
    padding: max(14px, env(safe-area-inset-top)) clamp(14px, 4vw, 56px)

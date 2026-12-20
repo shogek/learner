@@ -1,6 +1,13 @@
+:host {
+   display: block;
+   height: 100%;
+   min-height: 0;
+}
+
 .map-stage {
    position: relative;
    display: flex;
+   height: 100%;
    min-height: 230px;
    flex-direction: column;
    overflow: hidden;
