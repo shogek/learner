@@ -1,0 +1,91 @@
+.answer-card {
+   min-width: 0;
+   padding: 12px;
+   background: #fffefa;
+   border: 1px solid #dedfd6;
+   border-radius: 16px;
+   box-shadow: 0 8px 26px rgb(43 53 43 / 4%);
+}
+
+.card-label-row {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   margin-bottom: 8px;
+}
+
+.card-label-row h2 {
+   margin: 0;
+   color: #334940;
+   font-size: 0.74rem;
+   font-weight: 740;
+}
+
+.card-number {
+   color: #9ca59c;
+   font-size: 0.55rem;
+   font-weight: 700;
+   letter-spacing: 0.08em;
+}
+
+.empty-answer {
+   display: flex;
+   min-height: 60px;
+   align-items: center;
+   gap: 9px;
+   padding: 9px 10px;
+   color: #818a82;
+   background: #f1f1ec;
+   border: 1px solid #e8e8e1;
+   border-radius: 10px;
+   font-size: 0.66rem;
+}
+
+.flag-placeholder svg {
+   width: 31px;
+   flex: 0 0 31px;
+   fill: #c4c9c3;
+   stroke: #a7b0a8;
+   stroke-width: 1.8;
+   stroke-linecap: round;
+   stroke-linejoin: round;
+}
+
+.name-placeholder {
+   gap: 10px;
+}
+
+.placeholder-lines {
+   display: grid;
+   width: 32px;
+   flex: 0 0 32px;
+   gap: 5px;
+}
+
+.placeholder-lines i {
+   display: block;
+   height: 4px;
+   background: #c4c9c3;
+   border-radius: 99px;
+}
+
+.placeholder-lines i:nth-child(2) {
+   width: 74%;
+}
+
+.placeholder-lines i:nth-child(3) {
+   width: 48%;
+}
+
+@media (max-width: 420px) {
+   .answer-card {
+      padding: 9px;
+   }
+
+   .empty-answer {
+      min-height: 55px;
+      gap: 7px;
+      padding-inline: 8px;
+      font-size: 0.59rem;
+   }
+}

@@ -1,0 +1,56 @@
+.answer-dock {
+   display: grid;
+   gap: 11px;
+}
+
+.dock-heading {
+   display: flex;
+   align-items: end;
+   justify-content: space-between;
+   padding-inline: 2px;
+}
+
+.section-kicker {
+   margin: 0 0 4px;
+   color: var(--muted);
+   font-size: 0.53rem;
+   font-weight: 760;
+   letter-spacing: 0.15em;
+}
+
+.dock-heading h1 {
+   margin: 0;
+   font:
+      700 clamp(1.25rem, 3vw, 1.7rem) Georgia,
+      'Times New Roman',
+      serif;
+   letter-spacing: -0.045em;
+}
+
+.answer-count {
+   display: flex;
+   align-items: center;
+   gap: 5px;
+   padding-bottom: 4px;
+   color: #4c6259;
+   font-size: 0.75rem;
+   font-weight: 760;
+}
+
+.answer-count span {
+   color: #9aa39a;
+   font-size: 0.52rem;
+   letter-spacing: 0.1em;
+}
+
+.answer-cards {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 10px;
+}
+
+@media (max-width: 420px) {
+   .answer-cards {
+      gap: 8px;
+   }
+}

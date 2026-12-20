@@ -1,1 +1,31 @@
-/* You can add global styles to this file, and also import other style files */
+* {
+   box-sizing: border-box;
+}
+
+html {
+   min-width: 320px;
+   min-height: 100%;
+   background: #f7f5ee;
+}
+
+body {
+   min-width: 320px;
+   min-height: 100vh;
+   min-height: 100dvh;
+   margin: 0;
+   background: #f7f5ee;
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+   font: inherit;
+}
+
+::selection {
+   color: #20342f;
+   background: #d3e2d9;
+}

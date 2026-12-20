@@ -90,12 +90,12 @@ The initial game uses these 49 country entries. Use the labels shown here in the
 7. An unanswered flag card shows a gray flag placeholder. Tapping it opens a full-screen flag picker.
 8. The flag picker shows flags for the countries in the active catalog in a grid. Choosing a flag closes the picker and fills the flag card with that choice.
 9. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
-10. The name picker shows country names for the countries in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
-11. A **Submit** button is shown below the cards only after both a flag and a name have been selected.
-12. On submit, evaluate the flag and name independently against the selected country's correct answers.
-13. Show a green checkmark beside each correct answer. Show a red cross beside each incorrect answer and show that field's correct answer below it.
-14. After the result has been shown, dismiss the answer cards and mark the country completed in `localStorage`.
-15. Completing a country makes that country's correct flag and correct name unavailable in their respective pickers for later attempts, regardless of what the player guessed. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name become unavailable after submission; Belgium's flag and name remain available until Belgium is completed.
+10.   The name picker shows country names for the countries in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
+11.   A **Submit** button is shown below the cards only after both a flag and a name have been selected.
+12.   On submit, evaluate the flag and name independently against the selected country's correct answers.
+13.   Show a green checkmark beside each correct answer. Show a red cross beside each incorrect answer and show that field's correct answer below it.
+14.   After the result has been shown, dismiss the answer cards and mark the country completed in `localStorage`.
+15.   Completing a country makes that country's correct flag and correct name unavailable in their respective pickers for later attempts, regardless of what the player guessed. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name become unavailable after submission; Belgium's flag and name remain available until Belgium is completed.
 
 ### Completion and restart
 

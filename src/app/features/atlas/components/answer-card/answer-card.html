@@ -1,0 +1,28 @@
+<section
+   class="answer-card"
+   [class.flag-card]="kind() === 'flag'"
+   [class.name-card]="kind() === 'country'"
+>
+   <div class="card-label-row">
+      <h2 [id]="'answer-card-title-' + kind()">{{ title() }}</h2>
+      <span class="card-number">{{ kind() === 'flag' ? '01' : '02' }}</span>
+   </div>
+   <div
+      class="empty-answer"
+      [class.flag-placeholder]="kind() === 'flag'"
+      [class.name-placeholder]="kind() === 'country'"
+      [attr.aria-labelledby]="'answer-card-title-' + kind()"
+   >
+      @if (kind() === 'flag') {
+         <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+            <path d="M11 7v28" />
+            <path d="M12 9c8-5 12 4 20 0v15c-8 4-12-5-20 0V9Z" />
+            <circle cx="11" cy="35" r="2" />
+         </svg>
+         <span>Flag not chosen</span>
+      } @else {
+         <span class="placeholder-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+         <span>Country not chosen</span>
+      }
+   </div>
+</section>
