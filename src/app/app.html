@@ -6,6 +6,7 @@
    />
    <app-answer-dock
       [selectedCountry]="selectedCountry()"
+      [allCountriesCompleted]="allCountriesCompleted()"
       [unavailableCountryCodes]="completedCountryCodes()"
       (submitted)="completeSelectedCountry($event)"
    />

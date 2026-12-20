@@ -40,13 +40,9 @@ export class AtlasMapComponent {
             : `Select ${countryName}`
       }
 
-      const flagResult = result.flagCorrect
-         ? 'correct'
-         : `incorrect; correct flag is ${result.correctFlag.name}`
-      const countryResult = result.countryCorrect
-         ? 'correct'
-         : `incorrect; correct answer is ${result.correctCountry.name}`
-      return `${countryName} completed. Flag answer: ${result.flag.name}, ${flagResult}. Country answer: ${result.country.name}, ${countryResult}.`
+      const flagResult = result.flagCorrect ? 'correct' : 'incorrect'
+      const countryResult = result.countryCorrect ? 'correct' : 'incorrect'
+      return `${countryName} completed. Flag identification was ${flagResult}. Country name identification was ${countryResult}.`
    }
 
    protected selectCountry(countryCode: string): void {

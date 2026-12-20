@@ -1,16 +1,10 @@
 .answer-card {
    min-width: 0;
-   padding: 12px;
-   background: #fffefa;
-   border: 1px solid #dedfd6;
-   border-radius: 16px;
-   box-shadow: 0 8px 26px rgb(43 53 43 / 4%);
 }
 
 .card-label-row {
    display: flex;
    align-items: center;
-   justify-content: space-between;
    margin-bottom: 8px;
 }
 
@@ -19,13 +13,6 @@
    color: #334940;
    font-size: 0.74rem;
    font-weight: 740;
-}
-
-.card-number {
-   color: #9ca59c;
-   font-size: 0.55rem;
-   font-weight: 700;
-   letter-spacing: 0.08em;
 }
 
 .empty-answer {
@@ -138,10 +125,6 @@
 }
 
 @media (max-width: 420px) {
-   .answer-card {
-      padding: 9px;
-   }
-
    .empty-answer {
       min-height: 55px;
       gap: 7px;

@@ -13,7 +13,7 @@
    overflow: hidden;
    background: #d7e6e3;
    border: 1px solid #c6d9d5;
-   border-radius: clamp(22px, 3vw, 38px);
+   border-radius: 8px;
    box-shadow:
       0 22px 65px rgb(52 78 71 / 8%),
       inset 0 1px rgb(255 255 255 / 62%);
@@ -47,7 +47,7 @@
 }
 
 .country-target:hover .country-shape {
-   fill: #c8d8c8;
+   fill: #d1d4d2;
 }
 
 .country-target.selected .country-shape {
@@ -82,40 +82,43 @@
 
 .country-label-stack {
    display: flex;
+   width: 100%;
    height: 100%;
-   flex-direction: column;
+   align-items: center;
    justify-content: center;
-   gap: 3px;
+   gap: 6px;
    font-family: Arial, sans-serif;
-   font-size: 12px;
+   font-size: 11px;
    font-weight: 700;
 }
 
-.country-label-row {
+.country-label-card {
    display: flex;
-   min-height: 16px;
+   flex: 0 0 auto;
+   min-height: 32px;
    min-width: 0;
    align-items: center;
-   gap: 4px;
+   justify-content: center;
+   gap: 5px;
    overflow: hidden;
-   padding: 1px 5px;
+   padding: 3px 5px;
    border: 1px solid;
    border-radius: 6px;
 }
 
-.country-label-row.answer-correct {
+.country-label-card.answer-correct {
    color: #305b42;
    background: #e8f2e8;
    border-color: #a9caae;
 }
 
-.country-label-row.answer-wrong {
+.country-label-card.answer-wrong {
    color: #743f3d;
    background: #f9e9e6;
    border-color: #d9aaa0;
 }
 
-.country-label-row > span:not(.answer-mark, .correction-label) {
+.country-label-value {
    overflow: hidden;
    text-overflow: ellipsis;
    white-space: nowrap;
@@ -123,25 +126,10 @@
 
 .answer-mark {
    flex: 0 0 auto;
-   width: 10px;
+   width: 11px;
    font-size: 0.75rem;
    font-weight: 800;
    line-height: 1;
-}
-
-.correction-row {
-   color: #435b51;
-   background: #f5f7f1;
-   border-color: #aebdb0;
-   font-size: 10px;
-}
-
-.correction-label {
-   flex: 0 0 27px;
-   color: #64746a;
-   font-size: 9px;
-   font-weight: 650;
-   text-transform: uppercase;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,13 +1,8 @@
 <section class="answer-dock" aria-label="Country answers">
    @if (selectedCountry()) {
-      <div class="dock-heading">
-         <span class="answer-count" [attr.aria-label]="answerCount() + ' of 2 answers selected'"
-            >{{ answerCount() }} <span>OF</span> 2</span
-         >
-      </div>
-
       <div class="answer-cards">
          <app-answer-card
+            class="flag-answer-card"
             kind="flag"
             title="Flag"
             [choice]="flagChoice()"
@@ -26,7 +21,7 @@
       @if (canSubmit()) {
          <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
       }
-   } @else {
+   } @else if (!allCountriesCompleted()) {
       <p class="empty-dock">TAP A COUNTRY TO BEGIN</p>
    }
 </section>

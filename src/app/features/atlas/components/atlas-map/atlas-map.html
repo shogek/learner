@@ -63,7 +63,7 @@
                   class="country-shape"
                   [attr.d]="country.path"
                   transform="translate(640 0) scale(1.3225 1) translate(-640 0)"
-                  fill="#b7cbb9"
+                  fill="#c2c6c4"
                   stroke="#49675f"
                   stroke-width="2.4"
                   stroke-linejoin="round"
@@ -85,42 +85,30 @@
                      <foreignObject x="-82" y="-40" width="164" height="80">
                         <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
                            <div
-                              class="country-label-row"
+                              class="country-label-card flag-answer-card"
                               [class.answer-correct]="result.flagCorrect"
                               [class.answer-wrong]="!result.flagCorrect"
                            >
                               <span class="answer-mark" aria-hidden="true">{{
                                  result.flagCorrect ? '✓' : '×'
                               }}</span>
-                              <app-country-flag class="compact" [countryCode]="result.flag.code" />
-                              <span>{{ result.flag.name }}</span>
+                              <app-country-flag
+                                 class="compact"
+                                 [countryCode]="result.correctFlag.code"
+                              />
                            </div>
                            <div
-                              class="country-label-row"
+                              class="country-label-card country-name-card"
                               [class.answer-correct]="result.countryCorrect"
                               [class.answer-wrong]="!result.countryCorrect"
                            >
                               <span class="answer-mark" aria-hidden="true">{{
                                  result.countryCorrect ? '✓' : '×'
                               }}</span>
-                              <span>{{ result.country.name }}</span>
+                              <span class="country-label-value">{{
+                                 result.correctCountry.name
+                              }}</span>
                            </div>
-                           @if (!result.flagCorrect) {
-                              <div class="country-label-row correction-row">
-                                 <span class="correction-label">Flag</span>
-                                 <app-country-flag
-                                    class="compact"
-                                    [countryCode]="result.correctFlag.code"
-                                 />
-                                 <span>{{ result.correctFlag.name }}</span>
-                              </div>
-                           }
-                           @if (!result.countryCorrect) {
-                              <div class="country-label-row correction-row">
-                                 <span class="correction-label">Name</span>
-                                 <span>{{ result.correctCountry.name }}</span>
-                              </div>
-                           }
                         </div>
                      </foreignObject>
                   </g>

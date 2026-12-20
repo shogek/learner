@@ -12,6 +12,7 @@ import type { AnswerKind, CountryAnswerSubmission, CountryOption } from '../../d
 })
 export class AnswerDockComponent {
    readonly selectedCountry = input<CountryOption | null>(null)
+   readonly allCountriesCompleted = input(false)
    readonly unavailableCountryCodes = input<ReadonlySet<string>>(new Set())
    readonly submitted = output<CountryAnswerSubmission>()
    protected readonly countryOptions = COUNTRY_OPTIONS
@@ -24,9 +25,6 @@ export class AnswerDockComponent {
       this.selectedCountry()
       return null
    })
-   protected readonly answerCount = computed(
-      () => Number(this.flagChoice() !== null) + Number(this.countryChoice() !== null),
-   )
    protected readonly canSubmit = computed(
       () => this.flagChoice() !== null && this.countryChoice() !== null,
    )
