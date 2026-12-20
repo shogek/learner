@@ -19,7 +19,12 @@ export interface CountryAnswerResult extends CountryAnswerSubmission {
 }
 
 export const COUNTRY_OPTIONS: readonly CountryOption[] = [
+   { code: 'DK', name: 'Denmark' },
    { code: 'EE', name: 'Estonia' },
+   { code: 'FI', name: 'Finland' },
+   { code: 'IS', name: 'Iceland' },
    { code: 'LV', name: 'Latvia' },
    { code: 'LT', name: 'Lithuania' },
+   { code: 'NO', name: 'Norway' },
+   { code: 'SE', name: 'Sweden' },
 ]

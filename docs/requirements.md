@@ -22,17 +22,22 @@ The experience is designed primarily for mobile phones. It must remain usable on
 
 ## Active country catalog
 
-The current release uses these three countries as a small pilot catalog:
+The initial regional release uses eight countries:
 
+- Denmark
 - Estonia
+- Finland
+- Iceland
 - Latvia
 - Lithuania
+- Norway
+- Sweden
 
-The active catalog is a development scope, not a permanent definition of the application's geographic scope. Other countries from the previously considered 49-country list can be added later. Until then, the active catalog above is the only list used by maps and answer pickers.
+This catalog combines the five Nordic countries with the three Baltic countries from the initial pilot. It is the current learning scope and the single source for map targets, flags, and country-name pickers. The remaining countries from the previously requested 49-country list are deferred for later regional expansion.
 
 ## Map data
 
-The current country outlines use Natural Earth's 1:10m Admin-0 Countries data. The geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation.
+The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The initial map view covers Iceland through the Baltic countries and shows only the eight active country shapes.
 
 ## Requirements
 
@@ -96,11 +101,11 @@ These points are not sufficiently specified to produce a complete, unambiguous i
 2. **Feedback timing.** The result must be shown and the cards must then disappear, but the duration and dismissal trigger are unspecified. Define how long the player has to read the result, and whether they can dismiss it or move to another country immediately.
 3. **Changing selection mid-attempt.** Define whether tapping a different country while cards or a picker are open saves, discards, or preserves the current selections. Define what happens when the player taps an already completed country.
 4. **Picker dismissal and layout.** The selection action closes each picker, but other dismissal methods are unspecified. Define close button, Escape/back behavior, outside-tap behavior, scrolling, and the ordering of flags.
-5. **Map navigation.** Pinch zoom is specified, but panning, zoom limits, reset-to-fit behavior, and selection of very small countries are not. These affect whether all map countries are reachable on mobile.
+5. **Map navigation.** The initial view fits all active country shapes. The player can pinch or use the mouse wheel to zoom, and drag to pan. Zoom is bounded between the full-map fit and a 12-unit view width. Tapping an incomplete country centers and zooms to it; tapping the progress pill selects and centers the first incomplete country in alphabetical order. Reloading returns to the full-map view.
 6. **Completion-card replay behavior.** Define whether the completion card and confetti reappear after reload once all countries are already complete, and whether it is shown only once per completed run.
 7. **Restart scope.** “Clears the localStorage” could mean all origin storage or only this game's progress. Define the intended scope. The requirements above use the narrower, user-facing meaning of clearing game progress.
 8. **Future fact data.** Define sources, update cadence, and offline behavior for any learning-fact categories added after the initial country names and flags.
 
 ## Acceptance summary
 
-A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is Estonia, Latvia, and Lithuania. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.
+A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the eight-country Nordic-Baltic list above. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.
