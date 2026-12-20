@@ -25,6 +25,10 @@ export class AtlasMapComponent {
       return COUNTRY_OPTIONS.find((country) => country.code === countryCode)?.name ?? countryCode
    }
 
+   protected widenedLabelX(labelX: number): number {
+      return 640 + (labelX - 640) * 1.3225
+   }
+
    protected accessibleCountryName(countryCode: string): string {
       const countryName = this.countryName(countryCode)
       const result = this.resultFor(countryCode)

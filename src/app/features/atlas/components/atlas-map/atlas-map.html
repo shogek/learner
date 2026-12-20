@@ -9,8 +9,8 @@
    <div class="map-canvas" aria-label="Map area">
       <svg
          class="map-texture"
-         viewBox="470 40 340 700"
-         preserveAspectRatio="xMidYMid slice"
+         viewBox="432 40 416 700"
+         preserveAspectRatio="xMidYMid meet"
          role="group"
          aria-label="Map of Estonia, Latvia, and Lithuania"
          focusable="true"
@@ -62,6 +62,7 @@
                <path
                   class="country-shape"
                   [attr.d]="country.path"
+                  transform="translate(640 0) scale(1.3225 1) translate(-640 0)"
                   fill="#b7cbb9"
                   stroke="#49675f"
                   stroke-width="2.4"
@@ -72,7 +73,13 @@
                @if (resultFor(country.code); as result) {
                   <g
                      class="country-answer-label"
-                     [attr.transform]="'translate(' + country.labelX + ' ' + country.labelY + ')'"
+                     [attr.transform]="
+                        'translate(' +
+                        widenedLabelX(country.labelX) +
+                        ' ' +
+                        country.labelY +
+                        ') scale(1.169)'
+                     "
                      aria-hidden="true"
                   >
                      <foreignObject x="-82" y="-40" width="164" height="80">
