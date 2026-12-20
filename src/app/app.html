@@ -4,7 +4,9 @@
       [completion]="completedResult()"
       (countrySelected)="selectLithuania()"
    />
-   @if (!completedResult()) {
+   @if (completedResult()) {
+      <button class="restart-button" type="button" (click)="restart()">Restart</button>
+   } @else {
       @if (lithuaniaSelected()) {
          <app-answer-dock
             [countrySelected]="lithuaniaSelected()"
@@ -13,3 +15,7 @@
       }
    }
 </main>
+
+@if (completionModalVisible() && completedResult(); as result) {
+   <app-completion-modal [result]="result" (dismissed)="dismissCompletion()" />
+}

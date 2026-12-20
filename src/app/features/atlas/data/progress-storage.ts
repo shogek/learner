@@ -34,6 +34,18 @@ export function saveCountryCompletion(
    }
 }
 
+export function clearProgress(): void {
+   if (typeof localStorage === 'undefined') {
+      return
+   }
+
+   try {
+      localStorage.removeItem(STORAGE_KEY)
+   } catch {
+      // The visible state can still restart when browser storage is unavailable.
+   }
+}
+
 function readProgress(): Record<string, StoredCountryCompletion> {
    if (typeof localStorage === 'undefined') {
       return {}
