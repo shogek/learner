@@ -1,31 +1,33 @@
-<section class="answer-dock" aria-labelledby="answers-title">
-   <div class="dock-heading">
-      <div>
-         <p class="section-kicker">YOUR ANSWERS FOR</p>
-         <h1 id="answers-title">{{ selectedCountry().name }}</h1>
+<section class="answer-dock" aria-label="Country answers">
+   @if (selectedCountry()) {
+      <div class="dock-heading">
+         <span class="answer-count" [attr.aria-label]="answerCount() + ' of 2 answers selected'"
+            >{{ answerCount() }} <span>OF</span> 2</span
+         >
       </div>
-      <span class="answer-count">{{ answerCount() }} <span>OF</span> 2</span>
-   </div>
 
-   <div class="answer-cards">
-      <app-answer-card
-         kind="flag"
-         title="Flag"
-         [choice]="flagChoice()"
-         [enabled]="true"
-         (choose)="openPicker('flag', pickerDialog)"
-      />
-      <app-answer-card
-         kind="country"
-         title="Country"
-         [choice]="countryChoice()"
-         [enabled]="true"
-         (choose)="openPicker('country', pickerDialog)"
-      />
-   </div>
+      <div class="answer-cards">
+         <app-answer-card
+            kind="flag"
+            title="Flag"
+            [choice]="flagChoice()"
+            [enabled]="true"
+            (choose)="openPicker('flag', pickerDialog)"
+         />
+         <app-answer-card
+            kind="country"
+            title="Country"
+            [choice]="countryChoice()"
+            [enabled]="true"
+            (choose)="openPicker('country', pickerDialog)"
+         />
+      </div>
 
-   @if (canSubmit()) {
-      <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
+      @if (canSubmit()) {
+         <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
+      }
+   } @else {
+      <p class="empty-dock">TAP A COUNTRY TO BEGIN</p>
    }
 </section>
 
@@ -46,7 +48,7 @@
                <p class="picker-description">
                   {{
                      kind === 'flag'
-                        ? 'Pick the flag you think belongs to ' + selectedCountry().name + '.'
+                        ? 'Pick the flag you think matches this country.'
                         : 'Names are in alphabetical order.'
                   }}
                </p>

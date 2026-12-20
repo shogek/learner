@@ -11,7 +11,7 @@ import type { AnswerKind, CountryAnswerSubmission, CountryOption } from '../../d
    styleUrl: './answer-dock.css',
 })
 export class AnswerDockComponent {
-   readonly selectedCountry = input.required<CountryOption>()
+   readonly selectedCountry = input<CountryOption | null>(null)
    readonly unavailableCountryCodes = input<ReadonlySet<string>>(new Set())
    readonly submitted = output<CountryAnswerSubmission>()
    protected readonly countryOptions = COUNTRY_OPTIONS

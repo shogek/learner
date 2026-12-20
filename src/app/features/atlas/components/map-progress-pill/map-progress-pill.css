@@ -1,0 +1,52 @@
+:host {
+   position: absolute;
+   z-index: 2;
+   top: 16px;
+   left: 50%;
+   display: block;
+   max-width: calc(100% - 32px);
+   transform: translateX(-50%);
+}
+
+.progress-pill {
+   display: block;
+   min-height: 28px;
+   padding: 0 10px;
+   color: #405d58;
+   background: rgb(246 249 244 / 92%);
+   border: 1px solid rgb(118 150 143 / 32%);
+   border-radius: 999px;
+   box-shadow: 0 3px 12px rgb(52 78 71 / 10%);
+   font: inherit;
+   font-size: 0.58rem;
+   font-weight: 760;
+   letter-spacing: 0.07em;
+   white-space: nowrap;
+   cursor: pointer;
+   backdrop-filter: blur(7px);
+   transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
+}
+
+.progress-pill:hover:not(:disabled) {
+   background: #fffefa;
+   box-shadow: 0 5px 16px rgb(52 78 71 / 16%);
+   transform: translateY(-1px);
+}
+
+.progress-pill:focus-visible {
+   outline: 3px solid #ad542f;
+   outline-offset: 3px;
+}
+
+.progress-pill:disabled {
+   cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .progress-pill {
+      transition: none;
+   }
+}

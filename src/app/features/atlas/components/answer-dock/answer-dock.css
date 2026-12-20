@@ -5,7 +5,6 @@
 
 .dock-heading {
    display: flex;
-   align-items: end;
    justify-content: space-between;
    padding-inline: 2px;
 }
@@ -16,15 +15,6 @@
    font-size: 0.53rem;
    font-weight: 760;
    letter-spacing: 0.15em;
-}
-
-.dock-heading h1 {
-   margin: 0;
-   font:
-      700 clamp(1.25rem, 3vw, 1.7rem) Georgia,
-      'Times New Roman',
-      serif;
-   letter-spacing: -0.045em;
 }
 
 .answer-count {
@@ -41,6 +31,21 @@
    color: #9aa39a;
    font-size: 0.52rem;
    letter-spacing: 0.1em;
+}
+
+.empty-dock {
+   display: grid;
+   min-height: 100px;
+   margin: 0;
+   place-items: center;
+   color: #405d58;
+   background: #f0f1eb;
+   border: 1px solid #dedfd6;
+   border-radius: 16px;
+   font-size: 0.65rem;
+   font-weight: 760;
+   letter-spacing: 0.12em;
+   text-align: center;
 }
 
 .answer-cards {

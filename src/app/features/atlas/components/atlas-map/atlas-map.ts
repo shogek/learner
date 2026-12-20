@@ -1,11 +1,12 @@
-import { Component, input, output } from '@angular/core'
+import { Component, ElementRef, input, output, viewChildren } from '@angular/core'
 import { COUNTRY_OPTIONS } from '../../data/country-options'
 import { COUNTRY_MAP_GEOMETRIES } from '../../data/country-boundaries'
 import type { CountryAnswerResult } from '../../data/country-options'
 import { CountryFlagComponent } from '../country-flag/country-flag'
+import { MapProgressPillComponent } from '../map-progress-pill/map-progress-pill'
 
 @Component({
-   imports: [CountryFlagComponent],
+   imports: [CountryFlagComponent, MapProgressPillComponent],
    selector: 'app-atlas-map',
    templateUrl: './atlas-map.html',
    styleUrl: './atlas-map.css',
@@ -16,6 +17,7 @@ export class AtlasMapComponent {
    readonly countrySelected = output<string>()
    protected readonly countryCount = COUNTRY_OPTIONS.length
    protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
+   protected readonly countryTargets = viewChildren<ElementRef<SVGGElement>>('countryTarget')
 
    protected resultFor(countryCode: string): CountryAnswerResult | undefined {
       return this.completedResults().find((result) => result.targetCountry.code === countryCode)
@@ -56,5 +58,17 @@ export class AtlasMapComponent {
    protected activateFromKeyboard(event: Event, countryCode: string): void {
       event.preventDefault()
       this.selectCountry(countryCode)
+   }
+
+   protected focusNextIncompleteCountry(): void {
+      const country = this.mapCountries.find((candidate) => !this.resultFor(candidate.code))
+      if (!country) {
+         return
+      }
+
+      this.countryTargets()
+         .find((target) => target.nativeElement.dataset['countryCode'] === country.code)
+         ?.nativeElement.focus()
+      this.countrySelected.emit(country.code)
    }
 }

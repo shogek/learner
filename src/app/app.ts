@@ -85,6 +85,13 @@ export class App {
       this.completionModalVisible.set(this.completedResults().length === this.totalCountries)
    }
 
+   protected completeSelectedCountry(submission: CountryAnswerSubmission): void {
+      const countryCode = this.selectedCountryCode()
+      if (countryCode) {
+         this.completeCountry(countryCode, submission)
+      }
+   }
+
    protected dismissCompletion(): void {
       this.completionModalVisible.set(false)
    }

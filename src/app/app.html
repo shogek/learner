@@ -4,14 +4,13 @@
       [completedResults]="completedResults()"
       (countrySelected)="selectCountry($event)"
    />
+   <app-answer-dock
+      [selectedCountry]="selectedCountry()"
+      [unavailableCountryCodes]="completedCountryCodes()"
+      (submitted)="completeSelectedCountry($event)"
+   />
    @if (allCountriesCompleted()) {
       <button class="restart-button" type="button" (click)="restart()">Restart</button>
-   } @else if (selectedCountry(); as country) {
-      <app-answer-dock
-         [selectedCountry]="country"
-         [unavailableCountryCodes]="completedCountryCodes()"
-         (submitted)="completeCountry(country.code, $event)"
-      />
    }
 </main>
 

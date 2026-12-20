@@ -1,0 +1,9 @@
+<button
+   class="progress-pill"
+   type="button"
+   [disabled]="completedCount() >= totalCount()"
+   [attr.aria-label]="accessibleLabel()"
+   (click)="activate.emit()"
+>
+   {{ completedCount() }} / {{ totalCount() }} COMPLETE
+</button>

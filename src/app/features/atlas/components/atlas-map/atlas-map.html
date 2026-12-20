@@ -1,11 +1,9 @@
 <section class="map-stage" aria-label="Baltic country atlas">
-   <div class="map-toolbar" aria-hidden="true">
-      <span class="map-mode"><span class="mode-dot"></span> ATLAS VIEW</span>
-      <span class="map-index"
-         >{{ completedResults().length }} <span>/</span> {{ countryCount }}</span
-      >
-   </div>
-
+   <app-map-progress-pill
+      [completedCount]="completedResults().length"
+      [totalCount]="countryCount"
+      (activate)="focusNextIncompleteCountry()"
+   />
    <div class="map-canvas" aria-label="Map area">
       <svg
          class="map-texture"
@@ -45,7 +43,9 @@
 
          @for (country of mapCountries; track country.code) {
             <g
+               #countryTarget
                class="country-target"
+               [attr.data-country-code]="country.code"
                [class.selected]="selectedCountryCode() === country.code"
                [class.completed]="resultFor(country.code) !== undefined"
                [class.completed-incorrect]="resultFor(country.code)?.countryCorrect === false"
@@ -128,9 +128,5 @@
             </g>
          }
       </svg>
-
-      @if (selectedCountryCode() === null && completedResults().length === 0) {
-         <div class="selection-hint">TAP A COUNTRY TO BEGIN</div>
-      }
    </div>
 </section>
