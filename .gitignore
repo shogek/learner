@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+.codex/config.toml
+.codex/hooks.json
+.codex/hooks/play-notification.ps1

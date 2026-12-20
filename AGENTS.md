@@ -51,3 +51,10 @@ Use the conventions below when writing or changing code in this Angular project.
 - [Inputs](https://angular.dev/guide/components/inputs)
 - [Outputs](https://angular.dev/guide/components/outputs)
 - [Template pipes](https://angular.dev/guide/templates/pipes)
+
+## This repository
+
+- This is the `learner` Angular application, using Angular 22. Application source lives in `src/`.
+- Use npm; `package-lock.json` is the lockfile.
+- Available project commands are `npm start`, `npm run build`, and `npm test`. The test dependencies include Vitest.
+- When Angular CLI MCP is available, call `list_projects` first to identify the workspace and project. Load `get_best_practices` before changing Angular source, and use `run_target` for configured targets such as `build` and `test`.
