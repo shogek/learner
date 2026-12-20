@@ -23,7 +23,9 @@
    >
       @if (choice(); as selectedChoice) {
          @if (kind() === 'flag') {
-            <span class="chosen-flag" aria-hidden="true">{{ selectedChoice.flag }}</span>
+            <span class="chosen-flag" aria-hidden="true">
+               <app-country-flag [countryCode]="selectedChoice.code" />
+            </span>
          } @else {
             <span class="selected-country-icon" aria-hidden="true">
                <span></span><span></span><span></span>

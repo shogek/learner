@@ -1,7 +1,9 @@
 import { Component, input, output } from '@angular/core'
+import { CountryFlagComponent } from '../country-flag/country-flag'
 import { AnswerKind, CountryOption } from '../../data/country-options'
 
 @Component({
+   imports: [CountryFlagComponent],
    selector: 'app-answer-card',
    templateUrl: './answer-card.html',
    styleUrl: './answer-card.css',

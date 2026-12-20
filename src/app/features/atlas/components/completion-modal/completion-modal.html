@@ -26,17 +26,19 @@
       <div class="completion-emblem" aria-hidden="true">✓</div>
       <p class="completion-kicker">ATLAS COMPLETE</p>
       <h1 id="completion-title" tabindex="-1" autofocus>Your map is complete</h1>
-      <p class="completion-copy">You finished your first country. Here’s how you did.</p>
+      <p class="completion-copy">
+         You finished all {{ totalCountries() }} countries. Here’s how you did.
+      </p>
 
       <div class="score-grid">
          <section class="score-category" aria-labelledby="flag-score-title">
             <h2 id="flag-score-title">Flags</h2>
             <div class="score-line is-right">
-               <span class="score-number">{{ result().flagCorrect ? 1 : 0 }}</span>
+               <span class="score-number">{{ flagsRight() }}</span>
                <span>right</span>
             </div>
             <div class="score-line is-wrong">
-               <span class="score-number">{{ result().flagCorrect ? 0 : 1 }}</span>
+               <span class="score-number">{{ flagsWrong() }}</span>
                <span>wrong</span>
             </div>
          </section>
@@ -44,11 +46,11 @@
          <section class="score-category" aria-labelledby="country-score-title">
             <h2 id="country-score-title">Country names</h2>
             <div class="score-line is-right">
-               <span class="score-number">{{ result().countryCorrect ? 1 : 0 }}</span>
+               <span class="score-number">{{ countriesRight() }}</span>
                <span>right</span>
             </div>
             <div class="score-line is-wrong">
-               <span class="score-number">{{ result().countryCorrect ? 0 : 1 }}</span>
+               <span class="score-number">{{ countriesWrong() }}</span>
                <span>wrong</span>
             </div>
          </section>

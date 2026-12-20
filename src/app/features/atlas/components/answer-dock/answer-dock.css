@@ -193,8 +193,9 @@
 }
 
 .choice-flag {
-   font-size: 2rem;
-   line-height: 1.1;
+   display: grid;
+   min-height: 38px;
+   place-items: center;
 }
 
 @media (min-width: 520px) {

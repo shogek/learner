@@ -1,8 +1,8 @@
 <section class="answer-dock" aria-labelledby="answers-title">
    <div class="dock-heading">
       <div>
-         <p class="section-kicker">YOUR NEXT MOVE</p>
-         <h1 id="answers-title">Your answers</h1>
+         <p class="section-kicker">YOUR ANSWERS FOR</p>
+         <h1 id="answers-title">{{ selectedCountry().name }}</h1>
       </div>
       <span class="answer-count">{{ answerCount() }} <span>OF</span> 2</span>
    </div>
@@ -12,14 +12,14 @@
          kind="flag"
          title="Flag"
          [choice]="flagChoice()"
-         [enabled]="countrySelected()"
+         [enabled]="true"
          (choose)="openPicker('flag', pickerDialog)"
       />
       <app-answer-card
          kind="country"
          title="Country"
          [choice]="countryChoice()"
-         [enabled]="countrySelected()"
+         [enabled]="true"
          (choose)="openPicker('country', pickerDialog)"
       />
    </div>
@@ -46,7 +46,7 @@
                <p class="picker-description">
                   {{
                      kind === 'flag'
-                        ? 'Pick the flag you think belongs to Lithuania.'
+                        ? 'Pick the flag you think belongs to ' + selectedCountry().name + '.'
                         : 'Names are in alphabetical order.'
                   }}
                </p>
@@ -77,11 +77,20 @@
                         ? flagChoice()?.code === country.code
                         : countryChoice()?.code === country.code
                   "
+                  [disabled]="unavailableCountryCodes().has(country.code)"
+                  [attr.aria-label]="
+                     country.name +
+                     (unavailableCountryCodes().has(country.code)
+                        ? ', unavailable because this country is complete'
+                        : '')
+                  "
                   type="button"
                   (click)="chooseCountry(country, pickerDialog)"
                >
                   @if (kind === 'flag') {
-                     <span class="choice-flag" aria-hidden="true">{{ country.flag }}</span>
+                     <span class="choice-flag" aria-hidden="true">
+                        <app-country-flag [countryCode]="country.code" />
+                     </span>
                      <span>{{ country.name }}</span>
                   } @else {
                      <span>{{ country.name }}</span>

@@ -1,16 +1,18 @@
-<section class="map-stage" aria-label="Atlas map canvas">
+<section class="map-stage" aria-label="Baltic country atlas">
    <div class="map-toolbar" aria-hidden="true">
       <span class="map-mode"><span class="mode-dot"></span> ATLAS VIEW</span>
-      <span class="map-index">{{ completion() ? '1' : '0' }} <span>/</span> 49</span>
+      <span class="map-index"
+         >{{ completedResults().length }} <span>/</span> {{ countryCount }}</span
+      >
    </div>
 
    <div class="map-canvas" aria-label="Map area">
       <svg
          class="map-texture"
-         viewBox="0 0 1200 800"
+         viewBox="470 40 340 700"
          preserveAspectRatio="xMidYMid slice"
          role="group"
-         aria-label="Map with Lithuania"
+         aria-label="Map of Estonia, Latvia, and Lithuania"
          focusable="true"
       >
          <defs>
@@ -40,111 +42,88 @@
             <path d="M-77 549c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
             <path d="M-91 576c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
          </g>
-         <g
-            class="country-target"
-            [class.selected]="selected()"
-            [attr.role]="completion() ? 'img' : 'button'"
-            [attr.tabindex]="completion() ? -1 : 0"
-            [attr.aria-label]="
-               completion()
-                  ? 'Lithuania completed'
-                  : selected()
-                    ? 'Lithuania selected'
-                    : 'Select Lithuania'
-            "
-            [attr.aria-pressed]="completion() ? null : selected()"
-            (click)="selectCountry()"
-            (keydown.enter)="activateFromKeyboard($event)"
-            (keydown.space)="activateFromKeyboard($event)"
-         >
-            <path
-               class="country-shape"
-               fill="#b7cbb9"
-               stroke="#c9774e"
-               stroke-width="5"
-               stroke-linejoin="round"
-               d="M525.6 479.5 519.6 454 527.6 426.6 494.5 410.7 415.9 393.2 400 309.1 485.9 278.5 611.7 284.9 685.4 275 695.9 295.8 735.8 302.2 807.9 350.7 814.9 395.5 753.4 427.6 736 484 654.6 521.7 582.1 521 564.1 490.2 525.6 479.5Z"
-            />
-            <circle
-               class="country-focus"
-               cx="610"
-               cy="400"
-               r="11"
-               fill="#c9774e"
-               stroke="#fffefa"
-               stroke-width="4"
-            />
-         </g>
-         <g
-            transform="translate(1050 126)"
-            fill="none"
-            stroke="#416864"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-         >
-            <circle r="24" stroke-opacity=".35" />
-            <circle r="3" fill="#416864" stroke="none" />
-            <path d="M0-15v12M0 3v12M-15 0h12M3 0h12" stroke-width="1.5" />
-            <path d="m0-19 3 6-3-2-3 2 3-6Z" fill="#416864" stroke="none" />
-         </g>
-         <text
-            x="1050"
-            y="91"
-            text-anchor="middle"
-            fill="#416864"
-            fill-opacity=".72"
-            font-size="10"
-            font-family="Arial,sans-serif"
-            letter-spacing="2"
-         >
-            N
-         </text>
+
+         @for (country of mapCountries; track country.code) {
+            <g
+               class="country-target"
+               [class.selected]="selectedCountryCode() === country.code"
+               [class.completed]="resultFor(country.code) !== undefined"
+               [class.completed-incorrect]="resultFor(country.code)?.countryCorrect === false"
+               [attr.role]="resultFor(country.code) ? 'img' : 'button'"
+               [attr.tabindex]="resultFor(country.code) ? -1 : 0"
+               [attr.aria-label]="accessibleCountryName(country.code)"
+               [attr.aria-pressed]="
+                  resultFor(country.code) ? null : selectedCountryCode() === country.code
+               "
+               (click)="selectCountry(country.code)"
+               (keydown.enter)="activateFromKeyboard($event, country.code)"
+               (keydown.space)="activateFromKeyboard($event, country.code)"
+            >
+               <path
+                  class="country-shape"
+                  [attr.d]="country.path"
+                  fill="#b7cbb9"
+                  stroke="#49675f"
+                  stroke-width="2.4"
+                  stroke-linejoin="round"
+                  fill-rule="evenodd"
+               />
+
+               @if (resultFor(country.code); as result) {
+                  <g
+                     class="country-answer-label"
+                     [attr.transform]="'translate(' + country.labelX + ' ' + country.labelY + ')'"
+                     aria-hidden="true"
+                  >
+                     <foreignObject x="-82" y="-40" width="164" height="80">
+                        <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                           <div
+                              class="country-label-row"
+                              [class.answer-correct]="result.flagCorrect"
+                              [class.answer-wrong]="!result.flagCorrect"
+                           >
+                              <span class="answer-mark" aria-hidden="true">{{
+                                 result.flagCorrect ? '✓' : '×'
+                              }}</span>
+                              <app-country-flag class="compact" [countryCode]="result.flag.code" />
+                              <span>{{ result.flag.name }}</span>
+                           </div>
+                           <div
+                              class="country-label-row"
+                              [class.answer-correct]="result.countryCorrect"
+                              [class.answer-wrong]="!result.countryCorrect"
+                           >
+                              <span class="answer-mark" aria-hidden="true">{{
+                                 result.countryCorrect ? '✓' : '×'
+                              }}</span>
+                              <span>{{ result.country.name }}</span>
+                           </div>
+                           @if (!result.flagCorrect) {
+                              <div class="country-label-row correction-row">
+                                 <span class="correction-label">Flag</span>
+                                 <app-country-flag
+                                    class="compact"
+                                    [countryCode]="result.correctFlag.code"
+                                 />
+                                 <span>{{ result.correctFlag.name }}</span>
+                              </div>
+                           }
+                           @if (!result.countryCorrect) {
+                              <div class="country-label-row correction-row">
+                                 <span class="correction-label">Name</span>
+                                 <span>{{ result.correctCountry.name }}</span>
+                              </div>
+                           }
+                        </div>
+                     </foreignObject>
+                  </g>
+               }
+            </g>
+         }
       </svg>
 
-      @if (completion(); as result) {
-         <section class="completion-card" aria-labelledby="completion-title" role="status">
-            <header class="completion-heading">
-               <div>
-                  <p class="section-kicker">COUNTRY COMPLETE</p>
-                  <h2 id="completion-title">Lithuania</h2>
-               </div>
-               <span class="completion-mark" aria-hidden="true">✓</span>
-            </header>
-
-            <div class="completed-answer" [class.is-correct]="result.flagCorrect">
-               <span class="answer-status" aria-hidden="true">
-                  {{ result.flagCorrect ? '✓' : '×' }}
-               </span>
-               <span class="completed-label">FLAG</span>
-               <span class="completed-value">
-                  <span class="completed-flag" aria-hidden="true">{{ result.flag.flag }}</span>
-                  {{ result.flag.name }}
-               </span>
-               @if (!result.flagCorrect) {
-                  <span class="correct-answer">
-                     Correct: {{ result.correctFlag.flag }} {{ result.correctFlag.name }}
-                  </span>
-               }
-            </div>
-
-            <div class="completed-answer" [class.is-correct]="result.countryCorrect">
-               <span class="answer-status" aria-hidden="true">
-                  {{ result.countryCorrect ? '✓' : '×' }}
-               </span>
-               <span class="completed-label">COUNTRY</span>
-               <span class="completed-value">{{ result.country.name }}</span>
-               @if (!result.countryCorrect) {
-                  <span class="correct-answer">Correct: {{ result.correctCountry.name }}</span>
-               }
-            </div>
-         </section>
-      } @else if (selected()) {
-         <div class="selected-country" role="status">
-            <span class="selected-country-dot" aria-hidden="true"></span>
-            LITHUANIA SELECTED
-         </div>
-      } @else {
-         <div class="selection-hint">TAP LITHUANIA TO BEGIN</div>
+      @if (selectedCountryCode() === null && completedResults().length === 0) {
+         <div class="selection-hint">TAP A COUNTRY TO BEGIN</div>
       }
    </div>
 </section>

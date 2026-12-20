@@ -16,6 +16,10 @@ export function loadCountryCompletion(countryCode: string): StoredCountryComplet
    return readProgress()[countryCode] ?? null
 }
 
+export function loadAllCountryCompletions(): Record<string, StoredCountryCompletion> {
+   return readProgress()
+}
+
 export function saveCountryCompletion(
    countryCode: string,
    completion: StoredCountryCompletion,

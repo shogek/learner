@@ -9,12 +9,9 @@ import type {
 } from './features/atlas/data/country-options'
 import {
    clearProgress,
-   loadCountryCompletion,
+   loadAllCountryCompletions,
    saveCountryCompletion,
 } from './features/atlas/data/progress-storage'
-
-const LITHUANIA_CODE = 'LT'
-const LITHUANIA = COUNTRY_OPTIONS.find((country) => country.code === LITHUANIA_CODE)
 
 @Component({
    imports: [AtlasMapComponent, AnswerDockComponent, CompletionModalComponent],
@@ -23,45 +20,69 @@ const LITHUANIA = COUNTRY_OPTIONS.find((country) => country.code === LITHUANIA_C
    templateUrl: './app.html',
 })
 export class App {
-   protected readonly lithuaniaSelected = signal(false)
-   protected readonly storedCompletion = signal(loadCountryCompletion(LITHUANIA_CODE))
+   protected readonly selectedCountryCode = signal<string | null>(null)
+   protected readonly storedCompletions = signal(loadAllCountryCompletions())
    protected readonly completionModalVisible = signal(false)
-   protected readonly completedResult = computed(() => {
-      const completion = this.storedCompletion()
-      const flag = COUNTRY_OPTIONS.find((country) => country.code === completion?.flagCode)
-      const country = COUNTRY_OPTIONS.find((option) => option.code === completion?.countryCode)
+   protected readonly totalCountries = COUNTRY_OPTIONS.length
+   protected readonly selectedCountry = computed(
+      () => COUNTRY_OPTIONS.find((country) => country.code === this.selectedCountryCode()) ?? null,
+   )
+   protected readonly completedResults = computed(() => {
+      const completions = this.storedCompletions()
+      return COUNTRY_OPTIONS.flatMap((targetCountry) => {
+         const stored = completions[targetCountry.code]
+         if (!stored) {
+            return []
+         }
 
-      if (!completion || !flag || !country || !LITHUANIA) {
-         return null
-      }
+         const flag = COUNTRY_OPTIONS.find((country) => country.code === stored.flagCode)
+         const country = COUNTRY_OPTIONS.find((option) => option.code === stored.countryCode)
+         if (!flag || !country) {
+            return []
+         }
 
-      return {
-         flag,
-         country,
-         correctFlag: LITHUANIA,
-         correctCountry: LITHUANIA,
-         flagCorrect: flag.code === LITHUANIA_CODE,
-         countryCorrect: country.code === LITHUANIA_CODE,
-      } satisfies CountryAnswerResult
+         return [
+            {
+               targetCountry,
+               flag,
+               country,
+               correctFlag: targetCountry,
+               correctCountry: targetCountry,
+               flagCorrect: flag.code === targetCountry.code,
+               countryCorrect: country.code === targetCountry.code,
+            } satisfies CountryAnswerResult,
+         ]
+      })
    })
-   protected readonly isLithuaniaSelected = computed(
-      () => this.lithuaniaSelected() || this.completedResult() !== null,
+   protected readonly allCountriesCompleted = computed(
+      () => this.completedResults().length === this.totalCountries,
+   )
+   protected readonly completedCountryCodes = computed(
+      () => new Set(this.completedResults().map((result) => result.targetCountry.code)),
    )
 
-   protected selectLithuania(): void {
-      if (!this.completedResult()) {
-         this.lithuaniaSelected.set(true)
+   protected selectCountry(countryCode: string): void {
+      const isCompleted = this.completedResults().some(
+         (result) => result.targetCountry.code === countryCode,
+      )
+      if (!isCompleted && COUNTRY_OPTIONS.some((country) => country.code === countryCode)) {
+         this.selectedCountryCode.set(countryCode)
       }
    }
 
-   protected completeLithuania(submission: CountryAnswerSubmission): void {
+   protected completeCountry(countryCode: string, submission: CountryAnswerSubmission): void {
+      if (!COUNTRY_OPTIONS.some((country) => country.code === countryCode)) {
+         return
+      }
+
       const completion = {
          flagCode: submission.flag.code,
          countryCode: submission.country.code,
       }
-      saveCountryCompletion(LITHUANIA_CODE, completion)
-      this.storedCompletion.set(completion)
-      this.completionModalVisible.set(true)
+      saveCountryCompletion(countryCode, completion)
+      this.storedCompletions.update((stored) => ({ ...stored, [countryCode]: completion }))
+      this.selectedCountryCode.set(null)
+      this.completionModalVisible.set(this.completedResults().length === this.totalCountries)
    }
 
    protected dismissCompletion(): void {
@@ -70,8 +91,8 @@ export class App {
 
    protected restart(): void {
       clearProgress()
-      this.storedCompletion.set(null)
-      this.lithuaniaSelected.set(false)
+      this.storedCompletions.set({})
+      this.selectedCountryCode.set(null)
       this.completionModalVisible.set(false)
    }
 }

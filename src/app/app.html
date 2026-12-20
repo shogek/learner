@@ -1,21 +1,24 @@
 <main class="experience">
    <app-atlas-map
-      [selected]="isLithuaniaSelected()"
-      [completion]="completedResult()"
-      (countrySelected)="selectLithuania()"
+      [selectedCountryCode]="selectedCountryCode()"
+      [completedResults]="completedResults()"
+      (countrySelected)="selectCountry($event)"
    />
-   @if (completedResult()) {
+   @if (allCountriesCompleted()) {
       <button class="restart-button" type="button" (click)="restart()">Restart</button>
-   } @else {
-      @if (lithuaniaSelected()) {
-         <app-answer-dock
-            [countrySelected]="lithuaniaSelected()"
-            (submitted)="completeLithuania($event)"
-         />
-      }
+   } @else if (selectedCountry(); as country) {
+      <app-answer-dock
+         [selectedCountry]="country"
+         [unavailableCountryCodes]="completedCountryCodes()"
+         (submitted)="completeCountry(country.code, $event)"
+      />
    }
 </main>
 
-@if (completionModalVisible() && completedResult(); as result) {
-   <app-completion-modal [result]="result" (dismissed)="dismissCompletion()" />
+@if (completionModalVisible() && allCountriesCompleted()) {
+   <app-completion-modal
+      [results]="completedResults()"
+      [totalCountries]="totalCountries"
+      (dismissed)="dismissCompletion()"
+   />
 }

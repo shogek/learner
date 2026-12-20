@@ -8,7 +8,7 @@ Requirements below capture the workflow currently described. Items under **Open 
 
 ## Product goal
 
-Provide a game for learning countries and facts about each country. The first version teaches country names and flags using the initial catalog below. The architecture must allow more learning facts and countries to be added in the future; presidents are a possible future fact, not part of the first version's gameplay.
+Provide a game for learning countries and facts about each country. The first version teaches country names and flags using the active catalog below. The architecture must allow more learning facts and countries to be added in the future; presidents are a possible future fact, not part of the first version's gameplay.
 
 The experience is designed primarily for mobile phones. It must remain usable on larger screens as well.
 
@@ -20,59 +20,19 @@ The experience is designed primarily for mobile phones. It must remain usable on
 - **Completed country**: a country for which an attempt has been submitted and its result is saved in browser `localStorage`.
 - **Correct answer**: the catalog value for a learning fact associated with the selected country.
 
-## Initial country catalog
+## Active country catalog
 
-The initial game uses these 49 country entries. Use the labels shown here in the game and its answer picker, except that “transcontinental” is explanatory metadata and is not part of Russia's display name. The list is the current product scope; it is not a permanent definition of the application's geographic scope.
+The current release uses these three countries as a small pilot catalog:
 
-- Albania
-- Andorra
-- Austria
-- Belarus
-- Belgium
-- Bosnia and Herzegovina
-- Bulgaria
-- Croatia
-- Czechia (Czech Republic)
-- Denmark
 - Estonia
-- Finland
-- France
-- Germany
-- Greece
-- Hungary
-- Iceland
-- Ireland
-- Italy
 - Latvia
-- Liechtenstein
 - Lithuania
-- Luxembourg
-- Malta
-- Moldova
-- Monaco
-- Montenegro
-- Netherlands
-- North Macedonia
-- Norway
-- Poland
-- Portugal
-- Romania
-- Russia (transcontinental)
-- San Marino
-- Serbia
-- Slovakia
-- Slovenia
-- Spain
-- Sweden
-- Switzerland
-- Ukraine
-- United Kingdom
-- Vatican City (Holy See)
-- Armenia
-- Azerbaijan
-- Georgia
-- Kazakhstan
-- Türkiye
+
+The active catalog is a development scope, not a permanent definition of the application's geographic scope. Other countries from the previously considered 49-country list can be added later. Until then, the active catalog above is the only list used by maps and answer pickers.
+
+## Map data
+
+The current country outlines use Natural Earth's 1:10m Admin-0 Countries data. The geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation.
 
 ## Requirements
 
@@ -139,8 +99,8 @@ These points are not sufficiently specified to produce a complete, unambiguous i
 5. **Map navigation.** Pinch zoom is specified, but panning, zoom limits, reset-to-fit behavior, and selection of very small countries are not. These affect whether all map countries are reachable on mobile.
 6. **Completion-card replay behavior.** Define whether the completion card and confetti reappear after reload once all countries are already complete, and whether it is shown only once per completed run.
 7. **Restart scope.** “Clears the localStorage” could mean all origin storage or only this game's progress. Define the intended scope. The requirements above use the narrower, user-facing meaning of clearing game progress.
-8. **Data currency and offline behavior.** Define how the country map, flag assets, and future learning-fact data are sourced and updated, and what the app should do when assets or data cannot load.
+8. **Future fact data.** Define sources, update cadence, and offline behavior for any learning-fact categories added after the initial country names and flags.
 
 ## Acceptance summary
 
-A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The initial catalog is the 49 entries listed above. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.
+A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is Estonia, Latvia, and Lithuania. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.

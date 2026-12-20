@@ -1,4 +1,12 @@
-import { Component, ElementRef, afterNextRender, input, output, viewChild } from '@angular/core'
+import {
+   Component,
+   ElementRef,
+   afterNextRender,
+   computed,
+   input,
+   output,
+   viewChild,
+} from '@angular/core'
 import type { CountryAnswerResult } from '../../data/country-options'
 
 const CONFETTI_COLORS = ['#c9774e', '#6a9484', '#e0b84c', '#7190ad', '#b7728a']
@@ -9,9 +17,18 @@ const CONFETTI_COLORS = ['#c9774e', '#6a9484', '#e0b84c', '#7190ad', '#b7728a']
    styleUrl: './completion-modal.css',
 })
 export class CompletionModalComponent {
-   readonly result = input.required<CountryAnswerResult>()
+   readonly results = input.required<readonly CountryAnswerResult[]>()
+   readonly totalCountries = input.required<number>()
    readonly dismissed = output<void>()
    private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog')
+   protected readonly flagsRight = computed(
+      () => this.results().filter((result) => result.flagCorrect).length,
+   )
+   protected readonly flagsWrong = computed(() => this.results().length - this.flagsRight())
+   protected readonly countriesRight = computed(
+      () => this.results().filter((result) => result.countryCorrect).length,
+   )
+   protected readonly countriesWrong = computed(() => this.results().length - this.countriesRight())
    protected readonly confettiPieces = Array.from({ length: 42 }, (_, index) => ({
       left: `${(index * 41 + 5) % 100}%`,
       delay: `${(index % 12) * 70}ms`,

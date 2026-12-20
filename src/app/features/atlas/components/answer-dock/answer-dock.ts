@@ -1,21 +1,29 @@
-import { Component, computed, input, output, signal } from '@angular/core'
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core'
 import { AnswerCardComponent } from '../answer-card/answer-card'
+import { CountryFlagComponent } from '../country-flag/country-flag'
 import { COUNTRY_OPTIONS } from '../../data/country-options'
 import type { AnswerKind, CountryAnswerSubmission, CountryOption } from '../../data/country-options'
 
 @Component({
-   imports: [AnswerCardComponent],
+   imports: [AnswerCardComponent, CountryFlagComponent],
    selector: 'app-answer-dock',
    templateUrl: './answer-dock.html',
    styleUrl: './answer-dock.css',
 })
 export class AnswerDockComponent {
-   readonly countrySelected = input(false)
+   readonly selectedCountry = input.required<CountryOption>()
+   readonly unavailableCountryCodes = input<ReadonlySet<string>>(new Set())
    readonly submitted = output<CountryAnswerSubmission>()
    protected readonly countryOptions = COUNTRY_OPTIONS
    protected readonly pickerKind = signal<AnswerKind | null>(null)
-   protected readonly flagChoice = signal<CountryOption | null>(null)
-   protected readonly countryChoice = signal<CountryOption | null>(null)
+   protected readonly flagChoice = linkedSignal<CountryOption | null>(() => {
+      this.selectedCountry()
+      return null
+   })
+   protected readonly countryChoice = linkedSignal<CountryOption | null>(() => {
+      this.selectedCountry()
+      return null
+   })
    protected readonly answerCount = computed(
       () => Number(this.flagChoice() !== null) + Number(this.countryChoice() !== null),
    )
@@ -24,7 +32,7 @@ export class AnswerDockComponent {
    )
 
    protected openPicker(kind: AnswerKind, dialog: HTMLDialogElement): void {
-      if (!this.countrySelected() || dialog.open) {
+      if (dialog.open) {
          return
       }
 

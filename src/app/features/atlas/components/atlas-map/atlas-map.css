@@ -87,16 +87,97 @@
 .country-target.selected .country-shape {
    fill: #e7b27c;
    stroke: #ad542f;
-   stroke-width: 9;
+   stroke-width: 4;
+}
+
+.country-target.completed .country-shape {
+   fill: #b7cbb9;
+   stroke: #61876c;
+}
+
+.country-target.completed-incorrect .country-shape {
+   fill: #e5c4bc;
+   stroke: #a9665b;
+}
+
+.country-target.completed {
+   cursor: default;
 }
 
 .country-target:focus-visible .country-shape {
    stroke: #20342f;
-   stroke-width: 10;
+   stroke-width: 4.5;
    stroke-dasharray: 14 8;
 }
 
-.selected-country,
+.country-answer-label {
+   pointer-events: none;
+}
+
+.country-label-stack {
+   display: flex;
+   height: 100%;
+   flex-direction: column;
+   justify-content: center;
+   gap: 3px;
+   font-family: Arial, sans-serif;
+   font-size: 12px;
+   font-weight: 700;
+}
+
+.country-label-row {
+   display: flex;
+   min-height: 16px;
+   min-width: 0;
+   align-items: center;
+   gap: 4px;
+   overflow: hidden;
+   padding: 1px 5px;
+   border: 1px solid;
+   border-radius: 6px;
+}
+
+.country-label-row.answer-correct {
+   color: #305b42;
+   background: #e8f2e8;
+   border-color: #a9caae;
+}
+
+.country-label-row.answer-wrong {
+   color: #743f3d;
+   background: #f9e9e6;
+   border-color: #d9aaa0;
+}
+
+.country-label-row > span:not(.answer-mark, .correction-label) {
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.answer-mark {
+   flex: 0 0 auto;
+   width: 10px;
+   font-size: 0.75rem;
+   font-weight: 800;
+   line-height: 1;
+}
+
+.correction-row {
+   color: #435b51;
+   background: #f5f7f1;
+   border-color: #aebdb0;
+   font-size: 10px;
+}
+
+.correction-label {
+   flex: 0 0 27px;
+   color: #64746a;
+   font-size: 9px;
+   font-weight: 650;
+   text-transform: uppercase;
+}
+
 .selection-hint {
    position: absolute;
    right: 14px;
@@ -116,133 +197,6 @@
    letter-spacing: 0.1em;
    backdrop-filter: blur(7px);
    pointer-events: none;
-}
-
-.selected-country {
-   color: #724328;
-   background: rgb(255 246 230 / 88%);
-   border-color: rgb(201 119 78 / 40%);
-}
-
-.selected-country-dot {
-   width: 8px;
-   aspect-ratio: 1;
-   background: #c9774e;
-   border-radius: 50%;
-   box-shadow: 0 0 0 4px rgb(201 119 78 / 17%);
-}
-
-.completion-card {
-   position: absolute;
-   right: 12px;
-   bottom: 12px;
-   left: 12px;
-   display: grid;
-   gap: 7px;
-   max-height: min(55%, 340px);
-   overflow-y: auto;
-   padding: 11px;
-   background: rgb(255 254 250 / 94%);
-   border: 1px solid rgb(88 113 98 / 26%);
-   border-radius: 16px;
-   box-shadow: 0 12px 32px rgb(34 58 51 / 15%);
-   backdrop-filter: blur(9px);
-}
-
-.completion-heading {
-   display: flex;
-   align-items: center;
-   justify-content: space-between;
-   padding: 0 2px 3px;
-}
-
-.section-kicker {
-   margin: 0 0 3px;
-   color: #718078;
-   font-size: 0.52rem;
-   font-weight: 760;
-   letter-spacing: 0.14em;
-}
-
-.completion-heading h2 {
-   margin: 0;
-   color: #20342f;
-   font:
-      700 1.15rem Georgia,
-      'Times New Roman',
-      serif;
-}
-
-.completion-mark {
-   display: grid;
-   width: 30px;
-   height: 30px;
-   place-items: center;
-   color: #2f6d4e;
-   background: #e3f0e5;
-   border-radius: 50%;
-   font-size: 1rem;
-   font-weight: 800;
-}
-
-.completed-answer {
-   display: grid;
-   grid-template-columns: auto auto minmax(0, 1fr);
-   align-items: center;
-   gap: 4px 8px;
-   padding: 8px 9px;
-   color: #743f3d;
-   background: #f9e9e6;
-   border: 1px solid #efd0c9;
-   border-radius: 10px;
-   font-size: 0.73rem;
-}
-
-.completed-answer.is-correct {
-   color: #305b42;
-   background: #e8f2e8;
-   border-color: #c9dfcb;
-}
-
-.answer-status {
-   display: grid;
-   width: 20px;
-   height: 20px;
-   place-items: center;
-   border: 1.5px solid currentColor;
-   border-radius: 50%;
-   font-size: 0.74rem;
-   font-weight: 800;
-}
-
-.completed-label {
-   color: currentColor;
-   font-size: 0.54rem;
-   font-weight: 800;
-   letter-spacing: 0.09em;
-}
-
-.completed-value {
-   display: flex;
-   min-width: 0;
-   align-items: center;
-   gap: 5px;
-   overflow: hidden;
-   font-weight: 700;
-   text-overflow: ellipsis;
-   white-space: nowrap;
-}
-
-.completed-flag {
-   flex: 0 0 auto;
-   font-size: 1.15rem;
-   line-height: 1;
-}
-
-.correct-answer {
-   grid-column: 3;
-   color: #56665c;
-   font-size: 0.62rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

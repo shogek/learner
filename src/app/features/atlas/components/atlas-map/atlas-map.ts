@@ -1,24 +1,56 @@
 import { Component, input, output } from '@angular/core'
+import { COUNTRY_OPTIONS } from '../../data/country-options'
+import { COUNTRY_MAP_GEOMETRIES } from '../../data/country-boundaries'
 import type { CountryAnswerResult } from '../../data/country-options'
+import { CountryFlagComponent } from '../country-flag/country-flag'
 
 @Component({
+   imports: [CountryFlagComponent],
    selector: 'app-atlas-map',
    templateUrl: './atlas-map.html',
    styleUrl: './atlas-map.css',
 })
 export class AtlasMapComponent {
-   readonly selected = input(false)
-   readonly completion = input<CountryAnswerResult | null>(null)
-   readonly countrySelected = output<void>()
+   readonly selectedCountryCode = input<string | null>(null)
+   readonly completedResults = input<readonly CountryAnswerResult[]>([])
+   readonly countrySelected = output<string>()
+   protected readonly countryCount = COUNTRY_OPTIONS.length
+   protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
 
-   protected selectCountry(): void {
-      if (!this.completion()) {
-         this.countrySelected.emit()
+   protected resultFor(countryCode: string): CountryAnswerResult | undefined {
+      return this.completedResults().find((result) => result.targetCountry.code === countryCode)
+   }
+
+   protected countryName(countryCode: string): string {
+      return COUNTRY_OPTIONS.find((country) => country.code === countryCode)?.name ?? countryCode
+   }
+
+   protected accessibleCountryName(countryCode: string): string {
+      const countryName = this.countryName(countryCode)
+      const result = this.resultFor(countryCode)
+      if (!result) {
+         return this.selectedCountryCode() === countryCode
+            ? `${countryName} selected`
+            : `Select ${countryName}`
+      }
+
+      const flagResult = result.flagCorrect
+         ? 'correct'
+         : `incorrect; correct flag is ${result.correctFlag.name}`
+      const countryResult = result.countryCorrect
+         ? 'correct'
+         : `incorrect; correct answer is ${result.correctCountry.name}`
+      return `${countryName} completed. Flag answer: ${result.flag.name}, ${flagResult}. Country answer: ${result.country.name}, ${countryResult}.`
+   }
+
+   protected selectCountry(countryCode: string): void {
+      if (!this.resultFor(countryCode)) {
+         this.countrySelected.emit(countryCode)
       }
    }
 
-   protected activateFromKeyboard(event: Event): void {
+   protected activateFromKeyboard(event: Event, countryCode: string): void {
       event.preventDefault()
-      this.selectCountry()
+      this.selectCountry(countryCode)
    }
 }
