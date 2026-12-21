@@ -20,9 +20,9 @@
          (pointercancel)="onPointerUp($event, mapSvg)"
       >
          <defs>
-            <pattern id="map-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <pattern id="map-grid" width="84" height="84" patternUnits="userSpaceOnUse">
                <path
-                  d="M48 0H0V48"
+                  d="M84 0H0V84"
                   fill="none"
                   stroke="#8aa9a5"
                   stroke-opacity=".17"
@@ -35,15 +35,16 @@
                <stop offset="1" stop-color="#cbdedb" />
             </radialGradient>
          </defs>
-         <rect width="326" height="238" fill="url(#sea-light)" />
-         <rect width="326" height="238" fill="url(#map-grid)" />
+         <rect width="765" height="428" fill="url(#sea-light)" />
+         <rect width="765" height="428" fill="url(#map-grid)" />
          <g fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
-            <path d="M-24 38c42-16 82 22 125 4s69-20 112-2 64 12 110-5" />
-            <path d="M-28 58c46-16 86 21 129 4s65-20 108-2 68 13 114-5" />
-            <path d="M-32 78c50-17 90 20 133 4s61-19 104-2 72 13 118-5" />
-            <path d="M-26 158c42-14 82 20 125 3s71-17 114-1 64 13 110-4" />
-            <path d="M-30 178c46-15 86 19 129 3s67-17 110-1 68 13 114-4" />
-            <path d="M-34 198c50-16 90 18 133 3s63-16 106-1 72 14 118-4" />
+            <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
+            <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
+            <path d="M-96 126c164-113 314 83 472-11s273-114 420-13 284 72 479-45" />
+            <path d="M-105 153c175-114 325 81 483-10s266-112 412-13 288 73 488-46" />
+            <path d="M-64 300c167-88 306 85 471-10s309-96 453 5 241 81 407-20" />
+            <path d="M-77 327c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
+            <path d="M-91 354c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
          </g>
 
          @for (country of mapCountries; track country.code) {

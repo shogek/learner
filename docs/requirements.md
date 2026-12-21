@@ -22,22 +22,63 @@ The experience is designed primarily for mobile phones. It must remain usable on
 
 ## Active country catalog
 
-The initial regional release uses eight countries:
+The current release uses the 49-country catalog requested for the game:
 
+- Albania
+- Andorra
+- Armenia
+- Austria
+- Azerbaijan
+- Belarus
+- Belgium
+- Bosnia and Herzegovina
+- Bulgaria
+- Croatia
+- Czechia (Czech Republic)
 - Denmark
 - Estonia
 - Finland
+- France
+- Georgia
+- Germany
+- Greece
+- Hungary
 - Iceland
+- Ireland
+- Italy
+- Kazakhstan
 - Latvia
+- Liechtenstein
 - Lithuania
+- Luxembourg
+- Malta
+- Moldova
+- Monaco
+- Montenegro
+- Netherlands
+- North Macedonia
 - Norway
+- Poland
+- Portugal
+- Romania
+- Russia
+- San Marino
+- Serbia
+- Slovakia
+- Slovenia
+- Spain
 - Sweden
+- Switzerland
+- Türkiye
+- Ukraine
+- United Kingdom
+- Vatican City (Holy See)
 
-This catalog combines the five Nordic countries with the three Baltic countries from the initial pilot. It is the current learning scope and the single source for map targets, flags, and country-name pickers. The remaining countries from the previously requested 49-country list are deferred for later regional expansion.
+This catalog is the current learning scope and the single source for map targets, flags, and country-name pickers. Russia and Kazakhstan are included as transcontinental countries. Kosovo and territories are not included.
 
 ## Map data
 
-The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The initial map view covers Iceland through the Baltic countries and shows only the eight active country shapes.
+The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The map bounds cover the listed countries from Iceland through Kazakhstan; Russia is clipped at the eastern map edge.
 
 ## Requirements
 
@@ -53,7 +94,7 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 ### Guessing a flag and name
 
 7. An unanswered flag card shows a gray flag placeholder. Tapping it opens a full-screen flag picker.
-8. The flag picker shows flags for the countries in the active catalog in a grid. Choosing a flag closes the picker and fills the flag card with that choice.
+8. The flag card and flag picker show each country's flag emoji, derived from its two-letter country code. The flag picker shows countries in the active catalog in a grid. Choosing a flag closes the picker and fills the flag card with that choice.
 9. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
 10.   The name picker shows country names for the countries in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
 11.   A **Submit** button is shown below the cards only after both a flag and a name have been selected.
@@ -108,4 +149,4 @@ These points are not sufficiently specified to produce a complete, unambiguous i
 
 ## Acceptance summary
 
-A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the eight-country Nordic-Baltic list above. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.
+A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the 49-country list above. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.

@@ -28,17 +28,7 @@ type MapGesture = {
 
 const MAP_ASPECT_RATIO = COUNTRY_MAP_VIEWBOX.width / COUNTRY_MAP_VIEWBOX.height
 const MIN_MAP_WIDTH = 12
-const COUNTRY_LABEL_SCALE = 0.55
-const COUNTRY_ANSWER_LABEL_POSITIONS: Readonly<Record<string, MapPointer>> = {
-   DK: { x: 160, y: 190 },
-   EE: { x: 268, y: 138 },
-   FI: { x: 276, y: 70 },
-   IS: { x: 61, y: 94 },
-   LV: { x: 262, y: 175 },
-   LT: { x: 259, y: 212 },
-   NO: { x: 232, y: 98 },
-   SE: { x: 230, y: 122 },
-}
+const COUNTRY_LABEL_SCALE = 1.169
 
 @Component({
    imports: [CountryFlagComponent, MapProgressPillComponent],
@@ -76,11 +66,7 @@ export class AtlasMapComponent {
    }
 
    protected countryAnswerLabelTransform(country: (typeof COUNTRY_MAP_GEOMETRIES)[number]): string {
-      const position = COUNTRY_ANSWER_LABEL_POSITIONS[country.code] ?? {
-         x: country.labelX,
-         y: country.labelY,
-      }
-      return `translate(${position.x} ${position.y}) scale(${this.countryLabelScale()})`
+      return `translate(${country.labelX} ${country.labelY}) scale(${this.countryLabelScale()})`
    }
 
    protected accessibleCountryName(countryCode: string): string {
