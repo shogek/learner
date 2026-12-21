@@ -1,5 +1,7 @@
+// Builds src/app/features/data/country-boundaries.ts from Natural Earth. See docs/map-data.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import polylabel from 'polylabel'
 
 const sourceShapeFile = process.argv[2]
 if (!sourceShapeFile) {
@@ -62,6 +64,18 @@ const sourceAdminByCode = new Map([
    ['KZ', 'Kazakhstan'],
    ['TR', 'Turkey'],
 ])
+
+/** Parts of a game country that Natural Earth stores as their own map units. */
+const extraAdminsByCode = new Map([
+   ['FI', ['Aland']],
+   ['KZ', ['Baykonur Cosmodrome']],
+])
+
+/** Remote islands left off the map: a country's rings whose average longitude lies west of the cut-off. */
+const droppedIslandsByCode = new Map([['PT', { islands: 'Azores', westOfLongitude: -12 }]])
+
+/** Map units drawn as plain land with their name, outside the game, so the map has no gap where they are. */
+const contextAdmins = ['Kosovo']
 
 const bounds = { west: -29, east: 90, south: 34, north: 72 }
 const padding = 24
@@ -274,11 +288,31 @@ function toPath(rings) {
       .join('')
 }
 
+/**
+ * Adds the rings of separately stored parts to a country. A part the country encloses is also a hole
+ * in it: both rings are dropped, so the area is filled without a seam.
+ * e.g. Kazakhstan with a hole for Baykonur Cosmodrome => Kazakhstan without the hole
+ */
+function withParts(feature, parts) {
+   const ringKey = (ring) =>
+      ring
+         .map((point) => point.join(','))
+         .sort()
+         .join(';')
+   const partRings = parts.flat()
+   const partKeys = new Set(partRings.map(ringKey))
+   const holeKeys = new Set(feature.map(ringKey).filter((key) => partKeys.has(key)))
+   return [...feature, ...partRings].filter((ring) => !holeKeys.has(ringKey(ring)))
+}
+
 function projectAndClipFeature(feature, code) {
    const clippedRings = feature.flatMap((ring) => {
       const unclosed = ring.slice(0, -1)
       const averageLongitude = unclosed.reduce((sum, point) => sum + point[0], 0) / unclosed.length
-      if (code === 'PT' && averageLongitude < -12) return []
+      const droppedIslands = droppedIslandsByCode.get(code)
+      if (droppedIslands && averageLongitude < droppedIslands.westOfLongitude) {
+         return []
+      }
       const clipped = clipRing(ring)
       if (clipped.length < 4) return []
       return [simplifyClosedRing(clipped.map(project), 0.18)]
@@ -297,10 +331,15 @@ function projectAndClipFeature(feature, code) {
    const width = maxX - minX
    const height = maxY - minY
    const focusWidth = Math.min(mapWidth, Math.max(44, width * 2.1, height * mapAspectRatio * 2.1))
+   // The point furthest from any border, so the label has the most room. polylabel searches the
+   // first ring's bounding box and treats the other rings as holes or islands (even-odd), like the drawn path.
+   const otherRings = clippedRings.filter((ring) => ring !== labelRing)
+   const labelPoint = polylabel([labelRing, ...otherRings], 0.01)
 
    return {
-      labelX: formatNumber((minX + maxX) / 2),
-      labelY: formatNumber((minY + maxY) / 2),
+      labelX: formatNumber(labelPoint[0]),
+      labelY: formatNumber(labelPoint[1]),
+      labelRadius: formatNumber(labelPoint.distance),
       focusWidth: formatNumber(focusWidth),
       path: toPath(clippedRings),
    }
@@ -314,12 +353,23 @@ if (dbfRecords.length !== shapeRecords.length) {
    )
 }
 
+const featureByAdmin = new Map(
+   dbfRecords.map((record, index) => [record.ADMIN, shapeRecords[index]]),
+)
+
 const geometryByCode = new Map()
 for (const [index, record] of dbfRecords.entries()) {
    const code = record.ISO_A2 === '-99' ? record.ISO_A2_EH : record.ISO_A2
    const expectedAdmin = sourceAdminByCode.get(code)
    if (!expectedAdmin || record.ADMIN !== expectedAdmin) continue
-   geometryByCode.set(code, projectAndClipFeature(shapeRecords[index], code))
+   const parts = (extraAdminsByCode.get(code) ?? []).map((admin) => {
+      const part = featureByAdmin.get(admin)
+      if (!part) {
+         throw new Error(`Missing ${admin}, a part of ${code}.`)
+      }
+      return part
+   })
+   geometryByCode.set(code, projectAndClipFeature(withParts(shapeRecords[index], parts), code))
 }
 
 const missingCodes = [...sourceAdminByCode.keys()].filter((code) => !geometryByCode.get(code))
@@ -327,19 +377,42 @@ if (missingCodes.length > 0) {
    throw new Error(`Missing country geometries for: ${missingCodes.join(', ')}`)
 }
 
-const geometryEntries = [...sourceAdminByCode.keys()]
-   .map((code) => {
-      const geometry = geometryByCode.get(code)
-      return `   { code: '${code}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+const contextEntries = contextAdmins
+   .map((admin) => {
+      const feature = featureByAdmin.get(admin)
+      if (!feature) {
+         throw new Error(`Missing context region ${admin}.`)
+      }
+      const geometry = projectAndClipFeature(feature, null)
+      return `   { name: '${admin}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 
-const output = `export type CountryMapGeometry = {
-   readonly code: string
+const geometryEntries = [...sourceAdminByCode.keys()]
+   .map((code) => {
+      const geometry = geometryByCode.get(code)
+      return `   { code: '${code}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+   })
+   .join('\n')
+
+const output = `import { type CountryCode } from './country-options'
+
+export interface MapRegionGeometry {
    readonly path: string
    readonly labelX: number
    readonly labelY: number
+   /** Distance from the label point to the nearest border, in map units: the room the label has. */
+   readonly labelRadius: number
    readonly focusWidth: number
+}
+
+export interface CountryMapGeometry extends MapRegionGeometry {
+   readonly code: CountryCode
+}
+
+/** Land drawn for context only: not part of the game. */
+export interface ContextRegionGeometry extends MapRegionGeometry {
+   readonly name: string
 }
 
 // Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds.
@@ -347,8 +420,11 @@ export const COUNTRY_MAP_VIEWBOX = { x: 0, y: 0, width: ${viewBoxWidth}, height:
 export const COUNTRY_MAP_GEOMETRIES: readonly CountryMapGeometry[] = [
 ${geometryEntries}
 ]
+export const CONTEXT_REGION_GEOMETRIES: readonly ContextRegionGeometry[] = [
+${contextEntries}
+]
 `
 
-const outputFile = resolve('src/app/features/atlas/data/country-boundaries.ts')
+const outputFile = resolve('src/app/features/data/country-boundaries.ts')
 writeFileSync(outputFile, output)
 console.log(`Wrote ${geometryByCode.size} country geometries to ${outputFile}.`)

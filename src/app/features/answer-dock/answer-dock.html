@@ -1,0 +1,31 @@
+<section class="answer-dock" aria-label="Country answers">
+   @if (selectedCountry()) {
+      <div class="answer-cards">
+         <app-answer-card
+            title="Flag"
+            [fact]="LearningFact.Flag"
+            [choice]="choices()[LearningFact.Flag] ?? null"
+            (choose)="picker.open(LearningFact.Flag)"
+         />
+         <app-answer-card
+            title="Country"
+            [fact]="LearningFact.Name"
+            [choice]="choices()[LearningFact.Name] ?? null"
+            (choose)="picker.open(LearningFact.Name)"
+         />
+      </div>
+
+      @if (answers()) {
+         <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
+      }
+   } @else if (!allCountriesCompleted()) {
+      <p class="empty-dock">TAP A COUNTRY TO BEGIN</p>
+   }
+</section>
+
+<app-country-picker
+   #picker
+   [choices]="choices()"
+   [unavailableCountryCodes]="unavailableCountryCodes()"
+   (chosen)="choose($event)"
+/>

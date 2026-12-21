@@ -14,6 +14,7 @@ module.exports = defineConfig([
       ],
       processor: angular.processInlineTemplates,
       rules: {
+         curly: ['error', 'all'],
          '@angular-eslint/directive-selector': [
             'error',
             {

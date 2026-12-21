@@ -1,0 +1,53 @@
+<section
+   class="answer-card"
+   [class.flag-card]="fact() === LearningFact.Flag"
+   [class.name-card]="fact() === LearningFact.Name"
+>
+   <div class="card-label-row">
+      <h2 [id]="'answer-card-title-' + fact()">{{ title() }}</h2>
+   </div>
+   <button
+      class="empty-answer"
+      [class.flag-placeholder]="fact() === LearningFact.Flag"
+      [class.name-placeholder]="fact() === LearningFact.Name"
+      [class.has-choice]="choice() !== null"
+      [attr.aria-label]="
+         choice()
+            ? 'Change ' + title().toLowerCase() + '. Current selection: ' + choice()?.name
+            : 'Choose ' + title().toLowerCase()
+      "
+      type="button"
+      (click)="choose.emit()"
+   >
+      <!-- A signal call cannot be narrowed, so @default never needs a template variable. -->
+      @let currentFact = fact();
+      @switch (currentFact) {
+         @case (LearningFact.Flag) {
+            @if (choice(); as selectedChoice) {
+               <span class="chosen-flag" aria-hidden="true">
+                  <app-country-flag class="plain" [countryCode]="selectedChoice.code" />
+               </span>
+            } @else {
+               <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+                  <path d="M11 7v28" />
+                  <path d="M12 9c8-5 12 4 20 0v15c-8 4-12-5-20 0V9Z" />
+                  <circle cx="11" cy="35" r="2" />
+               </svg>
+               <span>Click to choose flag</span>
+            }
+         }
+         @case (LearningFact.Name) {
+            @if (choice(); as selectedChoice) {
+               <span class="selected-country-icon" aria-hidden="true">
+                  <span></span><span></span><span></span>
+               </span>
+               <span class="answer-value">{{ selectedChoice.name }}</span>
+            } @else {
+               <span class="placeholder-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+               <span>Click to choose name</span>
+            }
+         }
+         @default never;
+      }
+   </button>
+</section>

@@ -1,3 +1,63 @@
+:root {
+   /* Text and page surfaces */
+   --ink: #20342f;
+   --muted: #718078;
+   --text: #334940;
+   --text-soft: #405d58;
+   --page: #f7f5ee;
+   --surface: #fffefa;
+   --surface-muted: #f0f1eb;
+   --border: #dedfd6;
+   --border-green: #b8c5b9;
+
+   /* Primary buttons */
+   --primary: #31574f;
+   --primary-dark: #24463f;
+   --primary-shadow: rgb(34 65 58 / 16%);
+
+   /* Focus rings and accents */
+   --focus-ring: #416864;
+   --focus-accent: #2d5f8f;
+   --accent: #6a9484;
+   --placeholder: #c4c9c3;
+
+   /* Floating pills */
+   --pill-bg: rgb(246 249 244 / 92%);
+   --pill-border: rgb(118 150 143 / 32%);
+   --pill-shadow: rgb(52 78 71 / 10%);
+   --pill-shadow-lg: rgb(52 78 71 / 16%);
+
+   /* Map sea, land and outlines */
+   --sea: #d7e6e3;
+   --sea-border: #c6d9d5;
+   --land-context: #d6d8d5;
+   --land-hover: #d1d4d2;
+   --context-name: #5d6b67;
+
+   /* Map selected country */
+   --selected-fill: #93b8dc;
+   --selected-stroke: #2d5f8f;
+
+   /* Map completed country */
+   --done-fill: #b7cbb9;
+   --done-stroke: #61876c;
+   --done-wrong-fill: #e5c4bc;
+   --done-wrong-stroke: #a9665b;
+
+   /* Correct-answer greens */
+   --correct-text: #305b42;
+   --correct-bg: #e8f2e8;
+   --correct-border: #a9caae;
+   --correct-chip-text: #2f6d4e;
+   --correct-chip-bg: #e3f0e5;
+   --correct-chip-border: #c9dfcb;
+
+   /* Wrong-answer reds */
+   --wrong-text: #743f3d;
+   --wrong-bg: #f9e9e6;
+   --wrong-border: #d9aaa0;
+}
+
 * {
    box-sizing: border-box;
 }
@@ -5,7 +65,7 @@
 html {
    min-width: 320px;
    min-height: 100%;
-   background: #f7f5ee;
+   background: var(--page);
 }
 
 body {
@@ -13,7 +73,7 @@ body {
    min-height: 100vh;
    min-height: 100dvh;
    margin: 0;
-   background: #f7f5ee;
+   background: var(--page);
    -webkit-font-smoothing: antialiased;
    -moz-osx-font-smoothing: grayscale;
 }
@@ -26,6 +86,6 @@ select {
 }
 
 ::selection {
-   color: #20342f;
+   color: var(--ink);
    background: #d3e2d9;
 }

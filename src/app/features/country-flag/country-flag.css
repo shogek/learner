@@ -1,0 +1,47 @@
+:host {
+   display: inline-flex;
+   width: 36px;
+   height: 24px;
+   flex: 0 0 auto;
+   align-items: center;
+   justify-content: center;
+   overflow: hidden;
+   background: #fff;
+   border: 1px solid rgb(32 52 47 / 18%);
+   border-radius: 3px;
+   box-shadow: 0 1px 3px rgb(20 30 25 / 16%);
+}
+
+.flag-emoji {
+   align-self: center;
+   display: block;
+   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+   font-size: 22px;
+   line-height: 1;
+   white-space: nowrap;
+}
+
+/* For flags that already sit inside a card, where a second frame is noise. */
+:host(.plain) {
+   background: none;
+   border: 0;
+   box-shadow: none;
+}
+
+:host(.compact) {
+   width: 22px;
+   height: 15px;
+}
+
+:host(.compact) .flag-emoji {
+   font-size: 13px;
+}
+
+:host(.large) {
+   width: 56px;
+   height: 40px;
+}
+
+:host(.large) .flag-emoji {
+   font-size: 40px;
+}

@@ -1,0 +1,53 @@
+.answer-dock {
+   display: grid;
+   gap: 11px;
+}
+
+.empty-dock {
+   display: grid;
+   min-height: 100px;
+   margin: 0;
+   place-items: center;
+   color: var(--text-soft);
+   background: var(--surface-muted);
+   border: 1px solid var(--border);
+   border-radius: 16px;
+   font-size: 0.65rem;
+   font-weight: 760;
+   letter-spacing: 0.12em;
+   text-align: center;
+}
+
+.answer-cards {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 10px;
+   /* padding: 0 8px; */
+}
+
+.submit-button {
+   min-height: 52px;
+   color: var(--surface);
+   background: var(--primary);
+   border: 1px solid var(--primary-dark);
+   border-radius: 14px;
+   box-shadow: 0 7px 18px var(--primary-shadow);
+   font-size: 0.9rem;
+   font-weight: 720;
+   cursor: pointer;
+}
+
+.submit-button:hover {
+   background: var(--primary-dark);
+}
+
+.submit-button:focus-visible {
+   outline: 3px solid var(--focus-accent);
+   outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+   .answer-cards {
+      gap: 8px;
+   }
+}

@@ -1,0 +1,156 @@
+<section class="map-stage" aria-label="Country atlas">
+   <div class="map-pills">
+      <app-map-progress-pill
+         [completedCount]="completedResults().length"
+         [totalCount]="countryCount"
+         (activate)="focusNextIncompleteCountry()"
+      />
+      <app-restart-pill
+         [disabled]="completedResults().length === 0"
+         (confirmed)="restartRequested.emit()"
+      />
+   </div>
+   <div class="map-canvas" aria-label="Map area">
+      <svg
+         appMapPanZoom
+         [(viewBox)]="viewBox"
+         class="map-texture"
+         preserveAspectRatio="xMidYMid meet"
+         role="group"
+         aria-label="Map of the active countries"
+         focusable="true"
+      >
+         <defs>
+            <pattern id="map-grid" width="84" height="84" patternUnits="userSpaceOnUse">
+               <path
+                  d="M84 0H0V84"
+                  fill="none"
+                  stroke="#8aa9a5"
+                  stroke-opacity=".17"
+                  stroke-width="1"
+               />
+               <circle cx="0" cy="0" r="1.7" fill="#698f8c" fill-opacity=".25" />
+            </pattern>
+            <radialGradient id="sea-light" cx="50%" cy="46%" r="72%">
+               <stop offset="0" stop-color="#e4f0ed" />
+               <stop offset="1" stop-color="#cbdedb" />
+            </radialGradient>
+         </defs>
+         <rect width="765" height="428" fill="url(#sea-light)" />
+         <rect width="765" height="428" fill="url(#map-grid)" />
+         <g fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
+            <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
+            <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
+            <path d="M-96 126c164-113 314 83 472-11s273-114 420-13 284 72 479-45" />
+            <path d="M-105 153c175-114 325 81 483-10s266-112 412-13 288 73 488-46" />
+            <path d="M-64 300c167-88 306 85 471-10s309-96 453 5 241 81 407-20" />
+            <path d="M-77 327c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
+            <path d="M-91 354c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
+         </g>
+
+         @for (region of contextRegions; track region.name) {
+            @let scale = labelScales().get(region.name) ?? null;
+            <g
+               class="context-region"
+               role="img"
+               [attr.aria-label]="region.name + ', not in the game'"
+            >
+               <path
+                  class="context-shape"
+                  [attr.d]="region.path"
+                  stroke="#49675f"
+                  stroke-width="1"
+                  stroke-linejoin="round"
+                  fill-rule="evenodd"
+               />
+               <g
+                  class="context-label"
+                  [attr.transform]="labelTransform(region, scale)"
+                  [style.visibility]="scale === null ? 'hidden' : null"
+                  aria-hidden="true"
+               >
+                  <foreignObject x="-82" y="-40" width="164" height="80">
+                     <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                        <div #labelRow class="context-name" [attr.data-label-key]="region.name">
+                           {{ region.name }}
+                        </div>
+                     </div>
+                  </foreignObject>
+               </g>
+            </g>
+         }
+
+         @for (country of mapCountries; track country.code) {
+            @let result = resultFor(country.code);
+            <g
+               #countryTarget
+               class="country-target"
+               [attr.data-country-code]="country.code"
+               [class.selected]="selectedCountryCode() === country.code"
+               [class.completed]="result !== undefined"
+               [class.completed-incorrect]="result?.correct?.[LearningFact.Name] === false"
+               [attr.role]="result ? 'img' : 'button'"
+               [attr.tabindex]="result ? -1 : 0"
+               [attr.aria-label]="accessibleCountryName(country.code)"
+               [attr.aria-pressed]="result ? null : selectedCountryCode() === country.code"
+               (click)="selectCountryUnlessDragged(country.code)"
+               (keydown.enter)="activateFromKeyboard($event, country.code)"
+               (keydown.space)="activateFromKeyboard($event, country.code)"
+            >
+               <path
+                  class="country-shape"
+                  [attr.d]="country.path"
+                  fill="#c2c6c4"
+                  stroke="#49675f"
+                  stroke-width="1"
+                  stroke-linejoin="round"
+                  fill-rule="evenodd"
+               />
+
+               @if (result) {
+                  @let flagCorrect = result.correct[LearningFact.Flag];
+                  @let nameCorrect = result.correct[LearningFact.Name];
+                  @let scale = labelScales().get(country.code) ?? null;
+                  <!-- Hidden, not removed, while too small to read, so it can still be measured. -->
+                  <g
+                     class="country-answer-label"
+                     [attr.transform]="labelTransform(country, scale)"
+                     [style.visibility]="scale === null ? 'hidden' : null"
+                     aria-hidden="true"
+                  >
+                     <foreignObject x="-82" y="-40" width="164" height="80">
+                        <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                           <div
+                              #labelRow
+                              class="country-label-row"
+                              [attr.data-label-key]="country.code"
+                           >
+                              <div
+                                 class="country-label-card flag-answer-card"
+                                 [class.answer-correct]="flagCorrect"
+                                 [class.answer-wrong]="!flagCorrect"
+                              >
+                                 <app-country-flag
+                                    class="compact plain"
+                                    [countryCode]="result.targetCountry.code"
+                                 />
+                              </div>
+                              <div
+                                 class="country-label-card country-name-card"
+                                 [class.answer-correct]="nameCorrect"
+                                 [class.answer-wrong]="!nameCorrect"
+                              >
+                                 <span class="country-label-value">{{
+                                    result.targetCountry.name
+                                 }}</span>
+                              </div>
+                           </div>
+                        </div>
+                     </foreignObject>
+                  </g>
+               }
+            </g>
+         }
+      </svg>
+   </div>
+</section>

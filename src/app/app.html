@@ -3,6 +3,7 @@
       [selectedCountryCode]="selectedCountryCode()"
       [completedResults]="completedResults()"
       (countrySelected)="selectCountry($event)"
+      (restartRequested)="restart()"
    />
    <app-answer-dock
       [selectedCountry]="selectedCountry()"

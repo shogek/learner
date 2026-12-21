@@ -1,0 +1,33 @@
+<button
+   class="restart-pill"
+   type="button"
+   aria-label="Restart game"
+   aria-haspopup="dialog"
+   [disabled]="disabled()"
+   (click)="dialog.open()"
+>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v5h-5" />
+   </svg>
+</button>
+
+<dialog
+   appModalDialog
+   #dialog="modalDialog"
+   closeOnBackdrop
+   class="confirm-dialog"
+   aria-labelledby="restart-title"
+   aria-describedby="restart-description"
+>
+   <div class="confirm-card">
+      <h2 id="restart-title">Start over?</h2>
+      <p id="restart-description">This wipes your progress on every country.</p>
+      <div class="confirm-actions">
+         <button class="cancel-button" type="button" autofocus (click)="dialog.close()">
+            Cancel
+         </button>
+         <button class="confirm-button" type="button" (click)="confirm()">Start over</button>
+      </div>
+   </div>
+</dialog>

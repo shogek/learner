@@ -24,6 +24,9 @@ jobs:
               node-version: 24
               cache: npm
          - run: npm ci
+         - run: npm run lint
+         - run: npm run format:check
+         - run: npx ng test --watch=false
          # Pages serves the site under "/learner/", not "/"
          - run: npx ng build --base-href /learner/
          - uses: actions/upload-pages-artifact@v5

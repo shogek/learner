@@ -1,0 +1,168 @@
+:host {
+   display: block;
+   height: 100%;
+   min-height: 0;
+}
+
+.map-stage {
+   position: relative;
+   display: flex;
+   height: 100%;
+   min-height: 230px;
+   flex-direction: column;
+   overflow: hidden;
+   background: var(--sea);
+   border: 1px solid var(--sea-border);
+   border-radius: 8px;
+   box-shadow:
+      0 22px 65px rgb(52 78 71 / 8%),
+      inset 0 1px rgb(255 255 255 / 62%);
+}
+
+.map-pills {
+   position: absolute;
+   z-index: 2;
+   top: 16px;
+   left: 50%;
+   display: flex;
+   max-width: calc(100% - 32px);
+   align-items: center;
+   gap: 8px;
+   transform: translateX(-50%);
+}
+
+.map-canvas {
+   position: relative;
+   flex: 1;
+   min-height: 0;
+   overflow: hidden;
+   background: #d6e5e2;
+   touch-action: none;
+}
+
+.map-texture {
+   position: absolute;
+   inset: 0;
+   width: 100%;
+   height: 100%;
+}
+
+.country-target {
+   cursor: pointer;
+   outline: none;
+   -webkit-tap-highlight-color: transparent;
+}
+
+.country-shape {
+   /* Keeps outlines the same on-screen width at every zoom level. */
+   vector-effect: non-scaling-stroke;
+   transition:
+      fill 180ms ease,
+      stroke 180ms ease,
+      stroke-width 180ms ease;
+}
+
+.country-target:hover .country-shape {
+   fill: var(--land-hover);
+}
+
+.country-target.selected .country-shape {
+   fill: var(--selected-fill);
+   stroke: var(--selected-stroke);
+   stroke-width: 2;
+}
+
+.country-target.completed .country-shape {
+   fill: var(--done-fill);
+   stroke: var(--done-stroke);
+}
+
+.country-target.completed-incorrect .country-shape {
+   fill: var(--done-wrong-fill);
+   stroke: var(--done-wrong-stroke);
+}
+
+.country-target.completed {
+   cursor: default;
+}
+
+.country-target:focus-visible .country-shape {
+   stroke: var(--ink);
+   /* Neighbours paint over shared borders, so only the inner half of this stroke shows. */
+   stroke-width: 4;
+   stroke-dasharray: 8 5;
+}
+
+.country-answer-label {
+   pointer-events: none;
+}
+
+.context-shape {
+   vector-effect: non-scaling-stroke;
+   fill: var(--land-context);
+}
+
+.context-label {
+   pointer-events: none;
+}
+
+.context-name {
+   color: var(--context-name);
+   white-space: nowrap;
+}
+
+.country-label-stack {
+   display: flex;
+   width: 100%;
+   height: 100%;
+   align-items: center;
+   justify-content: center;
+   font-family: Arial, sans-serif;
+   font-size: 15px;
+   font-weight: 700;
+}
+
+.country-label-row {
+   display: flex;
+   align-items: center;
+   gap: 6px;
+}
+
+.country-label-card {
+   display: flex;
+   flex: 0 0 auto;
+   min-height: 36px;
+   min-width: 0;
+   align-items: center;
+   justify-content: center;
+   gap: 5px;
+   overflow: hidden;
+   padding: 3px 5px;
+   border: 1px solid;
+   border-radius: 6px;
+}
+
+.country-label-card.answer-correct {
+   color: var(--correct-text);
+   background: var(--correct-bg);
+   border-color: var(--correct-border);
+}
+
+.country-label-card.answer-wrong {
+   color: var(--wrong-text);
+   background: var(--wrong-bg);
+   border-color: var(--wrong-border);
+   border-style: dashed;
+}
+
+.country-label-value {
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .country-shape {
+      transition: none;
+   }
+}

@@ -8,7 +8,7 @@ Requirements below capture the workflow currently described. Items under **Open 
 
 ## Product goal
 
-Provide a game for learning countries and facts about each country. The first version teaches country names and flags using the active catalog below. The architecture must allow more learning facts and countries to be added in the future; presidents are a possible future fact, not part of the first version's gameplay.
+Provide a game for learning countries and facts about each country. The first version teaches country names and flags using the active catalog below. Presidents are a possible future fact, not part of the first version's gameplay.
 
 The experience is designed primarily for mobile phones. It must remain usable on larger screens as well.
 
@@ -72,60 +72,60 @@ The current release uses the 49-country catalog requested for the game:
 - Türkiye
 - Ukraine
 - United Kingdom
-- Vatican City (Holy See)
+- Vatican City
 
-This catalog is the current learning scope and the single source for map targets, flags, and country-name pickers. Russia and Kazakhstan are included as transcontinental countries. Kosovo and territories are not included.
+This catalog is the current learning scope and the single source for map targets, flags, and country-name pickers. Russia and Kazakhstan are included as transcontinental countries. Kosovo and territories are not included. Kosovo is still drawn on the map as plain gray land labeled with its name, so the map has no gap there; it cannot be selected.
 
 ## Map data
 
-The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The map bounds cover the listed countries from Iceland through Kazakhstan; Russia is clipped at the eastern map edge.
+The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The map bounds cover the listed countries from Iceland through Kazakhstan; Russia is clipped at the eastern map edge. Natural Earth stores Åland and the Baikonur Cosmodrome separately; the map draws them as part of Finland and Kazakhstan. [map-data.md](map-data.md) describes how the map data is built.
 
 ## Requirements
 
 ### Map and country selection
 
-1. On opening the game, show a map of the active country catalog with country borders visible.
+1. On opening the game, show a map of the active country catalog with country borders visible. Borders keep the same on-screen width at every zoom level.
 2. Before a country is completed, do not show its name or flag on the map.
-3. On touch devices, the map must support pinch gestures to zoom in and out so the player can inspect and select individual countries in the active catalog.
-4. The player can tap a country on the map to select it.
-5. Selecting an incomplete country opens its two answer cards: flag and country name.
-6. Once completed, a country is shown on the map with its flag and name. Each displayed answer has its own result background: light green for a correct guess and light red for an incorrect guess.
+3. The initial view fits all active country shapes. The player can zoom with pinch gestures on touch devices or with the mouse wheel, and pan by dragging. Zoom is bounded between the full-map view and a 12-unit view width. A drag that starts on a country pans the map and does not select the country. Reloading returns to the full-map view.
+4. The player can tap an incomplete country to select it. The map centers on the country and zooms in or out so the whole country fits on screen. The selected country is highlighted in blue.
+5. Selecting an incomplete country shows its two answer cards: flag and country name. Selecting a different incomplete country discards the choices made so far.
+6. Completed countries cannot be selected or reached with the keyboard. Assistive technology announces their result instead.
+7. A progress pill above the map shows how many countries are complete out of the total. Tapping it selects the first incomplete country in alphabetical order, as in requirement 4. It is disabled once every country is complete.
+8. The answer area below the map is always visible. With no country selected it shows **TAP A COUNTRY TO BEGIN**; once every country is complete it is empty.
+9. Once completed, a country shows its correct flag and correct name on the map. Each sits on a light green background for a correct guess, or a light red one with a dashed border for an incorrect one. The country shape is tinted green when the name guess was correct and red when it was incorrect. The label sits at the point inside the country furthest from its borders and is as large as the country has room for, so it grows on screen as the player zooms in, up to three times its usual size, but never extends beyond the country's borders. A label that would be too small to read is hidden until the player zooms in. Countries too small for a readable label even at maximum zoom (Andorra, Liechtenstein, Malta, Monaco, San Marino and Vatican City) show a fixed-size label that extends over their borders, only once zoomed in as far as selecting the country zooms.
 
 ### Guessing a flag and name
 
-7. An unanswered flag card shows a gray flag placeholder. Tapping it opens a full-screen flag picker.
-8. The flag card and flag picker show each country's flag emoji, derived from its two-letter country code. The flag picker shows countries in the active catalog in a grid. Choosing a flag closes the picker and fills the flag card with that choice.
-9. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
-10.   The name picker shows country names for the countries in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
-11.   A **Submit** button is shown below the cards only after both a flag and a name have been selected.
-12.   On submit, evaluate the flag and name independently against the selected country's correct answers.
-13.   Show a green checkmark beside each correct answer. Show a red cross beside each incorrect answer and show that field's correct answer below it.
-14.   After the result has been shown, dismiss the answer cards and mark the country completed in `localStorage`.
-15.   Completing a country makes that country's correct flag and correct name unavailable in their respective pickers for later attempts, regardless of what the player guessed. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name become unavailable after submission; Belgium's flag and name remain available until Belgium is completed.
+10. An unanswered flag card shows a gray flag placeholder. Tapping it opens a full-screen flag picker.
+11. Flags are shown as emoji derived from each country's two-letter country code. The flag picker shows every country in the active catalog in a grid, sorted alphabetically by country name, four per row, without visible country names. Choosing a flag closes the picker and fills the flag card with that flag only, without its country name.
+12. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
+13. The name picker shows the names of every country in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
+14. Pickers scroll when the options do not fit the screen. Besides choosing an option, a picker closes with its close button, which has focus when the picker opens, or with Escape. Closing without choosing keeps the previous choice.
+15. A **Submit** button is shown below the cards only after both a flag and a name have been selected.
+16. On submit, evaluate the flag and name independently against the selected country's correct answers, mark the country completed in `localStorage`, and close the answer cards. The result is then shown on the map as described in requirement 9; the guesses themselves are not shown again.
+17. Completing a country makes that country's correct flag and correct name unavailable in their respective pickers for later attempts, regardless of what the player guessed. Unavailable options stay in the grid but cannot be chosen. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name become unavailable after submission; Belgium's flag and name remain available until Belgium is completed.
 
 ### Completion and restart
 
-16. When every country in the active catalog is completed, show falling confetti and a completion card.
-17. The completion card reports the number of correct and incorrect flag guesses and the number of correct and incorrect name guesses.
-18. Tapping or clicking outside the completion card dismisses it.
-19. After the whole map has been completed, keep a **Restart** button visible at the bottom of the screen.
-20. Restart clears the game's saved progress from `localStorage` and returns the game to an uncompleted state so the player can play again.
+18. When the last country in the active catalog is completed, show falling confetti and a completion card. They are not shown again after a reload.
+19. The completion card reports the number of correct and incorrect flag guesses and the number of correct and incorrect name guesses.
+20. Tapping or clicking outside the completion card, or pressing Escape, dismisses it.
+21. While every country is complete, keep a **Restart** button visible at the bottom of the screen, including after a reload.
+22. Restart clears only this game's saved progress from `localStorage` and returns the game to an uncompleted state so the player can play again.
+23. A restart pill showing a circular arrow sits next to the progress pill and is disabled while no country is complete. Tapping it opens a small confirmation dialog, not full-screen, asking whether to start over. **Start over** restarts the game as in requirement 22; **Cancel**, Escape, or tapping outside the dialog dismisses it without changes.
 
 ### Mobile and accessibility
 
-21. Prioritize a phone-sized viewport: the map, cards, pickers, completion card, and restart action must fit and remain operable without requiring a desktop layout.
-22. Interactive map controls, picker options, submission, dismissal, and restart must be usable with keyboard and assistive technology as well as touch. Feedback must not rely on color alone; checkmarks, crosses, and text must communicate correctness.
+24. Prioritize a phone-sized viewport: the map, cards, pickers, completion card, and restart action must fit and remain operable without requiring a desktop layout.
+25. Interactive map controls, picker options, submission, dismissal, and restart must be usable with keyboard and assistive technology as well as touch. Feedback must not rely on color alone: a dashed border marks an incorrect answer, and text communicates correctness to assistive technology.
 
-### Extensible learning facts
+### Learning facts
 
-23. Represent country facts and attempt results so new learning fact categories can be added without changing a country's stable identity, map shape, or duplicating the full selection, submission, feedback, persistence, and completion flow.
-24. The first version includes only country name and flag as learning facts. It does not display or quiz presidents.
-25. The answer selection, correctness feedback, and completion summary must work per learning fact, so future categories can report their own correct and incorrect totals.
-26. The country catalog and map behavior must not depend on the application being limited to Europe. The active catalog can expand to include countries from additional regions without redesigning the core game flow.
+26. The first version includes only country name and flag as learning facts. It does not display or quiz presidents.
 
 ## State and persistence
 
-- A submitted attempt records the chosen flag, chosen name, correctness of each choice, and completed status so the map can show the result after navigation or reload.
+- A submitted attempt records the chosen flag and chosen name, so the map can show the result after a reload.
 - Incomplete card selections do not count as completion.
 - Restart clears saved game progress and makes every country available for a new attempt.
 
@@ -135,18 +135,8 @@ The precise storage schema and key names are implementation details unless they 
 
 These points are not sufficiently specified to produce a complete, unambiguous implementation contract.
 
-### Blocking product decisions
-
-### Interaction and persistence details
-
-2. **Feedback timing.** The result must be shown and the cards must then disappear, but the duration and dismissal trigger are unspecified. Define how long the player has to read the result, and whether they can dismiss it or move to another country immediately.
-3. **Changing selection mid-attempt.** Define whether tapping a different country while cards or a picker are open saves, discards, or preserves the current selections. Define what happens when the player taps an already completed country.
-4. **Picker dismissal and layout.** The selection action closes each picker, but other dismissal methods are unspecified. Define close button, Escape/back behavior, outside-tap behavior, scrolling, and the ordering of flags.
-5. **Map navigation.** The initial view fits all active country shapes. The player can pinch or use the mouse wheel to zoom, and drag to pan. Zoom is bounded between the full-map fit and a 12-unit view width. Tapping an incomplete country centers and zooms to it; tapping the progress pill selects and centers the first incomplete country in alphabetical order. Reloading returns to the full-map view.
-6. **Completion-card replay behavior.** Define whether the completion card and confetti reappear after reload once all countries are already complete, and whether it is shown only once per completed run.
-7. **Restart scope.** “Clears the localStorage” could mean all origin storage or only this game's progress. Define the intended scope. The requirements above use the narrower, user-facing meaning of clearing game progress.
-8. **Future fact data.** Define sources, update cadence, and offline behavior for any learning-fact categories added after the initial country names and flags.
+1. **Future fact data.** Define sources, update cadence, and offline behavior for any learning-fact categories added after the initial country names and flags.
 
 ## Acceptance summary
 
-A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the 49-country list above. The architecture supports future learning fact categories and additional country catalogs, while the first version quizzes only names and flags.
+A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback on the map, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the 49-country list above. The first version quizzes only names and flags.
