@@ -4,11 +4,11 @@ The map's country outlines, label positions and zoom targets live in `src/app/fe
 
 ## Source
 
-[Natural Earth](https://www.naturalearthdata.com/) 1:10m Admin-0 Countries, version 5.1.1. It is public domain and draws de-facto borders. Each country (an "admin unit") is a set of rings: outlines of the mainland, islands and holes.
+[Natural Earth](https://www.naturalearthdata.com/) 1:10m Admin-0 Countries, version 5.1.1. It is public domain and draws de-facto borders. Russia and Ukraine come from its Ukrainian point-of-view edition (`ne_10m_admin_0_countries_ukr`), which draws Crimea as part of Ukraine; that edition differs from the default only there for these two countries. Every other country comes from the default edition, because the Ukrainian one also merges Kosovo into Serbia. Each country (an "admin unit") is a set of rings: outlines of the mainland, islands and holes.
 
 ## What the script does
 
-1. **Picks the game countries.** `sourceAdminByCode` lists each country by its two-letter code and Natural Earth name. Where Natural Earth has no ISO code (`-99`, as for France and Norway), the script uses `ISO_A2_EH` instead. The script fails if a listed country is missing.
+1. **Picks the game countries.** `sourceAdminByCode` lists each country by its two-letter code and Natural Earth name. Where Natural Earth has no ISO code (`-99`, as for France, Norway and Kosovo), the script uses `ISO_A2_EH` instead. `ukrainianViewCodes` (Russia and Ukraine) take their outline from the Ukrainian point-of-view edition. The script fails if a listed country is missing.
 2. **Adds parts stored separately.** `extraAdminsByCode` adds Åland to Finland and the Baikonur Cosmodrome to Kazakhstan. Both belong to those countries, but Natural Earth stores them as their own units. Baikonur sits inside Kazakhstan, which therefore has a hole where it is; the script drops both rings, so the area is filled without a seam.
 3. **Drops remote islands.** `droppedIslandsByCode` leaves Portugal's Azores off the map: the rule drops Portugal's rings west of 12°W. Madeira also lies west of 12°W, but it is south of the map's edge (step 4) and would be cut off anyway.
 4. **Clips to the map bounds.** The map shows 29°W to 90°E and 34°N to 72°N. Anything outside is cut off, which is why Russia ends at the eastern edge.
@@ -16,17 +16,19 @@ The map's country outlines, label positions and zoom targets live in `src/app/fe
 6. **Smooths the outlines.** Each ring is simplified (Douglas–Peucker) with a tolerance of 0.18 units, about 2 km. This keeps the file small without visible corners at maximum zoom.
 7. **Finds the label point.** The label goes at the point inside the country furthest from any border (`polylabel`). `labelRadius` is that distance, the room the label has; the app sizes labels to fit inside it.
 8. **Sets the zoom target.** `focusWidth` is the view width when the player selects the country: 2.1 times the larger side of the country's biggest landmass, at least 44 units and at most the whole map.
-9. **Draws context land.** `contextAdmins` lists land outside the game that would otherwise leave a gap: Kosovo. It goes through the same steps but is written to `CONTEXT_REGION_GEOMETRIES`, which the map draws in plain gray with the name and does not make selectable.
+9. **Draws context land.** `contextNameByAdmin` lists land outside the game that would otherwise leave a gap, with the name to show: Liechtenstein, Malta, Monaco, San Marino and Vatican City. Malta borders nothing, but is drawn so the map does not lose it. It goes through the same steps but is written to `CONTEXT_REGION_GEOMETRIES`, which the map draws in plain gray with the name and does not make selectable.
 
 Coordinates are rounded to two decimals.
 
 ## Regenerating
 
-Download the shapefile's `.shp`, `.dbf` and `.shx` files into one folder, then pass the `.shp` path:
+Download the `.shp`, `.dbf` and `.shx` files of both editions into one folder, then pass the default `.shp` path; the script finds the `_ukr` files next to it:
 
 ```bash
-for ext in shp dbf shx; do
-   curl --fail --location --remote-name "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/10m_cultural/ne_10m_admin_0_countries.$ext"
+for name in ne_10m_admin_0_countries ne_10m_admin_0_countries_ukr; do
+   for ext in shp dbf shx; do
+      curl --fail --location --remote-name "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/10m_cultural/$name.$ext"
+   done
 done
 npm run generate:boundaries -- "$PWD/ne_10m_admin_0_countries.shp"
 ```

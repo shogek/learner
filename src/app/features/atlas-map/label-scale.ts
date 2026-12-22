@@ -17,8 +17,8 @@ export const MAX_SCREEN_RATIO = 3
 /**
  * The label's scale: as large as the country has room for, so it grows on screen as you zoom in, up to
  * three times its usual on-screen size, or `null` to hide it while that is too small to read. Countries
- * too small for a readable label even at maximum zoom show a floating label at the usual on-screen size,
- * once zoomed in as far as tapping them zooms.
+ * too small for a label of the usual size even at maximum zoom show a floating label once zoomed in as far as
+ * tapping them zooms: the usual on-screen size there, growing as the player zooms in further.
  */
 export function labelScale(
    viewBoxWidth: number,
@@ -28,8 +28,14 @@ export function labelScale(
    // The label stays inside the circle of room around its centre when its half-diagonal does.
    const fitScale = (2 * region.labelRadius) / Math.hypot(size.width, size.height)
 
-   if (fitScale < MIN_LEGIBLE_RATIO * screenLabelScale(MIN_MAP_WIDTH)) {
-      return viewBoxWidth <= region.focusWidth ? screenLabelScale(viewBoxWidth) : null
+   if (fitScale < screenLabelScale(MIN_MAP_WIDTH)) {
+      // Fixed on the map from the selection zoom inward, so it grows on screen as the player zooms in.
+      return viewBoxWidth <= region.focusWidth
+         ? Math.min(
+              screenLabelScale(region.focusWidth),
+              MAX_SCREEN_RATIO * screenLabelScale(viewBoxWidth),
+           )
+         : null
    }
    const screenScale = screenLabelScale(viewBoxWidth)
    if (fitScale < MIN_LEGIBLE_RATIO * screenScale) {

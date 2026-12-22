@@ -24,16 +24,30 @@
             <button
                class="close-picker"
                type="button"
-               autofocus
                aria-label="Close picker"
                (click)="dialog.close()"
             >
                <span aria-hidden="true">×</span>
             </button>
+            @if (fact === LearningFact.Name) {
+               <input
+                  #searchField
+                  class="picker-search"
+                  type="search"
+                  placeholder="Search"
+                  aria-label="Search countries"
+                  autocomplete="off"
+                  [value]="query()"
+                  (input)="query.set(searchField.value)"
+               />
+            }
          </header>
 
          <div class="picker-grid" [class.flag-grid]="fact === LearningFact.Flag">
-            @for (country of countryOptions; track country.code) {
+            @for (
+               country of fact === LearningFact.Flag ? flagOrder() : matchingNames();
+               track country.code
+            ) {
                @let unavailable = unavailableCountryCodes().has(country.code);
                @let selected = choices()[fact]?.code === country.code;
                <button
@@ -61,6 +75,8 @@
                      @default never;
                   }
                </button>
+            } @empty {
+               <p class="picker-empty">No country matches “{{ query().trim() }}”.</p>
             }
          </div>
       </section>

@@ -12,6 +12,8 @@ const sourceDirectory = dirname(resolve(sourceShapeFile))
 const sourceBaseName = basename(sourceShapeFile, '.shp')
 const dbf = readFileSync(join(sourceDirectory, `${sourceBaseName}.dbf`))
 const shp = readFileSync(sourceShapeFile)
+const ukrainianViewDbf = readFileSync(join(sourceDirectory, `${sourceBaseName}_ukr.dbf`))
+const ukrainianViewShp = readFileSync(join(sourceDirectory, `${sourceBaseName}_ukr.shp`))
 
 const sourceAdminByCode = new Map([
    ['AL', 'Albania'],
@@ -33,13 +35,11 @@ const sourceAdminByCode = new Map([
    ['IS', 'Iceland'],
    ['IE', 'Ireland'],
    ['IT', 'Italy'],
+   ['XK', 'Kosovo'],
    ['LV', 'Latvia'],
-   ['LI', 'Liechtenstein'],
    ['LT', 'Lithuania'],
    ['LU', 'Luxembourg'],
-   ['MT', 'Malta'],
    ['MD', 'Moldova'],
-   ['MC', 'Monaco'],
    ['ME', 'Montenegro'],
    ['NL', 'Netherlands'],
    ['MK', 'North Macedonia'],
@@ -48,7 +48,6 @@ const sourceAdminByCode = new Map([
    ['PT', 'Portugal'],
    ['RO', 'Romania'],
    ['RU', 'Russia'],
-   ['SM', 'San Marino'],
    ['RS', 'Republic of Serbia'],
    ['SK', 'Slovakia'],
    ['SI', 'Slovenia'],
@@ -57,7 +56,6 @@ const sourceAdminByCode = new Map([
    ['CH', 'Switzerland'],
    ['UA', 'Ukraine'],
    ['GB', 'United Kingdom'],
-   ['VA', 'Vatican'],
    ['AM', 'Armenia'],
    ['AZ', 'Azerbaijan'],
    ['GE', 'Georgia'],
@@ -75,7 +73,16 @@ const extraAdminsByCode = new Map([
 const droppedIslandsByCode = new Map([['PT', { islands: 'Azores', westOfLongitude: -12 }]])
 
 /** Map units drawn as plain land with their name, outside the game, so the map has no gap where they are. */
-const contextAdmins = ['Kosovo']
+const contextNameByAdmin = new Map([
+   ['Liechtenstein', 'Liechtenstein'],
+   ['Malta', 'Malta'],
+   ['Monaco', 'Monaco'],
+   ['San Marino', 'San Marino'],
+   ['Vatican', 'Vatican City'],
+])
+
+/** Countries taken from Natural Earth's Ukrainian point-of-view edition, which draws Crimea as part of Ukraine. */
+const ukrainianViewCodes = new Set(['RU', 'UA'])
 
 const bounds = { west: -29, east: 90, south: 34, north: 72 }
 const padding = 24
@@ -356,6 +363,13 @@ if (dbfRecords.length !== shapeRecords.length) {
 const featureByAdmin = new Map(
    dbfRecords.map((record, index) => [record.ADMIN, shapeRecords[index]]),
 )
+const ukrainianViewShapeRecords = parseShapeRecords(ukrainianViewShp)
+const ukrainianViewFeatureByAdmin = new Map(
+   parseDbfRecords(ukrainianViewDbf).map((record, index) => [
+      record.ADMIN,
+      ukrainianViewShapeRecords[index],
+   ]),
+)
 
 const geometryByCode = new Map()
 for (const [index, record] of dbfRecords.entries()) {
@@ -369,7 +383,13 @@ for (const [index, record] of dbfRecords.entries()) {
       }
       return part
    })
-   geometryByCode.set(code, projectAndClipFeature(withParts(shapeRecords[index], parts), code))
+   const feature = ukrainianViewCodes.has(code)
+      ? ukrainianViewFeatureByAdmin.get(record.ADMIN)
+      : shapeRecords[index]
+   if (!feature) {
+      throw new Error(`Missing ${record.ADMIN} in the Ukrainian point-of-view edition.`)
+   }
+   geometryByCode.set(code, projectAndClipFeature(withParts(feature, parts), code))
 }
 
 const missingCodes = [...sourceAdminByCode.keys()].filter((code) => !geometryByCode.get(code))
@@ -377,14 +397,14 @@ if (missingCodes.length > 0) {
    throw new Error(`Missing country geometries for: ${missingCodes.join(', ')}`)
 }
 
-const contextEntries = contextAdmins
-   .map((admin) => {
+const contextEntries = [...contextNameByAdmin]
+   .map(([admin, name]) => {
       const feature = featureByAdmin.get(admin)
       if (!feature) {
          throw new Error(`Missing context region ${admin}.`)
       }
       const geometry = projectAndClipFeature(feature, null)
-      return `   { name: '${admin}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      return `   { name: '${name}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 

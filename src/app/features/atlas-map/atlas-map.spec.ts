@@ -49,7 +49,7 @@ describe('AtlasMap', () => {
       expect(fixture.nativeElement.querySelectorAll('g.country-target')).toHaveLength(
          COUNTRY_OPTIONS.length,
       )
-      expect(COUNTRY_OPTIONS).toHaveLength(49)
+      expect(COUNTRY_OPTIONS).toHaveLength(45)
    })
 
    it('should zoom out to fit a selected country when zoomed in further', async () => {
@@ -71,18 +71,17 @@ describe('AtlasMap', () => {
       expect(viewBoxWidth()).toBeCloseTo(lithuania?.focusWidth ?? Number.NaN)
    })
 
-   it('should draw Kosovo as land that cannot be selected', async () => {
+   it('should draw San Marino as land that cannot be selected', async () => {
       // Arrange
       const { fixture, selected } = await renderMap()
-      const kosovo = query(fixture, 'g.context-region')
+      const sanMarino = query(fixture, 'g.context-region[aria-label="San Marino, not in the game"]')
 
       // Act
-      kosovo.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      sanMarino.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
       // Assert
-      expect(kosovo.getAttribute('aria-label')).toBe('Kosovo, not in the game')
-      expect(kosovo.textContent?.trim()).toBe('Kosovo')
-      expect(kosovo.hasAttribute('tabindex')).toBe(false)
+      expect(query(fixture, '[data-label-key="San Marino"]').textContent?.trim()).toBe('San Marino')
+      expect(sanMarino.hasAttribute('tabindex')).toBe(false)
       expect(selected).toEqual([])
    })
 
@@ -143,6 +142,19 @@ describe('AtlasMap', () => {
       expect(getTarget(fixture, 'LT').classList).toContain('completed')
    })
 
+   it('should draw answer labels after every country, so neighbours do not paint over them', async () => {
+      // Act
+      const { fixture } = await renderMap([BOTH_CORRECT])
+
+      // Assert
+      const countries = fixture.nativeElement.querySelectorAll('g.country-target')
+      const lastCountry = countries[countries.length - 1] as Element
+      const label = query(fixture, '.country-answer-label')
+      expect(
+         lastCountry.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+   })
+
    it('should say in the aria-label whether each guess was correct', async () => {
       // Act
       const { fixture } = await renderMap([BOTH_CORRECT, NAME_WRONG])
@@ -176,7 +188,7 @@ describe('AtlasMap', () => {
 
       // Assert
       expect(query(fixture, 'app-map-progress-pill button').textContent).toContain(
-         '2 / 49 COMPLETE',
+         '2 / 45 COMPLETE',
       )
    })
 

@@ -18,18 +18,18 @@ function getButton(fixture: ComponentFixture<MapProgressPill>): HTMLButtonElemen
 describe('MapProgressPill', () => {
    it('should show the completed and total counts', async () => {
       // Act
-      const { fixture } = await renderPill(3, 49)
+      const { fixture } = await renderPill(3, 45)
 
       // Assert
-      expect(getButton(fixture).textContent?.trim()).toBe('3 / 49 COMPLETE')
+      expect(getButton(fixture).textContent?.trim()).toBe('3 / 45 COMPLETE')
       expect(getButton(fixture).getAttribute('aria-label')).toBe(
-         '3 of 49 countries complete. Focus an incomplete country.',
+         '3 of 45 countries complete. Focus an incomplete country.',
       )
    })
 
    it('should emit activate on click', async () => {
       // Arrange
-      const { fixture, activations } = await renderPill(3, 49)
+      const { fixture, activations } = await renderPill(3, 45)
 
       // Act
       getButton(fixture).click()
@@ -40,10 +40,10 @@ describe('MapProgressPill', () => {
 
    it('should be disabled once every country is complete', async () => {
       // Act
-      const { fixture } = await renderPill(49, 49)
+      const { fixture } = await renderPill(45, 45)
 
       // Assert
       expect(getButton(fixture).disabled).toBe(true)
-      expect(getButton(fixture).getAttribute('aria-label')).toBe('49 of 49 countries complete.')
+      expect(getButton(fixture).getAttribute('aria-label')).toBe('45 of 45 countries complete.')
    })
 })

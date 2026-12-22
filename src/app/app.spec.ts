@@ -43,7 +43,7 @@ describe('App', () => {
       const fixture = await renderApp()
 
       // Assert
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 49 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
       expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY TO BEGIN')
    })
 
@@ -103,7 +103,7 @@ describe('App', () => {
 
       // Assert
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 49 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
    })
 
    it('should keep progress when a restart is cancelled', async () => {
@@ -117,7 +117,7 @@ describe('App', () => {
 
       // Assert
       expect(query(fixture, '.confirm-dialog')?.hasAttribute('open')).toBe(false)
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 49 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 45 COMPLETE')
    })
 
    it('should show only the flag on the flag card after choosing it', async () => {
@@ -149,7 +149,7 @@ describe('App', () => {
 
       // Assert
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 49 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
       expect(query(fixture, '.restart-button')).toBeNull()
    })
 })

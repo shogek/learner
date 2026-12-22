@@ -49,7 +49,6 @@
          </g>
 
          @for (region of contextRegions; track region.name) {
-            @let scale = labelScales().get(region.name) ?? null;
             <g
                class="context-region"
                role="img"
@@ -63,20 +62,6 @@
                   stroke-linejoin="round"
                   fill-rule="evenodd"
                />
-               <g
-                  class="context-label"
-                  [attr.transform]="labelTransform(region, scale)"
-                  [style.visibility]="scale === null ? 'hidden' : null"
-                  aria-hidden="true"
-               >
-                  <foreignObject x="-82" y="-40" width="164" height="80">
-                     <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                        <div #labelRow class="context-name" [attr.data-label-key]="region.name">
-                           {{ region.name }}
-                        </div>
-                     </div>
-                  </foreignObject>
-               </g>
             </g>
          }
 
@@ -106,50 +91,71 @@
                   stroke-linejoin="round"
                   fill-rule="evenodd"
                />
+            </g>
+         }
 
-               @if (result) {
-                  @let flagCorrect = result.correct[LearningFact.Flag];
-                  @let nameCorrect = result.correct[LearningFact.Name];
-                  @let scale = labelScales().get(country.code) ?? null;
-                  <!-- Hidden, not removed, while too small to read, so it can still be measured. -->
-                  <g
-                     class="country-answer-label"
-                     [attr.transform]="labelTransform(country, scale)"
-                     [style.visibility]="scale === null ? 'hidden' : null"
-                     aria-hidden="true"
-                  >
-                     <foreignObject x="-82" y="-40" width="164" height="80">
-                        <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+         <!-- Above every country, so a label that extends over its borders is not painted over. -->
+         @for (region of contextRegions; track region.name) {
+            @let scale = labelScales().get(region.name) ?? null;
+            <g
+               class="context-label"
+               [attr.transform]="labelTransform(region, scale)"
+               [style.visibility]="scale === null ? 'hidden' : null"
+               aria-hidden="true"
+            >
+               <foreignObject x="-82" y="-40" width="164" height="80">
+                  <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                     <div #labelRow class="context-name" [attr.data-label-key]="region.name">
+                        {{ region.name }}
+                     </div>
+                  </div>
+               </foreignObject>
+            </g>
+         }
+         @for (country of mapCountries; track country.code) {
+            @let result = resultFor(country.code);
+            @if (result) {
+               @let flagCorrect = result.correct[LearningFact.Flag];
+               @let nameCorrect = result.correct[LearningFact.Name];
+               @let scale = labelScales().get(country.code) ?? null;
+               <!-- Hidden, not removed, while too small to read, so it can still be measured. -->
+               <g
+                  class="country-answer-label"
+                  [attr.transform]="labelTransform(country, scale)"
+                  [style.visibility]="scale === null ? 'hidden' : null"
+                  aria-hidden="true"
+               >
+                  <foreignObject x="-82" y="-40" width="164" height="80">
+                     <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                        <div
+                           #labelRow
+                           class="country-label-row"
+                           [attr.data-label-key]="country.code"
+                        >
                            <div
-                              #labelRow
-                              class="country-label-row"
-                              [attr.data-label-key]="country.code"
+                              class="country-label-card flag-answer-card"
+                              [class.answer-correct]="flagCorrect"
+                              [class.answer-wrong]="!flagCorrect"
                            >
-                              <div
-                                 class="country-label-card flag-answer-card"
-                                 [class.answer-correct]="flagCorrect"
-                                 [class.answer-wrong]="!flagCorrect"
-                              >
-                                 <app-country-flag
-                                    class="compact plain"
-                                    [countryCode]="result.targetCountry.code"
-                                 />
-                              </div>
-                              <div
-                                 class="country-label-card country-name-card"
-                                 [class.answer-correct]="nameCorrect"
-                                 [class.answer-wrong]="!nameCorrect"
-                              >
-                                 <span class="country-label-value">{{
-                                    result.targetCountry.name
-                                 }}</span>
-                              </div>
+                              <app-country-flag
+                                 class="compact plain"
+                                 [countryCode]="result.targetCountry.code"
+                              />
+                           </div>
+                           <div
+                              class="country-label-card country-name-card"
+                              [class.answer-correct]="nameCorrect"
+                              [class.answer-wrong]="!nameCorrect"
+                           >
+                              <span class="country-label-value">{{
+                                 result.targetCountry.name
+                              }}</span>
                            </div>
                         </div>
-                     </foreignObject>
-                  </g>
-               }
-            </g>
+                     </div>
+                  </foreignObject>
+               </g>
+            }
          }
       </svg>
    </div>

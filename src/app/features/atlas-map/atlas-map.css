@@ -125,21 +125,21 @@
 .country-label-row {
    display: flex;
    align-items: center;
-   gap: 6px;
+   gap: 4px;
 }
 
 .country-label-card {
    display: flex;
    flex: 0 0 auto;
-   min-height: 36px;
+   min-height: 24px;
    min-width: 0;
    align-items: center;
    justify-content: center;
-   gap: 5px;
+   gap: 4px;
    overflow: hidden;
-   padding: 3px 5px;
+   padding: 0px 4px;
    border: 1px solid;
-   border-radius: 6px;
+   border-radius: 4px;
 }
 
 .country-label-card.answer-correct {

@@ -23,13 +23,11 @@ const COUNTRY_NAMES = {
    IE: 'Ireland',
    IT: 'Italy',
    KZ: 'Kazakhstan',
+   XK: 'Kosovo',
    LV: 'Latvia',
-   LI: 'Liechtenstein',
    LT: 'Lithuania',
    LU: 'Luxembourg',
-   MT: 'Malta',
    MD: 'Moldova',
-   MC: 'Monaco',
    ME: 'Montenegro',
    NL: 'Netherlands',
    MK: 'North Macedonia',
@@ -38,7 +36,6 @@ const COUNTRY_NAMES = {
    PT: 'Portugal',
    RO: 'Romania',
    RU: 'Russia',
-   SM: 'San Marino',
    RS: 'Serbia',
    SK: 'Slovakia',
    SI: 'Slovenia',
@@ -48,7 +45,6 @@ const COUNTRY_NAMES = {
    TR: 'Türkiye',
    UA: 'Ukraine',
    GB: 'United Kingdom',
-   VA: 'Vatican City',
 } as const
 
 // shortcut: a literal union, not an enum, so the generated country-boundaries.ts can keep plain 'AL' strings.

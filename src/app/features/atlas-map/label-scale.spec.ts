@@ -66,11 +66,28 @@ describe('labelScale', () => {
 
    it('should float the label of a country too small to ever fit it at the usual size once zoomed in to it', () => {
       // Act
-      const focused = labelScale(FOCUS_WIDTH, country(0.1), LABEL)
+      const scale = labelScale(FOCUS_WIDTH, country(0.1), LABEL)
+
+      // Assert
+      expect(scale).toBeCloseTo(screenScale(FOCUS_WIDTH))
+   })
+
+   it('should float the label of a country that fits it only below the usual size at maximum zoom', () => {
+      // Act
+      const scale = labelScale(MIN_MAP_WIDTH, country(1.2), LABEL)
+
+      // Assert
+      expect(fitScale(1.2)).toBeGreaterThan(0.75 * screenScale(MIN_MAP_WIDTH))
+      expect(scale).toBeCloseTo(3 * screenScale(MIN_MAP_WIDTH))
+   })
+
+   it('should grow the floating label on screen when zoomed in further, up to three times the usual size', () => {
+      // Act
+      const zoomedIn = labelScale(FOCUS_WIDTH / 2, country(0.1), LABEL)
       const maxZoom = labelScale(MIN_MAP_WIDTH, country(0.1), LABEL)
 
       // Assert
-      expect(focused).toBeCloseTo(screenScale(FOCUS_WIDTH))
-      expect(maxZoom).toBeCloseTo(screenScale(MIN_MAP_WIDTH))
+      expect(zoomedIn).toBeCloseTo(screenScale(FOCUS_WIDTH))
+      expect(maxZoom).toBeCloseTo(3 * screenScale(MIN_MAP_WIDTH))
    })
 })

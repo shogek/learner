@@ -22,7 +22,7 @@ The experience is designed primarily for mobile phones. It must remain usable on
 
 ## Active country catalog
 
-The current release uses the 49-country catalog requested for the game:
+The current release uses the 45-country catalog requested for the game:
 
 - Albania
 - Andorra
@@ -47,13 +47,11 @@ The current release uses the 49-country catalog requested for the game:
 - Ireland
 - Italy
 - Kazakhstan
+- Kosovo
 - Latvia
-- Liechtenstein
 - Lithuania
 - Luxembourg
-- Malta
 - Moldova
-- Monaco
 - Montenegro
 - Netherlands
 - North Macedonia
@@ -62,7 +60,6 @@ The current release uses the 49-country catalog requested for the game:
 - Portugal
 - Romania
 - Russia
-- San Marino
 - Serbia
 - Slovakia
 - Slovenia
@@ -72,13 +69,12 @@ The current release uses the 49-country catalog requested for the game:
 - Türkiye
 - Ukraine
 - United Kingdom
-- Vatican City
 
-This catalog is the current learning scope and the single source for map targets, flags, and country-name pickers. Russia and Kazakhstan are included as transcontinental countries. Kosovo and territories are not included. Kosovo is still drawn on the map as plain gray land labeled with its name, so the map has no gap there; it cannot be selected.
+This catalog is the current learning scope and the single source for map targets, flags, and country-name pickers. Russia and Kazakhstan are included as transcontinental countries. Territories and the microstates Liechtenstein, Malta, Monaco, San Marino and Vatican City are not included. They are still drawn on the map as plain gray land labeled with their names, so the map has no gaps there; they cannot be selected.
 
 ## Map data
 
-The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation. The map bounds cover the listed countries from Iceland through Kazakhstan; Russia is clipped at the eastern map edge. Natural Earth stores Åland and the Baikonur Cosmodrome separately; the map draws them as part of Finland and Kazakhstan. [map-data.md](map-data.md) describes how the map data is built.
+The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5.1.1. The selected-country geometry is bundled with the app, so the map does not need a network connection to load. Natural Earth data is public domain and uses its default de-facto border representation, except that Crimea is drawn as part of Ukraine. The map bounds cover the listed countries from Iceland through Kazakhstan; Russia is clipped at the eastern map edge. Natural Earth stores Åland and the Baikonur Cosmodrome separately; the map draws them as part of Finland and Kazakhstan. [map-data.md](map-data.md) describes how the map data is built.
 
 ## Requirements
 
@@ -92,15 +88,15 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 6. Completed countries cannot be selected or reached with the keyboard. Assistive technology announces their result instead.
 7. A progress pill above the map shows how many countries are complete out of the total. Tapping it selects the first incomplete country in alphabetical order, as in requirement 4. It is disabled once every country is complete.
 8. The answer area below the map is always visible. With no country selected it shows **TAP A COUNTRY TO BEGIN**; once every country is complete it is empty.
-9. Once completed, a country shows its correct flag and correct name on the map. Each sits on a light green background for a correct guess, or a light red one with a dashed border for an incorrect one. The country shape is tinted green when the name guess was correct and red when it was incorrect. The label sits at the point inside the country furthest from its borders and is as large as the country has room for, so it grows on screen as the player zooms in, up to three times its usual size, but never extends beyond the country's borders. A label that would be too small to read is hidden until the player zooms in. Countries too small for a readable label even at maximum zoom (Andorra, Liechtenstein, Malta, Monaco, San Marino and Vatican City) show a fixed-size label that extends over their borders, only once zoomed in as far as selecting the country zooms.
+9. Once completed, a country shows its correct flag and correct name on the map. Each sits on a light green background for a correct guess, or a light red one with a dashed border for an incorrect one. The country shape is tinted green when the name guess was correct and red when it was incorrect. The label sits at the point inside the country furthest from its borders and is as large as the country has room for, so it grows on screen as the player zooms in, up to three times its usual size, but never extends beyond the country's borders. A label that would be too small to read is hidden until the player zooms in. Countries too small for a label of the usual size even at maximum zoom (Andorra) show a label that extends over their borders, only once zoomed in as far as selecting the country zooms; it has the usual size there and grows as the player zooms in further, up to three times its usual size. The names of the gray microstates outside the game follow the same rule.
 
 ### Guessing a flag and name
 
 10. An unanswered flag card shows a gray flag placeholder. Tapping it opens a full-screen flag picker.
-11. Flags are shown as emoji derived from each country's two-letter country code. The flag picker shows every country in the active catalog in a grid, sorted alphabetically by country name, four per row, without visible country names. Choosing a flag closes the picker and fills the flag card with that flag only, without its country name.
+11. Flags are shown as emoji derived from each country's two-letter country code. The flag picker shows every country in the active catalog in a grid, four per row, without visible country names, in a new random order each time it opens. Choosing a flag closes the picker and fills the flag card with that flag only, without its country name.
 12. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
-13. The name picker shows the names of every country in the active catalog in a grid, sorted alphabetically. Choosing a name closes the picker and fills the name card with that choice.
-14. Pickers scroll when the options do not fit the screen. Besides choosing an option, a picker closes with its close button, which has focus when the picker opens, or with Escape. Closing without choosing keeps the previous choice.
+13. The name picker shows the names of every country in the active catalog in a single list, sorted alphabetically. A search field above the list stays visible while the list scrolls; it narrows the list to names containing the typed text, ignoring case and accents, and says so when nothing matches. The search is empty each time the picker opens and does not take focus. Choosing a name closes the picker and fills the name card with that choice.
+14. Pickers scroll when the options do not fit the screen. Besides choosing an option, a picker closes with its close button or with Escape. Closing without choosing keeps the previous choice.
 15. A **Submit** button is shown below the cards only after both a flag and a name have been selected.
 16. On submit, evaluate the flag and name independently against the selected country's correct answers, mark the country completed in `localStorage`, and close the answer cards. The result is then shown on the map as described in requirement 9; the guesses themselves are not shown again.
 17. Completing a country makes that country's correct flag and correct name unavailable in their respective pickers for later attempts, regardless of what the player guessed. Unavailable options stay in the grid but cannot be chosen. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name become unavailable after submission; Belgium's flag and name remain available until Belgium is completed.
@@ -139,4 +135,4 @@ These points are not sufficiently specified to produce a complete, unambiguous i
 
 ## Acceptance summary
 
-A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback on the map, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the 49-country list above. The first version quizzes only names and flags.
+A player must be able to start with an unlabeled map of the active catalog, zoom and select countries on a phone, submit one flag and one name for each country, see independent correctness feedback on the map, and retain completed results across reloads. Completing a country reserves its correct name and flag for that country; wrong guesses remain available for their own countries. Once all catalog countries are complete, the player sees aggregate flag and name results, can dismiss the completion card, and can restart the game. The active catalog is the 45-country list above. The first version quizzes only names and flags.

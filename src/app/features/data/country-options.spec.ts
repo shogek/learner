@@ -8,12 +8,12 @@ import {
 } from './country-options'
 
 describe('country catalog', () => {
-   it('should list 49 unique countries in alphabetical order', () => {
+   it('should list 45 unique countries in alphabetical order', () => {
       // Arrange
       const names = COUNTRY_OPTIONS.map((country) => country.name)
 
       // Assert
-      expect(new Set(COUNTRY_OPTIONS.map((country) => country.code)).size).toBe(49)
+      expect(new Set(COUNTRY_OPTIONS.map((country) => country.code)).size).toBe(45)
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
    })
 
