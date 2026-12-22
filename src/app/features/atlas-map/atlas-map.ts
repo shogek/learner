@@ -30,7 +30,7 @@ import { RestartPill } from '../restart-pill/restart-pill'
 import { LABEL_LAYOUT } from './label-layout'
 import { labelScale } from './label-scale'
 import { MapPanZoom } from './map-pan-zoom'
-import { type MapViewBox, viewBoxCenteredOn } from './map-view-box'
+import { type MapViewBox, viewBoxShowing } from './map-view-box'
 
 /** Where a shown label sits on the map and how much it is scaled. */
 interface LabelLayout {
@@ -66,6 +66,7 @@ export class AtlasMap {
    readonly restartRequested = output<void>()
    private readonly countryTargets = viewChildren<ElementRef<SVGGElement>>('countryTarget')
    private readonly panZoom = viewChild.required(MapPanZoom)
+   private readonly mapSvg = viewChild.required(MapPanZoom, { read: ElementRef<SVGSVGElement> })
    protected readonly LearningFact = LearningFact
    protected readonly countryCount = COUNTRY_OPTIONS.length
    protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
@@ -165,7 +166,12 @@ export class AtlasMap {
 
    private focusCountry(country: CountryMapGeometry): void {
       this.viewBox.set(
-         viewBoxCenteredOn({ x: country.labelX, y: country.labelY }, country.focusWidth),
+         viewBoxShowing(
+            this.mapSvg().nativeElement.getBoundingClientRect(),
+            this.viewBox(),
+            country.bounds,
+            country.focusWidth,
+         ),
       )
       this.countryTargets()
          .find((target) => target.nativeElement.dataset['countryCode'] === country.code)

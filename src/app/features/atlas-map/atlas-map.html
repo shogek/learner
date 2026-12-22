@@ -31,13 +31,23 @@
                />
                <circle cx="0" cy="0" r="1.7" fill="#698f8c" fill-opacity=".25" />
             </pattern>
-            <radialGradient id="sea-light" cx="50%" cy="46%" r="72%">
+            <!-- In map units, so the larger sea below keeps the gradient's shape over the map: an ellipse
+                 72% of the map's width and height, centred at 50% across and 46% down. -->
+            <radialGradient
+               id="sea-light"
+               gradientUnits="userSpaceOnUse"
+               cx="382.5"
+               cy="196.88"
+               r="550.8"
+               gradientTransform="matrix(1 0 0 0.559477 0 86.731)"
+            >
                <stop offset="0" stop-color="#e4f0ed" />
                <stop offset="1" stop-color="#cbdedb" />
             </radialGradient>
          </defs>
-         <rect width="765" height="428" fill="url(#sea-light)" />
-         <rect width="765" height="428" fill="url(#map-grid)" />
+         <!-- Far past the map's edges, so the strips a tall or wide screen shows around the map look the same. -->
+         <rect x="-2000" y="-2000" width="4765" height="4428" fill="url(#sea-light)" />
+         <rect x="-2000" y="-2000" width="4765" height="4428" fill="url(#map-grid)" />
          <g fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
             <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
             <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />

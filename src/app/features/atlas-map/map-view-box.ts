@@ -17,6 +17,8 @@ export type ScreenRect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
 
 /** The narrowest view, in map units; this is the zoom-in limit. */
 export const MIN_MAP_WIDTH = 12
+/** Screen pixels kept clear around a selected country. */
+export const AREA_PADDING_PX = 32
 const MAP_ASPECT_RATIO = COUNTRY_MAP_VIEWBOX.width / COUNTRY_MAP_VIEWBOX.height
 
 /**
@@ -74,10 +76,34 @@ export function panViewBox(
    return clampViewBox({ ...start, x: start.x - deltaX / scale, y: start.y - deltaY / scale })
 }
 
-export function viewBoxCenteredOn(center: MapPoint, requestedWidth: number): MapViewBox {
+function viewBoxCenteredOn(center: MapPoint, requestedWidth: number): MapViewBox {
    const width = clampWidth(requestedWidth)
    const height = width / MAP_ASPECT_RATIO
    return clampViewBox({ x: center.x - width / 2, y: center.y - height / 2, width, height })
+}
+
+/**
+ * Centres `area` and keeps the current zoom, or zooms in to `focusWidth` from further out. If the area would then
+ * not fit on screen with AREA_PADDING_PX on each side, zooms out just far enough that it does.
+ * e.g. zoomed in on Vilnius, selecting Lithuania => zoomed out until Lithuania spans the screen less the padding
+ */
+export function viewBoxShowing(
+   rect: ScreenRect,
+   current: MapViewBox,
+   area: MapViewBox,
+   focusWidth: number,
+): MapViewBox {
+   const center = { x: area.x + area.width / 2, y: area.y + area.height / 2 }
+   const roomX = rect.width - 2 * AREA_PADDING_PX
+   const roomY = rect.height - 2 * AREA_PADDING_PX
+   // A map with no room to pad, or not laid out yet, has no fit to compute.
+   if (roomX <= 0 || roomY <= 0) {
+      return viewBoxCenteredOn(center, focusWidth)
+   }
+   // The view box's width on screen; `meet` shows extra map beyond it on the screen's longer side.
+   const viewBoxPixels = Math.min(rect.width, rect.height * MAP_ASPECT_RATIO)
+   const fitWidth = viewBoxPixels * Math.max(area.width / roomX, area.height / roomY)
+   return viewBoxCenteredOn(center, Math.max(fitWidth, Math.min(current.width, focusWidth)))
 }
 
 /** Keeps the view between the zoom limits, at the map's aspect ratio, and inside the map. */

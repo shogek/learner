@@ -2,7 +2,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import opentype from 'opentype.js'
-import polylabel from 'polylabel'
 import { COUNTRY_NAMES } from '../src/app/features/data/country-names.ts'
 import {
    contextLabelSize,
@@ -77,7 +76,10 @@ const extraAdminsByCode = new Map([
 ])
 
 /** Remote islands left off the map: a country's rings whose average longitude lies west of the cut-off. */
-const droppedIslandsByCode = new Map([['PT', { islands: 'Azores', westOfLongitude: -12 }]])
+const droppedIslandsByCode = new Map([
+   ['PT', { islands: 'Azores', westOfLongitude: -12 }],
+   ['NO', { islands: 'Jan Mayen', westOfLongitude: 0 }],
+])
 
 /** Map units drawn as plain land with their name, outside the game, so the map has no gap where they are. */
 const contextNameByAdmin = new Map([
@@ -492,15 +494,16 @@ function projectAndClipFeature(feature, code, labelSize) {
    const width = maxX - minX
    const height = maxY - minY
    const focusWidth = Math.min(mapWidth, Math.max(44, width * 2.1, height * mapAspectRatio * 2.1))
-   // The point furthest from any border, where selecting the country centres the view. polylabel searches the
-   // first ring's bounding box and treats the other rings as holes or islands (even-odd), like the drawn path.
    const otherRings = clippedRings.filter((ring) => ring !== labelRing)
-   const labelPoint = polylabel([labelRing, ...otherRings], 0.01)
    // Fitted to the outline as drawn (rounded like the path) and a quarter pixel wider than the glyph sum, because
    // browsers lay text out on a fractional-pixel grid (up to 0.02 px wider in Chromium).
    const drawnRings = [labelRing, ...otherRings].map((ring) =>
       ring.map((point) => point.map((coordinate) => Number(formatNumber(coordinate)))),
    )
+   const drawnXs = drawnRings.flat().map(([x]) => x)
+   const drawnYs = drawnRings.flat().map(([, y]) => y)
+   const boundsX = Math.min(...drawnXs)
+   const boundsY = Math.min(...drawnYs)
    const fit = labelFit(drawnRings, (labelSize.width + 0.25) / labelSize.height)
    // Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border.
    const fitScale = floorSignificant(
@@ -509,8 +512,7 @@ function projectAndClipFeature(feature, code, labelSize) {
    )
 
    return {
-      labelX: formatNumber(labelPoint[0]),
-      labelY: formatNumber(labelPoint[1]),
+      bounds: `{ x: ${formatNumber(boundsX)}, y: ${formatNumber(boundsY)}, width: ${formatNumber(Math.max(...drawnXs) - boundsX)}, height: ${formatNumber(Math.max(...drawnYs) - boundsY)} }`,
       label: `{ x: ${formatNumber(fit.x, 3)}, y: ${formatNumber(fit.y, 3)}, width: ${formatNumber(labelSize.width)}, fitScale: ${fitScale} }`,
       focusWidth: formatNumber(focusWidth),
       path: toPath(clippedRings),
@@ -574,14 +576,14 @@ const contextEntries = [...contextNameByAdmin]
          throw new Error(`Missing context region ${admin}.`)
       }
       const geometry = projectAndClipFeature(feature, null, contextLabelSize(textWidth(name)))
-      return `   { name: '${name}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      return `   { name: '${name}', label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 
 const geometryEntries = [...sourceAdminByCode.keys()]
    .map((code) => {
       const geometry = geometryByCode.get(code)
-      return `   { code: '${code}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      return `   { code: '${code}', bounds: ${geometry.bounds}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 
@@ -599,15 +601,14 @@ export interface MapLabel {
 
 export interface MapRegionGeometry {
    readonly path: string
-   /** The point furthest from any border, where selecting the country centres the view. */
-   readonly labelX: number
-   readonly labelY: number
    readonly label: MapLabel
    readonly focusWidth: number
 }
 
 export interface CountryMapGeometry extends MapRegionGeometry {
    readonly code: CountryCode
+   /** The box around all of the country's land, which selecting the country centres and fits on screen. */
+   readonly bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 }
 
 /** Land drawn for context only: not part of the game. */

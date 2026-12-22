@@ -9,7 +9,9 @@ import {
 } from '../data/country-options'
 import { COUNTRY_MAP_GEOMETRIES } from '../data/country-boundaries'
 import { AtlasMap } from './atlas-map'
+import { AREA_PADDING_PX, clientPointToMap, type MapViewBox } from './map-view-box'
 
+const PHONE = { left: 0, top: 0, width: 390, height: 844 } as DOMRect
 const LT = getCountry('LT')
 const LV = getCountry('LV')
 
@@ -35,6 +37,26 @@ function query(fixture: ComponentFixture<AtlasMap>, selector: string) {
    return fixture.nativeElement.querySelector(selector) as HTMLElement
 }
 
+/** Gives the map a phone's on-screen size; jsdom lays nothing out. */
+function renderOnPhone(fixture: ComponentFixture<AtlasMap>): HTMLElement {
+   const svg = query(fixture, 'svg.map-texture')
+   vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(PHONE)
+   return svg
+}
+
+function getViewBox(svg: HTMLElement): MapViewBox {
+   const [x, y, width, height] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number)
+   return { x, y, width, height }
+}
+
+function getGeometry(code: CountryCode) {
+   const geometry = COUNTRY_MAP_GEOMETRIES.find((country) => country.code === code)
+   if (!geometry) {
+      throw new Error(`No map geometry for ${code}.`)
+   }
+   return geometry
+}
+
 describe('AtlasMap', () => {
    beforeEach(() => {
       // jsdom rejects pointer ids it did not create itself.
@@ -56,23 +78,47 @@ describe('AtlasMap', () => {
       expect(COUNTRY_OPTIONS).toHaveLength(45)
    })
 
-   it('should zoom out to fit a selected country when zoomed in further', async () => {
+   it('should zoom out only until a selected country fits when zoomed in further', async () => {
       // Arrange
       const { fixture } = await renderMap()
-      const viewBoxWidth = () =>
-         Number(query(fixture, 'svg.map-texture').getAttribute('viewBox')?.split(' ')[2])
-      const lithuania = COUNTRY_MAP_GEOMETRIES.find((country) => country.code === 'LT')
-      getTarget(fixture, 'AD').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      const svg = renderOnPhone(fixture)
+      for (let step = 0; step < 25; step++) {
+         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, clientX: 195, clientY: 400 }))
+      }
       await fixture.whenStable()
-      const andorraWidth = viewBoxWidth()
 
       // Act
       getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
       await fixture.whenStable()
 
       // Assert
-      expect(viewBoxWidth()).toBeGreaterThan(andorraWidth)
-      expect(viewBoxWidth()).toBeCloseTo(lithuania?.focusWidth ?? Number.NaN)
+      const lithuania = getGeometry('LT').bounds
+      expect(clientPointToMap(PHONE, AREA_PADDING_PX, 0, getViewBox(svg)).x).toBeCloseTo(
+         lithuania.x,
+      )
+      expect(
+         clientPointToMap(PHONE, PHONE.width - AREA_PADDING_PX, 0, getViewBox(svg)).x,
+      ).toBeCloseTo(lithuania.x + lithuania.width)
+   })
+
+   it('should keep the zoom when a selected country already fits', async () => {
+      // Arrange
+      const { fixture } = await renderMap()
+      const svg = renderOnPhone(fixture)
+      getTarget(fixture, 'AD').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await fixture.whenStable()
+      const andorraWidth = getViewBox(svg).width
+
+      // Act
+      getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await fixture.whenStable()
+
+      // Assert
+      const lithuania = getGeometry('LT').bounds
+      const viewBox = getViewBox(svg)
+      expect(viewBox.width).toBeCloseTo(andorraWidth)
+      expect(viewBox.x + viewBox.width / 2).toBeCloseTo(lithuania.x + lithuania.width / 2)
+      expect(viewBox.y + viewBox.height / 2).toBeCloseTo(lithuania.y + lithuania.height / 2)
    })
 
    it('should draw San Marino as land that cannot be selected', async () => {

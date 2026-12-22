@@ -12,7 +12,7 @@
 .card-label-row h2 {
    margin: 0;
    color: var(--text);
-   font-size: 0.74rem;
+   font-size: 0.93rem;
    font-weight: 740;
 }
 
@@ -28,7 +28,7 @@
    border: 1px solid #e8e8e1;
    border-radius: 10px;
    font-family: inherit;
-   font-size: 0.66rem;
+   font-size: 0.83rem;
    text-align: left;
    cursor: pointer;
    transition:
@@ -131,6 +131,6 @@
       min-height: 55px;
       gap: 7px;
       padding-inline: 8px;
-      font-size: 0.59rem;
+      font-size: 0.74rem;
    }
 }

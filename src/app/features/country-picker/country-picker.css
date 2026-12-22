@@ -36,10 +36,15 @@
    gap: 16px;
 }
 
+/* Grows from zero, so the description wraps beside the close button instead of pushing it to the next row. */
+.picker-heading > div {
+   flex: 1 1 0;
+}
+
 .picker-heading h2 {
    margin: 0;
    font:
-      700 clamp(1.5rem, 5vw, 2rem) Georgia,
+      700 clamp(1.88rem, 5vw, 2.5rem) Georgia,
       'Times New Roman',
       serif;
    letter-spacing: -0.04em;
@@ -48,7 +53,7 @@
 .picker-description {
    margin: 7px 0 0;
    color: var(--muted);
-   font-size: 0.85rem;
+   font-size: 1.06rem;
 }
 
 .close-picker {
@@ -66,7 +71,7 @@
 
 .close-picker span {
    margin-top: -3px;
-   font-size: 1.8rem;
+   font-size: 2.25rem;
    line-height: 1;
 }
 
@@ -97,7 +102,7 @@
    border: 1px solid var(--border);
    border-radius: 12px;
    font: inherit;
-   font-size: 0.85rem;
+   font-size: 1.06rem;
    text-align: left;
    cursor: pointer;
 }
@@ -174,7 +179,7 @@
    border: 1.5px solid var(--border-green);
    border-radius: 999px;
    font: inherit;
-   font-size: 1rem;
+   font-size: 1.25rem;
 }
 
 .picker-search::placeholder {
@@ -191,5 +196,5 @@
 .picker-empty {
    margin: 16px 4px;
    color: var(--muted);
-   font-size: 0.85rem;
+   font-size: 1.06rem;
 }
