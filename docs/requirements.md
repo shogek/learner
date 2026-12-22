@@ -34,7 +34,7 @@ The current release uses the 45-country catalog requested for the game:
 - Bosnia and Herzegovina
 - Bulgaria
 - Croatia
-- Czechia (Czech Republic)
+- Czech Republic
 - Denmark
 - Estonia
 - Finland
@@ -88,7 +88,7 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 6. Completed countries cannot be selected or reached with the keyboard. Assistive technology announces their result instead.
 7. A progress pill above the map shows how many countries are complete out of the total. Tapping it selects the first incomplete country in alphabetical order, as in requirement 4. It is disabled once every country is complete.
 8. The answer area below the map is always visible. With no country selected it shows **TAP A COUNTRY TO BEGIN**; once every country is complete it is empty.
-9. Once completed, a country shows its correct flag and correct name on the map. Each sits on a light green background for a correct guess, or a light red one with a dashed border for an incorrect one. The country shape is tinted green when the name guess was correct and red when it was incorrect. The label sits at the point inside the country furthest from its borders and is as large as the country has room for, so it grows on screen as the player zooms in, up to three times its usual size, but never extends beyond the country's borders. A label that would be too small to read is hidden until the player zooms in. Countries too small for a label of the usual size even at maximum zoom (Andorra) show a label that extends over their borders, only once zoomed in as far as selecting the country zooms; it has the usual size there and grows as the player zooms in further, up to three times its usual size. The names of the gray microstates outside the game follow the same rule.
+9. Once completed, a country shows its correct flag and correct name on the map. Each sits on a light green background for a correct guess, or a light red one with a dashed border for an incorrect one. The country shape is tinted green when the name guess was correct and red when it was incorrect. The label sits where a label of its shape has the most room inside the country and is as large as that room allows, so it grows on screen as the player zooms in, up to three times its usual size, but never extends beyond the country's borders. A label that would be too small to read is hidden until the player zooms in. Countries too small for a label of the usual size even at maximum zoom (Andorra) show a label that extends over their borders, only once zoomed in as far as selecting the country zooms; it has the usual size there and grows as the player zooms in further, up to three times its usual size. The names of the gray microstates outside the game follow the same rule.
 
 ### Guessing a flag and name
 

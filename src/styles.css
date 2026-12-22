@@ -1,3 +1,6 @@
+/* Map labels are fitted to this font's widths (see label-layout.ts); the latin subset covers every name. */
+@import '@fontsource/arimo/latin-700.css';
+
 :root {
    /* Text and page surfaces */
    --ink: #20342f;

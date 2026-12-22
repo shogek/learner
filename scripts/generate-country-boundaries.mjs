@@ -1,7 +1,14 @@
 // Builds src/app/features/data/country-boundaries.ts from Natural Earth. See docs/map-data.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import opentype from 'opentype.js'
 import polylabel from 'polylabel'
+import { COUNTRY_NAMES } from '../src/app/features/data/country-names.ts'
+import {
+   contextLabelSize,
+   countryLabelSize,
+   LABEL_LAYOUT,
+} from '../src/app/features/atlas-map/label-layout.ts'
 
 const sourceShapeFile = process.argv[2]
 if (!sourceShapeFile) {
@@ -280,8 +287,155 @@ function ringArea(points) {
    return Math.abs(area / 2)
 }
 
-function formatNumber(number) {
-   return Number(number.toFixed(2)).toString()
+// The font file the app serves for labels (see LABEL_LAYOUT.fontFamily).
+const labelFontFile = readFileSync(
+   resolve('node_modules/@fontsource/arimo/files/arimo-latin-700-normal.woff'),
+)
+const labelFont = opentype.parse(
+   labelFontFile.buffer.slice(
+      labelFontFile.byteOffset,
+      labelFontFile.byteOffset + labelFontFile.byteLength,
+   ),
+)
+
+/**
+ * A label text's width in CSS pixels: the sum of its glyph advances. The map turns kerning and ligatures off for
+ * labels, so the browser lays out the same sum.
+ * e.g. 'Hungary' => 60.84
+ */
+function textWidth(text) {
+   const advance = [...text].reduce((sum, character) => {
+      const glyph = labelFont.charToGlyph(character)
+      if (glyph.index === 0) {
+         throw new Error(`The label font has no glyph for "${character}" in "${text}".`)
+      }
+      return sum + glyph.advanceWidth
+   }, 0)
+   return (advance * LABEL_LAYOUT.fontSize) / labelFont.unitsPerEm
+}
+
+/** Rounds down to `digits` significant digits. e.g. (0.016549, 3) => 0.0165 */
+function floorSignificant(value, digits) {
+   if (value <= 0) {
+      return 0
+   }
+   const factor = 10 ** (digits - 1 - Math.floor(Math.log10(value)))
+   return Math.floor(value * factor) / factor
+}
+
+/**
+ * Where a label of this shape (width ÷ height) has the most room, and half the height of the largest one that
+ * fits there. Dividing x by the shape turns the label into a square, which fits around a point exactly when its
+ * half-size is at most the point's L∞ distance to the outline. The search is polylabel's, with that distance in
+ * place of the Euclidean one. Rings are even-odd, like the drawn path; the first ring bounds the search.
+ * e.g. an L of a 20 × 2 bar and a 4 × 12 bar, shape 5 => a spot on the long bar with halfHeight 1
+ */
+function labelFit(rings, aspectRatio) {
+   const squashed = rings.map((ring) => ring.map(([x, y]) => [x / aspectRatio, y]))
+   const xs = squashed[0].map(([x]) => x)
+   const ys = squashed[0].map(([, y]) => y)
+   const minX = Math.min(...xs)
+   const minY = Math.min(...ys)
+   const halfSize = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY) / 2
+   // No point of a square cell is further than its half-size from the centre in L∞.
+   const cell = (x, y, half) => {
+      const distance = signedSquareDistance([x, y], squashed)
+      return { x, y, half, distance, potential: distance + half }
+   }
+
+   const queue = [cell(minX + halfSize, minY + halfSize, halfSize)]
+   let best = queue[0]
+   while (queue.length > 0) {
+      const index = queue.reduce(
+         (top, candidate, i) => (candidate.potential > queue[top].potential ? i : top),
+         0,
+      )
+      const [current] = queue.splice(index, 1)
+      if (current.distance > best.distance) {
+         best = current
+      }
+      if (current.potential - best.distance <= 0.01) {
+         continue
+      }
+      const half = current.half / 2
+      queue.push(
+         cell(current.x - half, current.y - half, half),
+         cell(current.x + half, current.y - half, half),
+         cell(current.x - half, current.y + half, half),
+         cell(current.x + half, current.y + half, half),
+      )
+   }
+   return { x: best.x * aspectRatio, y: best.y, halfHeight: best.distance }
+}
+
+/** L∞ distance from the point to the nearest outline, negative outside (even-odd). */
+function signedSquareDistance(point, rings) {
+   let inside = false
+   let distance = Infinity
+   for (const ring of rings) {
+      for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+         const start = ring[index]
+         const end = ring[previous]
+         if (
+            start[1] > point[1] !== end[1] > point[1] &&
+            point[0] <
+               ((end[0] - start[0]) * (point[1] - start[1])) / (end[1] - start[1]) + start[0]
+         ) {
+            inside = !inside
+         }
+         distance = Math.min(distance, squareDistanceToSegment(point, start, end))
+      }
+   }
+   return inside ? distance : -distance
+}
+
+/** max(|Δx|, |Δy|) along the segment is convex and piecewise linear, so its minimum is at an end or a kink. */
+function squareDistanceToSegment(point, start, end) {
+   const ax = start[0] - point[0]
+   const ay = start[1] - point[1]
+   const dx = end[0] - start[0]
+   const dy = end[1] - start[1]
+   const kinks = [0, 1]
+   if (dx !== 0) {
+      kinks.push(-ax / dx)
+   }
+   if (dy !== 0) {
+      kinks.push(-ay / dy)
+   }
+   if (dx !== dy) {
+      kinks.push((ay - ax) / (dx - dy))
+   }
+   if (dx !== -dy) {
+      kinks.push(-(ax + ay) / (dx + dy))
+   }
+   return Math.min(
+      ...kinks.map((kink) => {
+         const t = Math.min(1, Math.max(0, kink))
+         return Math.max(Math.abs(ax + t * dx), Math.abs(ay + t * dy))
+      }),
+   )
+}
+
+// Self-check: the circle's spot is the L's corner, but a label 5× as wide as tall fits best on the long bar.
+const checkFit = labelFit(
+   [
+      [
+         [0, 0],
+         [20, 0],
+         [20, 2],
+         [4, 2],
+         [4, 12],
+         [0, 12],
+      ],
+   ],
+   5,
+)
+if (Math.abs(checkFit.halfHeight - 1) > 0.02 || Math.abs(checkFit.y - 1) > 0.02) {
+   throw new Error(`labelFit self-check failed: ${JSON.stringify(checkFit)}`)
+}
+
+function formatNumber(number, decimals = 2) {
+   return Number(number.toFixed(decimals)).toString()
 }
 
 function toPath(rings) {
@@ -312,7 +466,7 @@ function withParts(feature, parts) {
    return [...feature, ...partRings].filter((ring) => !holeKeys.has(ringKey(ring)))
 }
 
-function projectAndClipFeature(feature, code) {
+function projectAndClipFeature(feature, code, labelSize) {
    const clippedRings = feature.flatMap((ring) => {
       const unclosed = ring.slice(0, -1)
       const averageLongitude = unclosed.reduce((sum, point) => sum + point[0], 0) / unclosed.length
@@ -338,15 +492,26 @@ function projectAndClipFeature(feature, code) {
    const width = maxX - minX
    const height = maxY - minY
    const focusWidth = Math.min(mapWidth, Math.max(44, width * 2.1, height * mapAspectRatio * 2.1))
-   // The point furthest from any border, so the label has the most room. polylabel searches the
+   // The point furthest from any border, where selecting the country centres the view. polylabel searches the
    // first ring's bounding box and treats the other rings as holes or islands (even-odd), like the drawn path.
    const otherRings = clippedRings.filter((ring) => ring !== labelRing)
    const labelPoint = polylabel([labelRing, ...otherRings], 0.01)
+   // Fitted to the outline as drawn (rounded like the path) and a quarter pixel wider than the glyph sum, because
+   // browsers lay text out on a fractional-pixel grid (up to 0.02 px wider in Chromium).
+   const drawnRings = [labelRing, ...otherRings].map((ring) =>
+      ring.map((point) => point.map((coordinate) => Number(formatNumber(coordinate)))),
+   )
+   const fit = labelFit(drawnRings, (labelSize.width + 0.25) / labelSize.height)
+   // Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border.
+   const fitScale = floorSignificant(
+      (2 * Math.max(0, fit.halfHeight - 0.0005)) / labelSize.height,
+      4,
+   )
 
    return {
       labelX: formatNumber(labelPoint[0]),
       labelY: formatNumber(labelPoint[1]),
-      labelRadius: formatNumber(labelPoint.distance),
+      label: `{ x: ${formatNumber(fit.x, 3)}, y: ${formatNumber(fit.y, 3)}, width: ${formatNumber(labelSize.width)}, fitScale: ${fitScale} }`,
       focusWidth: formatNumber(focusWidth),
       path: toPath(clippedRings),
    }
@@ -389,7 +554,12 @@ for (const [index, record] of dbfRecords.entries()) {
    if (!feature) {
       throw new Error(`Missing ${record.ADMIN} in the Ukrainian point-of-view edition.`)
    }
-   geometryByCode.set(code, projectAndClipFeature(withParts(feature, parts), code))
+   const name = COUNTRY_NAMES[code]
+   if (!name) {
+      throw new Error(`No name for ${code} in country-names.ts.`)
+   }
+   const labelSize = countryLabelSize(textWidth(name))
+   geometryByCode.set(code, projectAndClipFeature(withParts(feature, parts), code, labelSize))
 }
 
 const missingCodes = [...sourceAdminByCode.keys()].filter((code) => !geometryByCode.get(code))
@@ -403,26 +573,36 @@ const contextEntries = [...contextNameByAdmin]
       if (!feature) {
          throw new Error(`Missing context region ${admin}.`)
       }
-      const geometry = projectAndClipFeature(feature, null)
-      return `   { name: '${name}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      const geometry = projectAndClipFeature(feature, null, contextLabelSize(textWidth(name)))
+      return `   { name: '${name}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 
 const geometryEntries = [...sourceAdminByCode.keys()]
    .map((code) => {
       const geometry = geometryByCode.get(code)
-      return `   { code: '${code}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, labelRadius: ${geometry.labelRadius}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      return `   { code: '${code}', labelX: ${geometry.labelX}, labelY: ${geometry.labelY}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
    })
    .join('\n')
 
 const output = `import { type CountryCode } from './country-options'
 
+/** Where a region's label has the most room, in map units, for the names and layout in LABEL_INPUTS. */
+export interface MapLabel {
+   readonly x: number
+   readonly y: number
+   /** The label's width before scaling, in CSS pixels. */
+   readonly width: number
+   /** The largest scale that keeps the label inside the borders. */
+   readonly fitScale: number
+}
+
 export interface MapRegionGeometry {
    readonly path: string
+   /** The point furthest from any border, where selecting the country centres the view. */
    readonly labelX: number
    readonly labelY: number
-   /** Distance from the label point to the nearest border, in map units: the room the label has. */
-   readonly labelRadius: number
+   readonly label: MapLabel
    readonly focusWidth: number
 }
 
@@ -434,6 +614,9 @@ export interface CountryMapGeometry extends MapRegionGeometry {
 export interface ContextRegionGeometry extends MapRegionGeometry {
    readonly name: string
 }
+
+/** The country names and label layout the labels were fitted for; a test checks they are still current. */
+export const LABEL_INPUTS = ${JSON.stringify({ names: COUNTRY_NAMES, layout: LABEL_LAYOUT })} as const
 
 // Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds.
 export const COUNTRY_MAP_VIEWBOX = { x: 0, y: 0, width: ${viewBoxWidth}, height: ${viewBoxHeight} } as const

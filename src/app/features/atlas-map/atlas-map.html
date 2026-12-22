@@ -96,16 +96,17 @@
 
          <!-- Above every country, so a label that extends over its borders is not painted over. -->
          @for (region of contextRegions; track region.name) {
-            @let scale = labelScales().get(region.name) ?? null;
+            @let layout = labelLayouts().get(region) ?? null;
+            @let boxWidth = labelBoxWidth(region);
             <g
                class="context-label"
-               [attr.transform]="labelTransform(region, scale)"
-               [style.visibility]="scale === null ? 'hidden' : null"
+               [attr.transform]="labelTransform(layout)"
+               [style.visibility]="layout === null ? 'hidden' : null"
                aria-hidden="true"
             >
-               <foreignObject x="-82" y="-40" width="164" height="80">
+               <foreignObject [attr.x]="boxWidth / -2" y="-40" [attr.width]="boxWidth" height="80">
                   <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                     <div #labelRow class="context-name" [attr.data-label-key]="region.name">
+                     <div class="context-name">
                         {{ region.name }}
                      </div>
                   </div>
@@ -117,21 +118,22 @@
             @if (result) {
                @let flagCorrect = result.correct[LearningFact.Flag];
                @let nameCorrect = result.correct[LearningFact.Name];
-               @let scale = labelScales().get(country.code) ?? null;
-               <!-- Hidden, not removed, while too small to read, so it can still be measured. -->
+               @let layout = labelLayouts().get(country) ?? null;
+               @let boxWidth = labelBoxWidth(country);
                <g
                   class="country-answer-label"
-                  [attr.transform]="labelTransform(country, scale)"
-                  [style.visibility]="scale === null ? 'hidden' : null"
+                  [attr.transform]="labelTransform(layout)"
+                  [style.visibility]="layout === null ? 'hidden' : null"
                   aria-hidden="true"
                >
-                  <foreignObject x="-82" y="-40" width="164" height="80">
+                  <foreignObject
+                     [attr.x]="boxWidth / -2"
+                     y="-40"
+                     [attr.width]="boxWidth"
+                     height="80"
+                  >
                      <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                        <div
-                           #labelRow
-                           class="country-label-row"
-                           [attr.data-label-key]="country.code"
-                        >
+                        <div class="country-label-row">
                            <div
                               class="country-label-card flag-answer-card"
                               [class.answer-correct]="flagCorrect"

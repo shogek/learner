@@ -1,0 +1,13 @@
+import { LABEL_LAYOUT } from '../atlas-map/label-layout'
+import { LABEL_INPUTS } from './country-boundaries'
+import { COUNTRY_NAMES } from './country-names'
+
+describe('country-boundaries', () => {
+   it('should have labels fitted for the current country names and label layout', () => {
+      // Assert
+      expect(LABEL_INPUTS, 'Run npm run generate:boundaries (see docs/map-data.md).').toEqual({
+         names: COUNTRY_NAMES,
+         layout: LABEL_LAYOUT,
+      })
+   })
+})

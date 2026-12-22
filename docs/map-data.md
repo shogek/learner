@@ -14,7 +14,7 @@ The map's country outlines, label positions and zoom targets live in `src/app/fe
 4. **Clips to the map bounds.** The map shows 29°W to 90°E and 34°N to 72°N. Anything outside is cut off, which is why Russia ends at the eastern edge.
 5. **Projects to map units.** One degree of latitude is 10 units. A degree of longitude is scaled by the cosine of the middle latitude (53°), so shapes keep their proportions there. With 24 units of padding, the map is 765 × 428 units.
 6. **Smooths the outlines.** Each ring is simplified (Douglas–Peucker) with a tolerance of 0.18 units, about 2 km. This keeps the file small without visible corners at maximum zoom.
-7. **Finds the label point.** The label goes at the point inside the country furthest from any border (`polylabel`). `labelRadius` is that distance, the room the label has; the app sizes labels to fit inside it.
+7. **Fits the labels.** Each label's size comes from its text and `LABEL_LAYOUT` (`label-layout.ts`): the text width is the sum of its glyph widths in Arimo Bold, the font the app ships for labels (`@fontsource/arimo`, pinned to an exact version). The labels turn kerning and ligatures off, so every browser lays out the same width. The script then finds where a rectangle of that shape has the most room inside the country, and the largest scale that keeps it inside the borders (`label`). `labelX` and `labelY` are the point furthest from any border (`polylabel`), where selecting the country centres the view.
 8. **Sets the zoom target.** `focusWidth` is the view width when the player selects the country: 2.1 times the larger side of the country's biggest landmass, at least 44 units and at most the whole map.
 9. **Draws context land.** `contextNameByAdmin` lists land outside the game that would otherwise leave a gap, with the name to show: Liechtenstein, Malta, Monaco, San Marino and Vatican City. Malta borders nothing, but is drawn so the map does not lose it. It goes through the same steps but is written to `CONTEXT_REGION_GEOMETRIES`, which the map draws in plain gray with the name and does not make selectable.
 
@@ -33,4 +33,4 @@ done
 npm run generate:boundaries -- "$PWD/ne_10m_admin_0_countries.shp"
 ```
 
-Regenerate after changing the country list, the bounds or any step above. Unchanged inputs produce a byte-identical file, so `git diff` shows exactly what a change did.
+Regenerate after changing the country list, a country name (`country-names.ts`), `LABEL_LAYOUT`, the Arimo version, the bounds or any step above. A test fails while the names or `LABEL_LAYOUT` differ from those the labels were fitted for. Unchanged inputs produce a byte-identical file, so `git diff` shows exactly what a change did.

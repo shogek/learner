@@ -10,7 +10,7 @@
       "lint": "ng lint",
       "format": "prettier --write .",
       "format:check": "prettier --check .",
-      "generate:boundaries": "node scripts/generate-country-boundaries.mjs"
+      "generate:boundaries": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-country-boundaries.mjs"
    },
    "private": true,
    "packageManager": "npm@11.21.3",
@@ -19,6 +19,7 @@
       "@angular/compiler": "^22.3.0",
       "@angular/core": "^22.3.0",
       "@angular/platform-browser": "^22.3.0",
+      "@fontsource/arimo": "5.3.1",
       "rxjs": "~7.8.0",
       "tslib": "^2.3.0"
    },
@@ -30,6 +31,7 @@
       "angular-eslint": "22.8.0",
       "eslint": "^10.14.0",
       "jsdom": "^31.0.0",
+      "opentype.js": "2.0.2",
       "polylabel": "^2.1.0",
       "prettier": "^3.8.1",
       "typescript": "~6.0.2",

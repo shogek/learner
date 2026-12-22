@@ -41,6 +41,10 @@ describe('AtlasMap', () => {
       vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => undefined)
    })
 
+   afterEach(() => {
+      vi.restoreAllMocks()
+   })
+
    it('should render one target per country', async () => {
       // Act
       const { fixture } = await renderMap()
@@ -80,7 +84,10 @@ describe('AtlasMap', () => {
       sanMarino.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
       // Assert
-      expect(query(fixture, '[data-label-key="San Marino"]').textContent?.trim()).toBe('San Marino')
+      const contextNames = [...fixture.nativeElement.querySelectorAll('.context-name')].map(
+         (name) => name.textContent?.trim(),
+      )
+      expect(contextNames).toContain('San Marino')
       expect(sanMarino.hasAttribute('tabindex')).toBe(false)
       expect(selected).toEqual([])
    })
@@ -153,6 +160,20 @@ describe('AtlasMap', () => {
       expect(
          lastCountry.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
+   })
+
+   it('should size a label box to the label, so a long name is not cut off', async () => {
+      // Arrange
+      const lithuania = COUNTRY_MAP_GEOMETRIES.find((country) => country.code === 'LT')
+      const boxWidth = Math.ceil(lithuania?.label.width ?? Number.NaN) + 2
+
+      // Act
+      const { fixture } = await renderMap([BOTH_CORRECT])
+
+      // Assert
+      const box = query(fixture, '.country-answer-label foreignObject')
+      expect(box.getAttribute('width')).toBe(`${boxWidth}`)
+      expect(box.getAttribute('x')).toBe(`${boxWidth / -2}`)
    })
 
    it('should say in the aria-label whether each guess was correct', async () => {

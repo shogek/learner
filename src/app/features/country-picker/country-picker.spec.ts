@@ -196,10 +196,10 @@ describe('CountryPicker', () => {
       const { fixture } = await renderPicker(LearningFact.Name)
 
       // Act
-      await search(fixture, 'czech')
+      await search(fixture, 'republic')
 
       // Assert
-      expect(choiceLabels(fixture)).toEqual(['Czechia (Czech Republic)'])
+      expect(choiceLabels(fixture)).toEqual(['Czech Republic'])
    })
 
    it('should say so when no name matches the search', async () => {

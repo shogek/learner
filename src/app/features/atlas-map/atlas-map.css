@@ -117,29 +117,38 @@
    height: 100%;
    align-items: center;
    justify-content: center;
-   font-family: Arial, sans-serif;
-   font-size: 15px;
-   font-weight: 700;
+   /* The --label-* variables come from LABEL_LAYOUT, which the map data's label fits were computed with. */
+   font-family: var(--label-font-family), Arial, sans-serif;
+   font-size: var(--label-font-size);
+   font-weight: var(--label-font-weight);
+   line-height: var(--label-line-height);
+   /* The fits add up plain glyph widths, so the browser must not kern or join letters. */
+   font-kerning: none;
+   font-variant-ligatures: none;
 }
 
 .country-label-row {
    display: flex;
    align-items: center;
-   gap: 4px;
+   gap: var(--label-gap);
 }
 
 .country-label-card {
    display: flex;
    flex: 0 0 auto;
-   min-height: 24px;
+   height: var(--label-card-height);
    min-width: 0;
    align-items: center;
    justify-content: center;
    gap: 4px;
    overflow: hidden;
-   padding: 0px 4px;
-   border: 1px solid;
+   padding: 0 var(--label-card-padding-x);
+   border: var(--label-card-border-width) solid;
    border-radius: 4px;
+}
+
+.flag-answer-card {
+   width: var(--label-flag-card-width);
 }
 
 .country-label-card.answer-correct {
