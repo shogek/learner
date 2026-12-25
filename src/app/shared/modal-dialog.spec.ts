@@ -39,6 +39,9 @@ function listenForClicks(): () => number[] {
 }
 
 describe('ModalDialog', () => {
+   // Test files can share a page. A dialog in an earlier file may have left it ignoring double-clicks for half a second.
+   beforeAll(() => new Promise((resolve) => setTimeout(resolve, 500)))
+
    beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true })
    })
