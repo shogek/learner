@@ -100,10 +100,13 @@ export function viewBoxShowing(
    if (roomX <= 0 || roomY <= 0) {
       return viewBoxCenteredOn(center, focusWidth)
    }
-   // The view box's width on screen; `meet` shows extra map beyond it on the screen's longer side.
-   const viewBoxPixels = Math.min(rect.width, rect.height * MAP_ASPECT_RATIO)
-   const fitWidth = viewBoxPixels * Math.max(area.width / roomX, area.height / roomY)
+   const fitWidth = viewBoxPixels(rect) * Math.max(area.width / roomX, area.height / roomY)
    return viewBoxCenteredOn(center, Math.max(fitWidth, Math.min(current.width, focusWidth)))
+}
+
+/** The view box's width on screen; `meet` shows extra map beyond it on the screen's longer side. */
+export function viewBoxPixels(rect: Pick<ScreenRect, 'width' | 'height'>): number {
+   return Math.min(rect.width, rect.height * MAP_ASPECT_RATIO)
 }
 
 /** Keeps the view between the zoom limits, at the map's aspect ratio, and inside the map. */

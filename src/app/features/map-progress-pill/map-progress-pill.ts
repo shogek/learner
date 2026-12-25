@@ -14,7 +14,7 @@ export class MapProgressPill {
       const completedCount = this.completedCount()
       const totalCount = this.totalCount()
       return completedCount < totalCount
-         ? `${completedCount} of ${totalCount} countries complete. Focus an incomplete country.`
-         : `${totalCount} of ${totalCount} countries complete.`
+         ? `${completedCount} of ${totalCount} countries and seas complete. Focus the next incomplete one.`
+         : `${totalCount} of ${totalCount} countries and seas complete.`
    }
 }

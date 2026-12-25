@@ -19,10 +19,21 @@ function query(fixture: ComponentFixture<CountryPicker>, selector: string) {
    return fixture.nativeElement.querySelector(selector) as HTMLElement | null
 }
 
-function choiceLabels(fixture: ComponentFixture<CountryPicker>): (string | null)[] {
-   return [...fixture.nativeElement.querySelectorAll('.picker-choice')].map((choice: Element) =>
-      choice.getAttribute('aria-label'),
+function choices(fixture: ComponentFixture<CountryPicker>): HTMLButtonElement[] {
+   return [...fixture.nativeElement.querySelectorAll('.picker-choice')]
+}
+
+/** Each flag's accessible name, or each name choice's English line. */
+function choiceLabels(fixture: ComponentFixture<CountryPicker>): (string | undefined)[] {
+   return choices(fixture).map(
+      (choice) =>
+         choice.getAttribute('aria-label') ??
+         choice.querySelector('span')?.firstChild?.textContent?.trim(),
    )
+}
+
+function choice(fixture: ComponentFixture<CountryPicker>, name: string): HTMLButtonElement {
+   return choices(fixture)[choiceLabels(fixture).indexOf(name)]
 }
 
 async function search(fixture: ComponentFixture<CountryPicker>, text: string): Promise<void> {
@@ -47,15 +58,16 @@ describe('CountryPicker', () => {
       expect(query(fixture, 'h2')?.textContent).toBe('Choose a flag')
       expect(query(fixture, '.picker-grid')?.classList).toContain('flag-grid')
       expect(query(fixture, '.picker-grid')?.textContent).not.toContain('Lithuania')
+      expect(query(fixture, '.picker-grid')?.textContent).not.toContain('Lietuva')
    })
 
-   it('should show country names when choosing a name', async () => {
+   it('should show each country name with its Lithuanian name underneath when choosing a name', async () => {
       // Act
       const { fixture } = await renderPicker(LearningFact.Name)
 
       // Assert
       expect(query(fixture, 'h2')?.textContent).toBe('Choose a country')
-      expect(query(fixture, '.picker-grid')?.textContent).toContain('Lithuania')
+      expect(choice(fixture, 'Lithuania').querySelector('[lang="lt"]')?.textContent).toBe('Lietuva')
    })
 
    it('should report the chosen country for the open fact and close', async () => {
@@ -108,14 +120,11 @@ describe('CountryPicker', () => {
       await fixture.whenStable()
 
       // Assert
-      const lithuania = query(
-         fixture,
-         '.picker-choice[aria-label="Lithuania, unavailable because this country is complete"]',
+      expect(choice(fixture, 'Lithuania').disabled).toBe(true)
+      expect(choice(fixture, 'Lithuania').getAttribute('aria-description')).toBe(
+         'Unavailable because this country is complete',
       )
-      expect(lithuania?.hasAttribute('disabled')).toBe(true)
-      expect(query(fixture, '.picker-choice[aria-label="Latvia"]')?.hasAttribute('disabled')).toBe(
-         false,
-      )
+      expect(choice(fixture, 'Latvia').disabled).toBe(false)
    })
 
    it('should mark the current choice for the open fact', async () => {
@@ -188,7 +197,7 @@ describe('CountryPicker', () => {
       await search(fixture, ' TURK')
 
       // Assert
-      expect(choiceLabels(fixture)).toEqual(['Türkiye'])
+      expect(choiceLabels(fixture)).toEqual(['Türkiye', 'Turkmenistan'])
    })
 
    it('should match a search anywhere in the name', async () => {
@@ -201,6 +210,20 @@ describe('CountryPicker', () => {
       // Assert
       expect(choiceLabels(fixture)).toEqual(['Czech Republic'])
    })
+
+   it.each(['VOKIETIJA', 'prancuz', 'pietų kor'])(
+      'should find one country by its Lithuanian name from %j',
+      async (text) => {
+         // Arrange
+         const { fixture } = await renderPicker(LearningFact.Name)
+
+         // Act
+         await search(fixture, text)
+
+         // Assert
+         expect(choices(fixture)).toHaveLength(1)
+      },
+   )
 
    it('should say so when no name matches the search', async () => {
       // Arrange

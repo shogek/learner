@@ -4,25 +4,35 @@ The map's country outlines, label positions and zoom targets live in `src/app/fe
 
 ## Source
 
-[Natural Earth](https://www.naturalearthdata.com/) 1:10m Admin-0 Countries, version 5.1.1. It is public domain and draws de-facto borders. Russia and Ukraine come from its Ukrainian point-of-view edition (`ne_10m_admin_0_countries_ukr`), which draws Crimea as part of Ukraine; that edition differs from the default only there for these two countries. Every other country comes from the default edition, because the Ukrainian one also merges Kosovo into Serbia. Each country (an "admin unit") is a set of rings: outlines of the mainland, islands and holes.
+[Natural Earth](https://www.naturalearthdata.com/) 1:10m Admin-0 Countries, version 5.1.1. It is public domain and draws de-facto borders. Russia and Ukraine come from its Ukrainian point-of-view edition (`ne_10m_admin_0_countries_ukr`), which draws Crimea as part of Ukraine; that edition differs from the default only there for these two countries. Every other country comes from the default edition, because the Ukrainian one also merges Kosovo into Serbia. The default edition splits Kashmir along the line of control. Each country (an "admin unit") is a set of rings: outlines of the mainland, islands and holes.
+
+Sea areas come from Natural Earth's 1:10m marine polygons (`ne_10m_geography_marine_polys`), same version.
+
+## Lithuanian names
+
+`lithuanian-names.ts` holds the Lithuanian country and sea names. Only the pickers show them, so changing one does not need the map data regenerated.
+
+- **Seas:** the Wikidata labels, checked against the Lithuanian Wikipedia titles.
+- **Countries:** the names in the [EU style guide's Lithuanian country list](https://style-guide.europa.eu/lt/content/-/isg/topic?identifier=annex-a5-list-countries-territories-currencies), which match Wikidata for 80 of the 89. Three differ from the guide or are not in it: South Korea is the everyday "Pietų Korėja", not "Korėjos Respublika"; Kosovo is "Kosovas", as in Wikidata; Palestine is "Palestina".
 
 ## What the script does
 
-1. **Picks the game countries.** `sourceAdminByCode` lists each country by its two-letter code and Natural Earth name. Where Natural Earth has no ISO code (`-99`, as for France, Norway and Kosovo), the script uses `ISO_A2_EH` instead. `ukrainianViewCodes` (Russia and Ukraine) take their outline from the Ukrainian point-of-view edition. The script fails if a listed country is missing.
-2. **Adds parts stored separately.** `extraAdminsByCode` adds Åland to Finland and the Baikonur Cosmodrome to Kazakhstan. Both belong to those countries, but Natural Earth stores them as their own units. Baikonur sits inside Kazakhstan, which therefore has a hole where it is; the script drops both rings, so the area is filled without a seam.
-3. **Drops remote islands.** `droppedIslandsByCode` leaves Portugal's Azores and Norway's Jan Mayen off the map: the rule drops Portugal's rings west of 12°W and Norway's west of 0°. Madeira also lies west of 12°W, but it is south of the map's edge (step 4) and would be cut off anyway. Jan Mayen would make selecting Norway zoom out over open sea.
-4. **Clips to the map bounds.** The map shows 29°W to 90°E and 34°N to 72°N. Anything outside is cut off, which is why Russia ends at the eastern edge.
-5. **Projects to map units.** One degree of latitude is 10 units. A degree of longitude is scaled by the cosine of the middle latitude (53°), so shapes keep their proportions there. With 24 units of padding, the map is 765 × 428 units.
-6. **Smooths the outlines.** Each ring is simplified (Douglas–Peucker) with a tolerance of 0.18 units, about 2 km. This keeps the file small without visible corners at maximum zoom.
+1. **Picks the game countries.** `sourceAdminByCode` lists each country by its two-letter code and Natural Earth name. Where Natural Earth has no two-letter ISO code (as for France, Norway, Kosovo and Taiwan), the script uses `ISO_A2_EH` instead. `ukrainianViewCodes` (Russia and Ukraine) take their outline from the Ukrainian point-of-view edition. The script fails if a listed country is missing.
+2. **Adds parts stored separately.** `extraAdminsByCode` adds Åland to Finland, the Baikonur Cosmodrome to Kazakhstan, Hong Kong and Macao to China, and Northern Cyprus, the UN buffer zone and the two British base areas to Cyprus. Natural Earth stores them as their own units. Neighbors trace a shared border through the same points, so the script removes those borders (`dissolve`) and the parts join without a seam.
+3. **Drops remote islands.** `droppedIslandsByCode` leaves Portugal's Azores and Madeira, Spain's Canary Islands and Norway's Jan Mayen off the map: the rule drops Portugal's and Spain's rings west of 12°W and Norway's west of 0°. They would make selecting those countries zoom out over open sea.
+4. **Clips to the map bounds.** The map shows 29°W to 150°E and 11.5°S to 72°N. Anything outside is cut off, which is why Russia ends at the northern and eastern edges.
+5. **Projects to map units.** The projection is Mercator, which keeps shapes right at every latitude but draws the north larger. One degree of longitude is 6.02 units, which makes a degree of latitude 10 units at 53°N. With 24 units of padding, the map is 1126 × 754 units.
+6. **Smooths the outlines.** Each ring is simplified (Douglas–Peucker) with a tolerance of 0.18 units: about 2 km at 53°N and 3 km at the equator. This keeps the file small without visible corners at maximum zoom.
 7. **Fits the labels.** Each label's size comes from its text and `LABEL_LAYOUT` (`label-layout.ts`): the text width is the sum of its glyph widths in Arimo Bold, the font the app ships for labels (`@fontsource/arimo`, pinned to an exact version). The labels turn kerning and ligatures off, so every browser lays out the same width. The script then finds where a rectangle of that shape has the most room inside the country, and the largest scale that keeps it inside the borders (`label`).
-8. **Sets the zoom target.** `bounds` is the box around all of the country's land, which selecting the country centres and fits on screen. `focusWidth` is the country's selection zoom, the view width that selecting it from further out zooms in to: 2.1 times the larger side of the country's biggest landmass, at least 44 units and at most the whole map.
-9. **Draws context land.** `contextNameByAdmin` lists land outside the game that would otherwise leave a gap, with the name to show: Liechtenstein, Malta, Monaco, San Marino and Vatican City. Malta borders nothing, but is drawn so the map does not lose it. It goes through the same steps but is written to `CONTEXT_REGION_GEOMETRIES`, which the map draws in plain gray with the name and does not make selectable.
+8. **Sets the zoom target.** `bounds` is the box around all of the country's land, which selecting the country centres and fits on screen. `focusWidth` is the country's selection zoom, the view width that selecting it from further out zooms in to: 2.1 times the larger side of the country's biggest landmass, at least 44 units and at most the whole map. A country whose biggest landmass is under 0.5 square units (the Maldives) is marked `isScattered`: its zoom uses `bounds` instead, and the map makes the whole box tappable.
+9. **Draws context land.** `contextNameByAdmin` lists land outside the game that is labeled, with the name to show: Liechtenstein, Malta, Monaco, San Marino and Vatican City. Malta borders nothing, but is drawn so the map does not lose it. It goes through the same steps but is written to `CONTEXT_REGION_GEOMETRIES`, which the map draws in plain gray with the name and does not make selectable. All other land outside the game (Africa, Australia, Greenland and so on) is joined into one shape without inner borders, `UNLABELED_LAND_PATH`. It continues past the map's edges, to 180°E and 56°S, because tall and wide screens show a strip beyond them. Islands under 0.05 square units are left out.
+10.   **Places the seas.** For each sea in `sea-names.ts`, the script finds where the round marker (`marker`) and the name have the most room, as in step 7. The name's width comes from Tinos Italic (`@fontsource/tinos`, also pinned), and it is broken in two lines where that lets it be larger. It is fitted twice: alone (`label`) and with the cross that marks a wrong guess (`wrongLabel`). Only those positions are written (`SEA_MAP_GEOMETRIES`), not the sea's outline.
 
 Coordinates are rounded to two decimals.
 
 ## Regenerating
 
-Download the `.shp`, `.dbf` and `.shx` files of both editions into one folder, then pass the default `.shp` path; the script finds the `_ukr` files next to it:
+Download the `.shp`, `.dbf` and `.shx` files of both editions and of the marine polygons into one folder, then pass the default `.shp` path; the script finds the `_ukr` files next to it:
 
 ```bash
 for name in ne_10m_admin_0_countries ne_10m_admin_0_countries_ukr; do
@@ -30,7 +40,10 @@ for name in ne_10m_admin_0_countries ne_10m_admin_0_countries_ukr; do
       curl --fail --location --remote-name "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/10m_cultural/$name.$ext"
    done
 done
+for ext in shp dbf; do
+   curl --fail --location --remote-name "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/10m_physical/ne_10m_geography_marine_polys.$ext"
+done
 npm run generate:boundaries -- "$PWD/ne_10m_admin_0_countries.shp"
 ```
 
-Regenerate after changing the country list, a country name (`country-names.ts`), `LABEL_LAYOUT`, the Arimo version, the bounds or any step above. A test fails while the names or `LABEL_LAYOUT` differ from those the labels were fitted for. Unchanged inputs produce a byte-identical file, so `git diff` shows exactly what a change did.
+Regenerate after changing the country list, a country or sea name (`country-names.ts`, `sea-names.ts`), `LABEL_LAYOUT`, the Arimo or Tinos version, the bounds or any step above. A test fails while the names or `LABEL_LAYOUT` differ from those the labels were fitted for. Unchanged inputs produce a byte-identical file, so `git diff` shows exactly what a change did.

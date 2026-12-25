@@ -23,10 +23,10 @@
 
    <section class="completion-card">
       <div class="completion-emblem" aria-hidden="true">✓</div>
-      <p class="completion-kicker">ATLAS COMPLETE</p>
-      <h1 id="completion-title" tabindex="-1" autofocus>Your map is complete</h1>
+      <h1 id="completion-title" tabindex="-1" autofocus>Map complete!</h1>
       <p class="completion-copy">
-         You finished all {{ totalCountries() }} countries. Here’s how you did.
+         You finished all {{ totalCountries() }} countries and
+         {{ seaScore().right + seaScore().wrong }} seas.
       </p>
 
       <div class="score-grid">
@@ -50,6 +50,18 @@
             </div>
             <div class="score-line is-wrong">
                <span class="score-number">{{ scores()[LearningFact.Name].wrong }}</span>
+               <span>wrong</span>
+            </div>
+         </section>
+
+         <section class="score-category sea-score" aria-labelledby="sea-score-title">
+            <h2 id="sea-score-title">Seas</h2>
+            <div class="score-line is-right">
+               <span class="score-number">{{ seaScore().right }}</span>
+               <span>right</span>
+            </div>
+            <div class="score-line is-wrong">
+               <span class="score-number">{{ seaScore().wrong }}</span>
                <span>wrong</span>
             </div>
          </section>

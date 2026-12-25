@@ -37,13 +37,15 @@
             }
          }
          @case (LearningFact.Name) {
+            <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+               <!-- Spain's outline mirrored, so the icon matches no real country. -->
+               <path
+                  d="M18 6L15 8L4 10L5 13L11 17L14 23L12 26L19 35L25 35L28 38L29 34L33 33L32 25L33 22L32 22L31 16L30 14L30 12L35 13L35 11L36 12L36 9L38 8L33 4L32 5Z"
+               />
+            </svg>
             @if (choice(); as selectedChoice) {
-               <span class="selected-country-icon" aria-hidden="true">
-                  <span></span><span></span><span></span>
-               </span>
                <span class="answer-value">{{ selectedChoice.name }}</span>
             } @else {
-               <span class="placeholder-lines" aria-hidden="true"><i></i><i></i><i></i></span>
                <span>Click to choose name</span>
             }
          }

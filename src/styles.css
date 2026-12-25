@@ -1,5 +1,6 @@
-/* Map labels are fitted to this font's widths (see label-layout.ts); the latin subset covers every name. */
+/* Map labels are fitted to these fonts' widths (see label-layout.ts). */
 @import '@fontsource/arimo/latin-700.css';
+@import '@fontsource/tinos/latin-400-italic.css';
 
 :root {
    /* Text and page surfaces */
@@ -24,6 +25,12 @@
    --accent: #6a9484;
    --placeholder: #c4c9c3;
 
+   /* Unanswered cards */
+   --empty-text: #818a82;
+   --empty-bg: #f1f1ec;
+   --empty-bg-hover: #eeefe7;
+   --empty-border: #e8e8e1;
+
    /* Floating pills */
    --pill-bg: rgb(246 249 244 / 92%);
    --pill-border: rgb(118 150 143 / 32%);
@@ -36,6 +43,7 @@
    --land-context: #d6d8d5;
    --land-hover: #d1d4d2;
    --context-name: #5d6b67;
+   --sea-ink: #2d5f8f;
 
    /* Map selected country */
    --selected-fill: #93b8dc;
@@ -44,6 +52,8 @@
    /* Map completed country */
    --done-fill: #b7cbb9;
    --done-stroke: #61876c;
+   --done-partial-fill: #e8cb9c;
+   --done-partial-stroke: #a67840;
    --done-wrong-fill: #e5c4bc;
    --done-wrong-stroke: #a9665b;
 

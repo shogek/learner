@@ -1,5 +1,10 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { type CountryAnswers, getCountry, LearningFact } from '../data/country-options'
+import {
+   COUNTRY_OPTIONS,
+   type CountryAnswers,
+   getCountry,
+   LearningFact,
+} from '../data/country-options'
 import { AnswerDock } from './answer-dock'
 
 async function renderDock(inputs: Record<string, unknown> = {}): Promise<{
@@ -30,17 +35,33 @@ function query(fixture: ComponentFixture<AnswerDock>, selector: string) {
 }
 
 describe('AnswerDock', () => {
-   it('should ask the player to tap a country when none is selected', async () => {
+   it('should ask the player to tap a country or sea when no country is selected', async () => {
       // Act
       const { fixture } = await renderDock()
 
       // Assert
-      expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY TO BEGIN')
+      expect(query(fixture, '.empty-dock')?.textContent).toBe('TAP A COUNTRY OR SEA TO BEGIN')
    })
 
-   it('should show nothing once every country is complete', async () => {
+   it('should not ask for a sea once every sea is complete', async () => {
+      // Act
+      const { fixture } = await renderDock({ allSeasCompleted: true })
+
+      // Assert
+      expect(query(fixture, '.empty-dock')?.textContent).toBe('TAP A COUNTRY TO BEGIN')
+   })
+
+   it('should point to the seas once every country is complete', async () => {
       // Act
       const { fixture } = await renderDock({ allCountriesCompleted: true })
+
+      // Assert
+      expect(query(fixture, '.empty-dock')?.textContent).toContain('GUESS THE SEAS TO FINISH')
+   })
+
+   it('should show nothing once every country and sea is complete', async () => {
+      // Act
+      const { fixture } = await renderDock({ allCountriesCompleted: true, allSeasCompleted: true })
 
       // Assert
       expect(query(fixture, '.empty-dock')).toBeNull()
@@ -65,7 +86,8 @@ describe('AnswerDock', () => {
       await click(fixture, 'button[aria-label="Choose flag"]')
       await click(fixture, '.picker-choice[aria-label="Latvia"]')
       await click(fixture, 'button[aria-label="Choose country"]')
-      await click(fixture, '.picker-choice[aria-label="Lithuania"]')
+      const lithuania = COUNTRY_OPTIONS.findIndex((country) => country.code === 'LT')
+      await click(fixture, `.picker-choice:nth-child(${lithuania + 1})`)
 
       // Act
       await click(fixture, '.submit-button')

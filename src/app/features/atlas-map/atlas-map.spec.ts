@@ -8,6 +8,7 @@ import {
    LearningFact,
 } from '../data/country-options'
 import { COUNTRY_MAP_GEOMETRIES } from '../data/country-boundaries'
+import { SEA_OPTIONS, type SeaCode } from '../data/sea-options'
 import { AtlasMap } from './atlas-map'
 import { AREA_PADDING_PX, clientPointToMap, type MapViewBox } from './map-view-box'
 
@@ -75,7 +76,7 @@ describe('AtlasMap', () => {
       expect(fixture.nativeElement.querySelectorAll('g.country-target')).toHaveLength(
          COUNTRY_OPTIONS.length,
       )
-      expect(COUNTRY_OPTIONS).toHaveLength(45)
+      expect(COUNTRY_OPTIONS).toHaveLength(89)
    })
 
    it('should zoom out only until a selected country fits when zoomed in further', async () => {
@@ -138,6 +139,18 @@ describe('AtlasMap', () => {
       expect(selected).toEqual([])
    })
 
+   it('should select the Maldives from the sea between its islands', async () => {
+      // Arrange
+      const { fixture, selected } = await renderMap()
+
+      // Act
+      query(fixture, '.scattered-area').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+      // Assert
+      expect(fixture.nativeElement.querySelectorAll('.scattered-area')).toHaveLength(1)
+      expect(selected).toEqual(['MV'])
+   })
+
    it('should emit the country when an incomplete country is clicked', async () => {
       // Arrange
       const { fixture, selected } = await renderMap()
@@ -185,14 +198,22 @@ describe('AtlasMap', () => {
       expect(selected).toEqual(['LT'])
    })
 
-   it('should mark a completed country with a wrong name guess as incorrect', async () => {
+   it.each([
+      ['both guesses are correct', LV, LV, ['completed']],
+      ['only the flag is wrong', LT, LV, ['completed', 'completed-partial']],
+      ['only the name is wrong', LV, LT, ['completed', 'completed-partial']],
+      ['both guesses are wrong', LT, LT, ['completed', 'completed-incorrect']],
+   ])('should mark the country shape when %s', async (_, flag, name, expected) => {
+      // Arrange
+      const result = evaluateAnswers(LV, { [LearningFact.Flag]: flag, [LearningFact.Name]: name })
+
       // Act
-      const { fixture } = await renderMap([BOTH_CORRECT, NAME_WRONG])
+      const { fixture } = await renderMap([result])
 
       // Assert
-      expect(getTarget(fixture, 'LV').classList).toContain('completed-incorrect')
-      expect(getTarget(fixture, 'LT').classList).not.toContain('completed-incorrect')
-      expect(getTarget(fixture, 'LT').classList).toContain('completed')
+      const classes = [...getTarget(fixture, 'LV').classList]
+      expect(classes.filter((name) => name.startsWith('completed'))).toEqual(expected)
+      expect(getTarget(fixture, 'LT').classList.value).toBe('country-target')
    })
 
    it('should draw answer labels after every country, so neighbours do not paint over them', async () => {
@@ -255,7 +276,7 @@ describe('AtlasMap', () => {
 
       // Assert
       expect(query(fixture, 'app-map-progress-pill button').textContent).toContain(
-         '2 / 45 COMPLETE',
+         '2 / 118 COMPLETE',
       )
    })
 
@@ -301,5 +322,120 @@ describe('AtlasMap', () => {
 
       // Assert
       expect(restarts()).toBe(1)
+   })
+
+   describe('seas', () => {
+      const seaTarget = (fixture: ComponentFixture<AtlasMap>, code: SeaCode) =>
+         query(fixture, `g.sea-marker[data-sea-code="${code}"]`)
+      const ALL_COUNTRIES = COUNTRY_OPTIONS.map((country) =>
+         evaluateAnswers(country, { [LearningFact.Flag]: country, [LearningFact.Name]: country }),
+      )
+
+      it('should show an unguessed sea as an unnamed marker that asks to guess it', async () => {
+         // Arrange
+         const { fixture } = await renderMap()
+         const requested: SeaCode[] = []
+         fixture.componentInstance.seaRequested.subscribe((code) => requested.push(code))
+
+         // Act
+         seaTarget(fixture, 'black').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+         // Assert
+         expect(seaTarget(fixture, 'black').querySelector('.marker-icon')).not.toBeNull()
+         expect(seaTarget(fixture, 'black').textContent).toBe('')
+         expect(seaTarget(fixture, 'black').getAttribute('aria-label')).toBe('Guess sea: Black Sea')
+         expect(seaTarget(fixture, 'black').getAttribute('role')).toBe('button')
+         expect(requested).toEqual(['black'])
+      })
+
+      it('should show a marker for a guessed sea until its name is large enough to read', async () => {
+         // Arrange
+         const { fixture } = await renderMap()
+
+         // Act
+         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
+         await fixture.whenStable()
+
+         // Assert
+         for (const code of ['black', 'red'] as const) {
+            expect(seaTarget(fixture, code).textContent).toBe('')
+            expect(seaTarget(fixture, code).querySelector('.marker-icon')).not.toBeNull()
+         }
+      })
+
+      it('should show the name of a guessed sea once zoomed in, with a cross after a wrong guess', async () => {
+         // Arrange
+         const { fixture } = await renderMap()
+         renderOnPhone(fixture)
+         const nameLines = async (code: SeaCode) => {
+            seaTarget(fixture, code).dispatchEvent(new FocusEvent('focus'))
+            await fixture.whenStable()
+            const lines = seaTarget(fixture, code).querySelectorAll('.sea-name')
+            return [...lines].map((line) => line.textContent)
+         }
+
+         // Act
+         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
+         await fixture.whenStable()
+         const black = await nameLines('black')
+         const red = await nameLines('red')
+
+         // Assert
+         expect(black.join(' ')).toBe('Black Sea')
+         expect(red.join(' ')).toBe('×Red Sea')
+      })
+
+      it('should stop offering a guessed sea and say whether the guess was correct', async () => {
+         // Arrange
+         const { fixture } = await renderMap()
+         const requested: SeaCode[] = []
+         fixture.componentInstance.seaRequested.subscribe((code) => requested.push(code))
+
+         // Act
+         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
+         await fixture.whenStable()
+         seaTarget(fixture, 'black').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+         // Assert
+         expect(seaTarget(fixture, 'black').getAttribute('aria-label')).toBe(
+            'Black Sea completed. Your guess was correct.',
+         )
+         expect(seaTarget(fixture, 'red').getAttribute('aria-label')).toBe(
+            'Red Sea completed. Your guess was incorrect.',
+         )
+         expect(requested).toEqual([])
+      })
+
+      it('should zoom in to a sea too small to show when it gets keyboard focus', async () => {
+         // Arrange
+         const { fixture } = await renderMap()
+         const svg = renderOnPhone(fixture)
+         const wasHidden = seaTarget(fixture, 'aegean').classList.contains('too-small')
+
+         // Act
+         seaTarget(fixture, 'aegean').dispatchEvent(new FocusEvent('focus'))
+         await fixture.whenStable()
+
+         // Assert
+         expect(wasHidden).toBe(true)
+         expect(seaTarget(fixture, 'aegean').classList).not.toContain('too-small')
+         expect(getViewBox(svg).width).toBeLessThan(100)
+      })
+
+      it('should move the progress pill on to the seas once every country is complete', async () => {
+         // Arrange
+         const { fixture, selected } = await renderMap(ALL_COUNTRIES)
+         renderOnPhone(fixture)
+         fixture.componentRef.setInput('completedSeas', { [SEA_OPTIONS[0].code]: 'black' })
+         await fixture.whenStable()
+
+         // Act
+         query(fixture, 'app-map-progress-pill button').click()
+         await fixture.whenStable()
+
+         // Assert
+         expect(selected).toEqual([])
+         expect(seaTarget(fixture, SEA_OPTIONS[1].code).classList).not.toContain('too-small')
+      })
    })
 })

@@ -1,13 +1,13 @@
 import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
-import { labelScale } from './label-scale'
+import { labelScale, SCREEN_LABEL_SCALE, seaMarkerScale, seaNameScale } from './label-scale'
 import { MIN_MAP_WIDTH } from './map-view-box'
 
 const FULL_VIEW = COUNTRY_MAP_VIEWBOX.width
 const FOCUS_WIDTH = 44
 /** The scale that keeps a label at its usual on-screen size for a given view width. */
-const screenScale = (viewBoxWidth: number) => (1.169 * viewBoxWidth) / COUNTRY_MAP_VIEWBOX.width
+const screenScale = (viewBoxWidth: number) => SCREEN_LABEL_SCALE * viewBoxWidth
 /** Room for a label a little larger than usual at full view. */
-const ROOMY_FIT = 1.4
+const ROOMY_FIT = 2
 /** Room for a label too small to read at full view, but readable once zoomed in. */
 const SMALL_FIT = 0.15
 /** Room for a label too small to read even at maximum zoom. */
@@ -91,5 +91,31 @@ describe('labelScale', () => {
       // Assert
       expect(zoomedIn).toBeCloseTo(screenScale(FOCUS_WIDTH))
       expect(maxZoom).toBeCloseTo(3 * screenScale(MIN_MAP_WIDTH))
+   })
+})
+
+describe('seaMarkerScale', () => {
+   it('should hide a marker while the sea is too small to hold it', () => {
+      // Assert
+      expect(seaMarkerScale(1.9, 0.5)).toBeNull()
+      expect(seaMarkerScale(2, 0.5)).toBe(0.5)
+   })
+
+   it('should keep the marker the same size on screen when zoomed in further', () => {
+      // Assert
+      expect(seaMarkerScale(10, 0.5)).toBe(0.1)
+   })
+})
+
+describe('seaNameScale', () => {
+   it('should hide a name while its text would be smaller than 13 px', () => {
+      // Assert
+      expect(seaNameScale(12.9 / 15, 1)).toBeNull()
+      expect(seaNameScale(13 / 15, 1)).toBe(1)
+   })
+
+   it('should stop growing on screen at 21 px text', () => {
+      // Assert
+      expect(seaNameScale(10, 1)).toBeCloseTo(0.14)
    })
 })

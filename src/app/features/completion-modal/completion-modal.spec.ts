@@ -18,6 +18,7 @@ async function renderModal() {
    let dismissals = 0
    fixture.componentInstance.dismissed.subscribe(() => dismissals++)
    fixture.componentRef.setInput('results', RESULTS)
+   fixture.componentRef.setInput('completedSeas', { baltic: 'baltic', black: 'red', red: 'red' })
    fixture.componentRef.setInput('totalCountries', 3)
    await fixture.whenStable()
    return { fixture, dismissals: () => dismissals }
@@ -54,7 +55,7 @@ describe('CompletionModal', () => {
 
       // Assert
       expect(query(fixture, '.completion-copy').textContent).toContain(
-         'You finished all 3 countries',
+         'You finished all 3 countries and 3 seas.',
       )
    })
 
@@ -65,6 +66,7 @@ describe('CompletionModal', () => {
       // Assert
       expect(scoreOf(fixture, 'flag-score-title')).toEqual({ right: '2', wrong: '1' })
       expect(scoreOf(fixture, 'country-score-title')).toEqual({ right: '1', wrong: '2' })
+      expect(scoreOf(fixture, 'sea-score-title')).toEqual({ right: '2', wrong: '1' })
    })
 
    it('should dismiss when the backdrop is clicked', async () => {

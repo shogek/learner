@@ -1,0 +1,60 @@
+<dialog
+   appModalDialog
+   #dialog="modalDialog"
+   class="picker-dialog"
+   aria-labelledby="sea-picker-title"
+   (closed)="openSea.set(null)"
+>
+   @if (openSea() !== null) {
+      <section class="picker-panel">
+         <header class="picker-heading">
+            <div>
+               <h2 id="sea-picker-title">Choose a sea</h2>
+               <p class="picker-description">Names are in alphabetical order.</p>
+            </div>
+            <button
+               class="close-picker"
+               type="button"
+               aria-label="Close picker"
+               (click)="dialog.close()"
+            >
+               <span aria-hidden="true">×</span>
+            </button>
+            <label class="search-field">
+               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-4-4" />
+               </svg>
+               <input
+                  #searchField
+                  class="picker-search"
+                  type="search"
+                  placeholder="Search"
+                  aria-label="Search seas"
+                  autocomplete="off"
+                  [value]="query()"
+                  (input)="query.set(searchField.value)"
+               />
+            </label>
+         </header>
+
+         <div class="picker-grid">
+            @for (sea of matchingSeas(); track sea.code) {
+               <button
+                  class="picker-choice"
+                  type="button"
+                  [disabled]="completedSeas()[sea.code] !== undefined"
+                  (click)="guess(sea.code)"
+               >
+                  <span>
+                     {{ sea.name }}
+                     <span class="translation" lang="lt">{{ sea.lithuanianName }}</span>
+                  </span>
+               </button>
+            } @empty {
+               <p class="picker-empty">No sea matches “{{ query().trim() }}”.</p>
+            }
+         </div>
+      </section>
+   }
+</dialog>

@@ -1,5 +1,5 @@
 import { getCountry, LearningFact } from './country-options'
-import { clearProgress, loadCompletedCountries, saveCompletedCountries } from './progress-storage'
+import { clearProgress, loadProgress, saveProgress } from './progress-storage'
 
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
@@ -14,10 +14,10 @@ describe('progress storage', () => {
       }
 
       // Act
-      saveCompletedCountries({ LT: answers })
+      saveProgress({ countries: { LT: answers }, seas: { baltic: 'north' } })
 
       // Assert
-      expect(loadCompletedCountries()).toEqual({ LT: answers })
+      expect(loadProgress()).toEqual({ countries: { LT: answers }, seas: { baltic: 'north' } })
    })
 
    it('should keep the saved format that existing players already have', () => {
@@ -31,11 +31,14 @@ describe('progress storage', () => {
       )
 
       // Act
-      const completed = loadCompletedCountries()
+      const progress = loadProgress()
 
       // Assert
-      expect(completed).toEqual({
-         LT: { [LearningFact.Flag]: getCountry('LV'), [LearningFact.Name]: getCountry('LT') },
+      expect(progress).toEqual({
+         countries: {
+            LT: { [LearningFact.Flag]: getCountry('LV'), [LearningFact.Name]: getCountry('LT') },
+         },
+         seas: {},
       })
    })
 
@@ -56,23 +59,29 @@ describe('progress storage', () => {
             completedCountries: { LT: { flagCode: 'XX', countryCode: 'LT' } },
          }),
       ],
+      [
+         'unknown seas',
+         JSON.stringify({
+            version: 1,
+            completedCountries: {},
+            completedSeas: { atlantis: 'baltic', baltic: 'atlantis', north: 3 },
+         }),
+      ],
    ])('should ignore %s', (_, stored) => {
       // Arrange
       localStorage.setItem(STORAGE_KEY, stored)
 
       // Act
-      const completed = loadCompletedCountries()
+      const progress = loadProgress()
 
       // Assert
-      expect(completed).toEqual({})
+      expect(progress).toEqual({ countries: {}, seas: {} })
    })
 
    it('should clear only the game progress', () => {
       // Arrange
       localStorage.setItem('other-app', 'keep')
-      saveCompletedCountries({
-         LT: { [LearningFact.Flag]: getCountry('LT'), [LearningFact.Name]: getCountry('LT') },
-      })
+      saveProgress({ countries: {}, seas: { baltic: 'baltic' } })
 
       // Act
       clearProgress()

@@ -120,7 +120,7 @@ describe('map view box', () => {
       const start = clampViewBox({ x: 100, y: 100, width: 200, height: 0 })
 
       // Act
-      const panned = panViewBox(RECT, start, 76.5, 0)
+      const panned = panViewBox(RECT, start, COUNTRY_MAP_VIEWBOX.width / 10, 0)
 
       // Assert
       expect(panned.x).toBeCloseTo(80)

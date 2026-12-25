@@ -18,6 +18,7 @@ import {
 export class AnswerDock {
    readonly selectedCountry = input<CountryOption | null>(null)
    readonly allCountriesCompleted = input(false)
+   readonly allSeasCompleted = input(false)
    readonly unavailableCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
    readonly submitted = output<CountryAnswers>()
    protected readonly LearningFact = LearningFact

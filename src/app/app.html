@@ -2,23 +2,29 @@
    <app-atlas-map
       [selectedCountryCode]="selectedCountryCode()"
       [completedResults]="completedResults()"
+      [completedSeas]="completedSeas()"
       (countrySelected)="selectCountry($event)"
+      (seaRequested)="seaPicker.open($event)"
       (restartRequested)="restart()"
    />
    <app-answer-dock
       [selectedCountry]="selectedCountry()"
       [allCountriesCompleted]="allCountriesCompleted()"
+      [allSeasCompleted]="allSeasCompleted()"
       [unavailableCountryCodes]="completedCountryCodes()"
       (submitted)="completeSelectedCountry($event)"
    />
-   @if (allCountriesCompleted()) {
+   @if (allCompleted()) {
       <button class="restart-button" type="button" (click)="restart()">Restart</button>
    }
 </main>
 
-@if (completionModalVisible() && allCountriesCompleted()) {
+<app-sea-picker #seaPicker [completedSeas]="completedSeas()" (guessed)="completeSea($event)" />
+
+@if (completionModalVisible() && allCompleted()) {
    <app-completion-modal
       [results]="completedResults()"
+      [completedSeas]="completedSeas()"
       [totalCountries]="totalCountries"
       (dismissed)="dismissCompletion()"
    />

@@ -19,7 +19,9 @@
          <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
       }
    } @else if (!allCountriesCompleted()) {
-      <p class="empty-dock">TAP A COUNTRY TO BEGIN</p>
+      <p class="empty-dock">TAP A COUNTRY{{ allSeasCompleted() ? '' : ' OR SEA' }} TO BEGIN</p>
+   } @else if (!allSeasCompleted()) {
+      <p class="empty-dock">GUESS THE SEAS TO FINISH</p>
    }
 </section>
 

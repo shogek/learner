@@ -66,7 +66,9 @@ describe('MapPanZoom', () => {
       const fixture = await renderHost()
 
       // Assert
-      expect(getSvg(fixture).getAttribute('viewBox')).toBe('0 0 765 428')
+      expect(getSvg(fixture).getAttribute('viewBox')).toBe(
+         `0 0 ${COUNTRY_MAP_VIEWBOX.width} ${COUNTRY_MAP_VIEWBOX.height}`,
+      )
    })
 
    it('should zoom in around the pointer on wheel up', async () => {
@@ -94,7 +96,7 @@ describe('MapPanZoom', () => {
 
       // Act
       dispatchPointer(svg, 'pointerdown', 100, 100)
-      dispatchPointer(svg, 'pointermove', 176.5, 100)
+      dispatchPointer(svg, 'pointermove', 100 + COUNTRY_MAP_VIEWBOX.width / 10, 100)
 
       // Assert
       expect(fixture.componentInstance.viewBox().x).toBeCloseTo(start.x - 20)

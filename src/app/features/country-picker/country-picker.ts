@@ -1,5 +1,6 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
+import { searchable } from '../../shared/searchable'
 import { CountryFlag } from '../country-flag/country-flag'
 import {
    COUNTRY_OPTIONS,
@@ -32,7 +33,9 @@ export class CountryPicker {
    protected readonly query = signal('')
    protected readonly matchingNames = computed(() => {
       const query = searchable(this.query().trim())
-      return COUNTRY_OPTIONS.filter((country) => searchable(country.name).includes(query))
+      return COUNTRY_OPTIONS.filter((country) =>
+         [country.name, country.lithuanianName].some((name) => searchable(name).includes(query)),
+      )
    })
 
    open(fact: LearningFact): void {
@@ -53,17 +56,6 @@ export class CountryPicker {
       }
       this.dialog().close()
    }
-}
-
-/**
- * Lower case without accents, so a search matches however the player types it.
- * e.g. 'Türkiye' => 'turkiye'
- */
-function searchable(text: string): string {
-   return text
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase()
 }
 
 /** A copy in random order (Fisher–Yates). */

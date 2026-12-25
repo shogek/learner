@@ -126,6 +126,16 @@
    cursor: not-allowed;
 }
 
+.translation {
+   display: block;
+   color: var(--context-name);
+   font-size: 0.88rem;
+}
+
+.picker-choice:disabled .translation {
+   color: inherit;
+}
+
 .picker-choice:disabled .choice-flag {
    filter: grayscale(1);
    opacity: 0.58;

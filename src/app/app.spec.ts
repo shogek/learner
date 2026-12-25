@@ -1,7 +1,10 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
 import { App } from './app'
 import { COUNTRY_OPTIONS } from './features/data/country-options'
+import { SEA_OPTIONS } from './features/data/sea-options'
 
+/** In the name picker's order. */
+const COUNTRY_NAMES = COUNTRY_OPTIONS.map((country) => country.name)
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
 async function renderApp(): Promise<ComponentFixture<App>> {
@@ -28,7 +31,7 @@ async function answer(fixture: ComponentFixture<App>, target: string, flag: stri
    await click(fixture, 'button[aria-label="Choose flag"]')
    await click(fixture, `.picker-choice[aria-label="${flag}"]`)
    await click(fixture, 'button[aria-label="Choose country"]')
-   await click(fixture, `.picker-choice[aria-label="${name}"]`)
+   await click(fixture, `.picker-choice:nth-child(${COUNTRY_NAMES.indexOf(name) + 1})`)
    await click(fixture, '.submit-button')
 }
 
@@ -43,8 +46,8 @@ describe('App', () => {
       const fixture = await renderApp()
 
       // Assert
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
-      expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY TO BEGIN')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
+      expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY OR SEA TO BEGIN')
    })
 
    it('should save a submitted country and show its result on the map', async () => {
@@ -61,6 +64,7 @@ describe('App', () => {
       expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({
          version: 1,
          completedCountries: { LT: { flagCode: 'LV', countryCode: 'LT' } },
+         completedSeas: {},
       })
    })
 
@@ -74,10 +78,7 @@ describe('App', () => {
       await click(fixture, 'button[aria-label="Choose flag"]')
 
       // Assert
-      const lithuania = query(
-         fixture,
-         '.picker-choice[aria-label="Lithuania, unavailable because this country is complete"]',
-      )
+      const lithuania = query(fixture, '.picker-choice[aria-label="Lithuania"]')
       expect(lithuania?.hasAttribute('disabled')).toBe(true)
       expect(query(fixture, '.picker-choice[aria-label="Latvia"]')?.hasAttribute('disabled')).toBe(
          false,
@@ -103,7 +104,7 @@ describe('App', () => {
 
       // Assert
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
    })
 
    it('should keep progress when a restart is cancelled', async () => {
@@ -117,7 +118,7 @@ describe('App', () => {
 
       // Assert
       expect(query(fixture, '.confirm-dialog')?.hasAttribute('open')).toBe(false)
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 45 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 118 COMPLETE')
    })
 
    it('should show only the flag on the flag card after choosing it', async () => {
@@ -133,7 +134,7 @@ describe('App', () => {
       expect(query(fixture, '.flag-card')?.textContent).not.toContain('Latvia')
    })
 
-   it('should clear saved progress on restart', async () => {
+   it('should finish the game with the last sea, and clear everything on restart', async () => {
       // Arrange
       const completedCountries = Object.fromEntries(
          COUNTRY_OPTIONS.map((country) => [
@@ -141,15 +142,31 @@ describe('App', () => {
             { flagCode: country.code, countryCode: country.code },
          ]),
       )
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, completedCountries }))
+      const completedSeas = Object.fromEntries(
+         SEA_OPTIONS.filter((sea) => sea.code !== 'baltic').map((sea) => [sea.code, sea.code]),
+      )
+      localStorage.setItem(
+         STORAGE_KEY,
+         JSON.stringify({ version: 1, completedCountries, completedSeas }),
+      )
       const fixture = await renderApp()
+      const messageBefore = query(fixture, '.empty-dock')?.textContent
+      const restartBefore = query(fixture, '.restart-button')
 
       // Act
+      await click(fixture, '[data-sea-code="baltic"]')
+      await click(fixture, 'app-sea-picker .picker-choice:not(:disabled)')
+      const completionShown = query(fixture, '.completion-dialog')?.hasAttribute('open')
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
       await click(fixture, '.restart-button')
 
       // Assert
+      expect(messageBefore).toContain('GUESS THE SEAS TO FINISH')
+      expect(restartBefore).toBeNull()
+      expect(completionShown).toBe(true)
+      expect(saved.completedSeas.baltic).toBe('baltic')
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 45 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
       expect(query(fixture, '.restart-button')).toBeNull()
    })
 })

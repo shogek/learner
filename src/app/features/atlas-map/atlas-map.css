@@ -47,7 +47,8 @@
    height: 100%;
 }
 
-.country-target {
+.country-target,
+.sea-marker {
    cursor: pointer;
    outline: none;
    -webkit-tap-highlight-color: transparent;
@@ -62,6 +63,14 @@
       stroke-width 180ms ease;
 }
 
+/* Shows where to tap a country whose islands are too small to hit. */
+.scattered-area {
+   vector-effect: non-scaling-stroke;
+   fill: transparent;
+   stroke: var(--done-stroke);
+   stroke-dasharray: 3 4;
+}
+
 .country-target:hover .country-shape {
    fill: var(--land-hover);
 }
@@ -72,9 +81,20 @@
    stroke-width: 2;
 }
 
+.country-target.selected .scattered-area {
+   fill: var(--selected-fill);
+   fill-opacity: 0.45;
+   stroke: var(--selected-stroke);
+}
+
 .country-target.completed .country-shape {
    fill: var(--done-fill);
    stroke: var(--done-stroke);
+}
+
+.country-target.completed-partial .country-shape {
+   fill: var(--done-partial-fill);
+   stroke: var(--done-partial-stroke);
 }
 
 .country-target.completed-incorrect .country-shape {
@@ -168,6 +188,83 @@
    overflow: hidden;
    text-overflow: ellipsis;
    white-space: nowrap;
+}
+
+.sea-marker {
+   color: var(--sea-ink);
+}
+
+.sea-marker.guessed,
+.sea-marker.too-small {
+   pointer-events: none;
+}
+
+/* Still focusable, which zooms in to it. */
+.sea-marker.too-small {
+   opacity: 0;
+}
+
+.marker-shadow {
+   fill: var(--pill-shadow-lg);
+}
+
+.marker-disc {
+   fill: var(--surface);
+   stroke: currentcolor;
+   stroke-width: 1.5;
+}
+
+.marker-icon {
+   fill: none;
+   stroke: currentcolor;
+   stroke-linecap: round;
+   stroke-width: 2;
+}
+
+.sea-marker:hover .marker-disc {
+   fill: var(--empty-bg-hover);
+}
+
+.sea-marker:focus-visible .marker-disc {
+   stroke: var(--ink);
+   stroke-width: 4;
+}
+
+.sea-marker.answer-correct {
+   color: var(--correct-text);
+}
+
+.sea-marker.answer-wrong {
+   color: var(--wrong-text);
+}
+
+/* Lettered straight onto the water; the outline keeps it readable over islands. */
+.sea-name {
+   fill: var(--sea-ink);
+   stroke: var(--sea);
+   stroke-linejoin: round;
+   stroke-width: 2.5px;
+   paint-order: stroke;
+   font:
+      italic var(--sea-name-font-size) var(--sea-name-font-family),
+      'Times New Roman',
+      serif;
+   letter-spacing: var(--sea-name-letter-spacing);
+   text-anchor: middle;
+   /* As in .country-label-stack: the fits add up plain glyph widths. */
+   font-kerning: none;
+   font-variant-ligatures: none;
+}
+
+.answer-wrong .sea-name {
+   fill: currentcolor;
+}
+
+.sea-cross {
+   font:
+      var(--label-font-weight) var(--sea-cross-font-size) var(--label-font-family),
+      Arial,
+      sans-serif;
 }
 
 @media (prefers-reduced-motion: reduce) {

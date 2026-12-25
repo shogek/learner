@@ -9,21 +9,21 @@ import {
    evaluateAnswers,
    getCountry,
 } from './features/data/country-options'
-import {
-   clearProgress,
-   loadCompletedCountries,
-   saveCompletedCountries,
-} from './features/data/progress-storage'
+import { clearProgress, loadProgress, saveProgress } from './features/data/progress-storage'
+import { SEA_OPTIONS } from './features/data/sea-options'
+import { type SeaGuess, SeaPicker } from './features/sea-picker/sea-picker'
 
 @Component({
-   imports: [AtlasMap, AnswerDock, CompletionModal],
+   imports: [AtlasMap, AnswerDock, CompletionModal, SeaPicker],
    selector: 'app-root',
    styleUrl: './app.css',
    templateUrl: './app.html',
 })
 export class App {
+   private readonly savedProgress = loadProgress()
    protected readonly selectedCountryCode = signal<CountryCode | null>(null)
-   protected readonly completedCountries = signal(loadCompletedCountries())
+   protected readonly completedCountries = signal(this.savedProgress.countries)
+   protected readonly completedSeas = signal(this.savedProgress.seas)
    protected readonly completionModalVisible = signal(false)
    protected readonly totalCountries = COUNTRY_OPTIONS.length
    protected readonly selectedCountry = computed(() => {
@@ -38,6 +38,12 @@ export class App {
    )
    protected readonly allCountriesCompleted = computed(
       () => this.completedResults().length === this.totalCountries,
+   )
+   protected readonly allSeasCompleted = computed(
+      () => Object.keys(this.completedSeas()).length === SEA_OPTIONS.length,
+   )
+   protected readonly allCompleted = computed(
+      () => this.allCountriesCompleted() && this.allSeasCompleted(),
    )
    protected readonly completedCountryCodes = computed(
       () => new Set(this.completedResults().map((result) => result.targetCountry.code)),
@@ -56,9 +62,13 @@ export class App {
       }
 
       this.completedCountries.update((completed) => ({ ...completed, [countryCode]: answers }))
-      saveCompletedCountries(this.completedCountries())
       this.selectedCountryCode.set(null)
-      this.completionModalVisible.set(this.allCountriesCompleted())
+      this.saveAndCelebrateCompletion()
+   }
+
+   protected completeSea({ sea, answer }: SeaGuess): void {
+      this.completedSeas.update((completed) => ({ ...completed, [sea]: answer }))
+      this.saveAndCelebrateCompletion()
    }
 
    protected dismissCompletion(): void {
@@ -68,7 +78,13 @@ export class App {
    protected restart(): void {
       clearProgress()
       this.completedCountries.set({})
+      this.completedSeas.set({})
       this.selectedCountryCode.set(null)
       this.completionModalVisible.set(false)
+   }
+
+   private saveAndCelebrateCompletion(): void {
+      saveProgress({ countries: this.completedCountries(), seas: this.completedSeas() })
+      this.completionModalVisible.set(this.allCompleted())
    }
 }

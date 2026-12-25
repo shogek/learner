@@ -3,10 +3,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import opentype from 'opentype.js'
 import { COUNTRY_NAMES } from '../src/app/features/data/country-names.ts'
+import { SEA_NAMES } from '../src/app/features/data/sea-names.ts'
 import {
    contextLabelSize,
    countryLabelSize,
    LABEL_LAYOUT,
+   seaNameSize,
 } from '../src/app/features/atlas-map/label-layout.ts'
 
 const sourceShapeFile = process.argv[2]
@@ -20,6 +22,8 @@ const dbf = readFileSync(join(sourceDirectory, `${sourceBaseName}.dbf`))
 const shp = readFileSync(sourceShapeFile)
 const ukrainianViewDbf = readFileSync(join(sourceDirectory, `${sourceBaseName}_ukr.dbf`))
 const ukrainianViewShp = readFileSync(join(sourceDirectory, `${sourceBaseName}_ukr.shp`))
+const marineDbf = readFileSync(join(sourceDirectory, 'ne_10m_geography_marine_polys.dbf'))
+const marineShp = readFileSync(join(sourceDirectory, 'ne_10m_geography_marine_polys.shp'))
 
 const sourceAdminByCode = new Map([
    ['AL', 'Albania'],
@@ -67,21 +71,76 @@ const sourceAdminByCode = new Map([
    ['GE', 'Georgia'],
    ['KZ', 'Kazakhstan'],
    ['TR', 'Turkey'],
+   ['AF', 'Afghanistan'],
+   ['BH', 'Bahrain'],
+   ['BD', 'Bangladesh'],
+   ['BT', 'Bhutan'],
+   ['BN', 'Brunei'],
+   ['KH', 'Cambodia'],
+   ['CN', 'China'],
+   ['CY', 'Cyprus'],
+   ['IN', 'India'],
+   ['ID', 'Indonesia'],
+   ['IR', 'Iran'],
+   ['IQ', 'Iraq'],
+   ['IL', 'Israel'],
+   ['JP', 'Japan'],
+   ['JO', 'Jordan'],
+   ['KW', 'Kuwait'],
+   ['KG', 'Kyrgyzstan'],
+   ['LA', 'Laos'],
+   ['LB', 'Lebanon'],
+   ['MY', 'Malaysia'],
+   ['MV', 'Maldives'],
+   ['MN', 'Mongolia'],
+   ['MM', 'Myanmar'],
+   ['NP', 'Nepal'],
+   ['KP', 'North Korea'],
+   ['OM', 'Oman'],
+   ['PK', 'Pakistan'],
+   ['PS', 'Palestine'],
+   ['PH', 'Philippines'],
+   ['QA', 'Qatar'],
+   ['SA', 'Saudi Arabia'],
+   ['SG', 'Singapore'],
+   ['KR', 'South Korea'],
+   ['LK', 'Sri Lanka'],
+   ['SY', 'Syria'],
+   ['TW', 'Taiwan'],
+   ['TJ', 'Tajikistan'],
+   ['TH', 'Thailand'],
+   ['TL', 'East Timor'],
+   ['TM', 'Turkmenistan'],
+   ['AE', 'United Arab Emirates'],
+   ['UZ', 'Uzbekistan'],
+   ['VN', 'Vietnam'],
+   ['YE', 'Yemen'],
 ])
 
 /** Parts of a game country that Natural Earth stores as their own map units. */
 const extraAdminsByCode = new Map([
    ['FI', ['Aland']],
    ['KZ', ['Baykonur Cosmodrome']],
+   ['CN', ['Hong Kong S.A.R.', 'Macao S.A.R']],
+   [
+      'CY',
+      [
+         'Northern Cyprus',
+         'Cyprus No Mans Area',
+         'Dhekelia Sovereign Base Area',
+         'Akrotiri Sovereign Base Area',
+      ],
+   ],
 ])
 
 /** Remote islands left off the map: a country's rings whose average longitude lies west of the cut-off. */
 const droppedIslandsByCode = new Map([
-   ['PT', { islands: 'Azores', westOfLongitude: -12 }],
+   ['PT', { islands: 'Azores and Madeira', westOfLongitude: -12 }],
+   ['ES', { islands: 'Canary Islands', westOfLongitude: -12 }],
    ['NO', { islands: 'Jan Mayen', westOfLongitude: 0 }],
 ])
 
-/** Map units drawn as plain land with their name, outside the game, so the map has no gap where they are. */
+/** Map units outside the game that are labeled with their name; all other land outside it is drawn unlabeled. */
 const contextNameByAdmin = new Map([
    ['Liechtenstein', 'Liechtenstein'],
    ['Malta', 'Malta'],
@@ -93,15 +152,19 @@ const contextNameByAdmin = new Map([
 /** Countries taken from Natural Earth's Ukrainian point-of-view edition, which draws Crimea as part of Ukraine. */
 const ukrainianViewCodes = new Set(['RU', 'UA'])
 
-const bounds = { west: -29, east: 90, south: 34, north: 72 }
+const bounds = { west: -29, east: 150, south: -11.5, north: 72 }
+/** Unlabeled land reaches past the map's edges, so the strips a tall or wide screen shows there are not cut flat. */
+const unlabeledLandBounds = { ...bounds, east: 180, south: -56 }
 const padding = 24
-const unitsPerDegree = 10
-const xScale = unitsPerDegree * Math.cos(((bounds.south + bounds.north) / 2) * (Math.PI / 180))
-const mapWidth = (bounds.east - bounds.west) * xScale
-const mapHeight = (bounds.north - bounds.south) * unitsPerDegree
+/** Map units per degree of longitude: at 53°N, a degree of latitude is then 10 units. */
+const unitsPerDegree = 10 * Math.cos(53 * (Math.PI / 180))
+const mapWidth = (bounds.east - bounds.west) * unitsPerDegree
+const mapHeight = (mercatorLatitude(bounds.north) - mercatorLatitude(bounds.south)) * unitsPerDegree
 const viewBoxWidth = Math.ceil(mapWidth + padding * 2)
 const viewBoxHeight = Math.ceil(mapHeight + padding * 2)
 const mapAspectRatio = viewBoxWidth / viewBoxHeight
+/** A country whose largest landmass is smaller than this, in square map units, is scattered: the Maldives. */
+const scatteredLandArea = 0.5
 
 function parseDbfFields(data) {
    const fields = []
@@ -188,7 +251,7 @@ function clipAt(points, isInside, intersection) {
    return output
 }
 
-function clipRing(ring) {
+function clipRing(ring, clipBounds) {
    let points = ring.slice(0, -1)
    const verticalIntersection = (x) => (start, end) => {
       const t = (x - start[0]) / (end[0] - start[0])
@@ -199,17 +262,34 @@ function clipRing(ring) {
       return [start[0] + t * (end[0] - start[0]), y]
    }
 
-   points = clipAt(points, ([x]) => x >= bounds.west, verticalIntersection(bounds.west))
-   points = clipAt(points, ([x]) => x <= bounds.east, verticalIntersection(bounds.east))
-   points = clipAt(points, ([, y]) => y >= bounds.south, horizontalIntersection(bounds.south))
-   points = clipAt(points, ([, y]) => y <= bounds.north, horizontalIntersection(bounds.north))
+   points = clipAt(points, ([x]) => x >= clipBounds.west, verticalIntersection(clipBounds.west))
+   points = clipAt(points, ([x]) => x <= clipBounds.east, verticalIntersection(clipBounds.east))
+   points = clipAt(
+      points,
+      ([, y]) => y >= clipBounds.south,
+      horizontalIntersection(clipBounds.south),
+   )
+   points = clipAt(
+      points,
+      ([, y]) => y <= clipBounds.north,
+      horizontalIntersection(clipBounds.north),
+   )
    return points.length >= 3 ? [...points, points[0]] : []
+}
+
+/**
+ * How far from the equator Mercator draws a latitude, in degrees of longitude.
+ * e.g. 60 => 75.5
+ */
+function mercatorLatitude(latitude) {
+   const radians = latitude * (Math.PI / 180)
+   return Math.log(Math.tan(Math.PI / 4 + radians / 2)) * (180 / Math.PI)
 }
 
 function project([longitude, latitude]) {
    return [
-      padding + (longitude - bounds.west) * xScale,
-      padding + (bounds.north - latitude) * unitsPerDegree,
+      padding + (longitude - bounds.west) * unitsPerDegree,
+      padding + (mercatorLatitude(bounds.north) - mercatorLatitude(latitude)) * unitsPerDegree,
    ]
 }
 
@@ -289,31 +369,36 @@ function ringArea(points) {
    return Math.abs(area / 2)
 }
 
-// The font file the app serves for labels (see LABEL_LAYOUT.fontFamily).
-const labelFontFile = readFileSync(
-   resolve('node_modules/@fontsource/arimo/files/arimo-latin-700-normal.woff'),
-)
-const labelFont = opentype.parse(
-   labelFontFile.buffer.slice(
-      labelFontFile.byteOffset,
-      labelFontFile.byteOffset + labelFontFile.byteLength,
-   ),
-)
+/** A font file the app serves for labels (see LABEL_LAYOUT). */
+function readLabelFont(file) {
+   const data = readFileSync(resolve('node_modules/@fontsource', file))
+   return opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength))
+}
+
+const labelFont = readLabelFont('arimo/files/arimo-latin-700-normal.woff')
+const seaNameFont = readLabelFont('tinos/files/tinos-latin-400-italic.woff')
 
 /**
  * A label text's width in CSS pixels: the sum of its glyph advances. The map turns kerning and ligatures off for
  * labels, so the browser lays out the same sum.
  * e.g. 'Hungary' => 60.84
  */
-function textWidth(text) {
+function textWidth(text, font = labelFont, fontSize = LABEL_LAYOUT.fontSize) {
    const advance = [...text].reduce((sum, character) => {
-      const glyph = labelFont.charToGlyph(character)
+      const glyph = font.charToGlyph(character)
       if (glyph.index === 0) {
          throw new Error(`The label font has no glyph for "${character}" in "${text}".`)
       }
       return sum + glyph.advanceWidth
    }, 0)
-   return (advance * LABEL_LAYOUT.fontSize) / labelFont.unitsPerEm
+   return (advance * fontSize) / font.unitsPerEm
+}
+
+function seaNameWidth(text) {
+   return (
+      textWidth(text, seaNameFont, LABEL_LAYOUT.seaNameFontSize) +
+      text.length * LABEL_LAYOUT.seaNameLetterSpacing
+   )
 }
 
 /** Rounds down to `digits` significant digits. e.g. (0.016549, 3) => 0.0165 */
@@ -452,20 +537,90 @@ function toPath(rings) {
 }
 
 /**
- * Adds the rings of separately stored parts to a country. A part the country encloses is also a hole
- * in it: both rings are dropped, so the area is filled without a seam.
- * e.g. Kazakhstan with a hole for Baykonur Cosmodrome => Kazakhstan without the hole
+ * Joins areas that share borders into one, so they are drawn without a seam. Neighbours in Natural Earth trace a
+ * shared border through the same points in opposite directions, so those edges cancel out and the rest are chained
+ * back into rings.
+ * e.g. Kazakhstan with a hole for Baykonur Cosmodrome, and Baykonur Cosmodrome => Kazakhstan without the hole
  */
-function withParts(feature, parts) {
-   const ringKey = (ring) =>
-      ring
-         .map((point) => point.join(','))
-         .sort()
-         .join(';')
-   const partRings = parts.flat()
-   const partKeys = new Set(partRings.map(ringKey))
-   const holeKeys = new Set(feature.map(ringKey).filter((key) => partKeys.has(key)))
-   return [...feature, ...partRings].filter((ring) => !holeKeys.has(ringKey(ring)))
+function dissolve(rings) {
+   const edgesOf = (ring) => ring.slice(1).map((end, index) => [ring[index], end])
+   const edgeKeys = new Set(rings.flatMap(edgesOf).map(([start, end]) => `${start};${end}`))
+   const isShared = ([start, end]) => edgeKeys.has(`${end};${start}`)
+   const result = rings.filter((ring) => !edgesOf(ring).some(isShared))
+
+   const edgesByStart = new Map()
+   for (const edge of rings.filter((ring) => edgesOf(ring).some(isShared)).flatMap(edgesOf)) {
+      if (!isShared(edge)) {
+         const key = `${edge[0]}`
+         edgesByStart.set(key, [...(edgesByStart.get(key) ?? []), edge])
+      }
+   }
+   for (const edges of edgesByStart.values()) {
+      while (edges.length > 0) {
+         const ring = [edges[0][0]]
+         for (let edge = edges.pop(); edge; edge = edgesByStart.get(`${edge[1]}`)?.pop()) {
+            ring.push(edge[1])
+         }
+         if (`${ring[0]}` !== `${ring.at(-1)}`) {
+            throw new Error(`Dissolving left an open ring at ${ring.at(-1)}.`)
+         }
+         result.push(ring)
+      }
+   }
+   return result
+}
+
+// Self-check: two unit squares side by side become one 2 × 1 rectangle.
+const checkDissolve = dissolve([
+   [
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 0],
+      [0, 0],
+   ],
+   [
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [2, 0],
+      [1, 0],
+   ],
+])
+if (checkDissolve.length !== 1 || ringArea(checkDissolve[0].slice(1)) !== 2) {
+   throw new Error(`dissolve self-check failed: ${JSON.stringify(checkDissolve)}`)
+}
+
+function projectAndClipRing(ring, clipBounds = bounds) {
+   const clipped = clipRing(ring, clipBounds)
+   return clipped.length < 4 ? [] : [simplifyClosedRing(clipped.map(project), 0.18)]
+}
+
+/** The ring as drawn: its coordinates rounded like the path's. */
+function roundRing(ring) {
+   return ring.map((point) => point.map((coordinate) => Number(formatNumber(coordinate))))
+}
+
+/** The MapLabel for a label of this size inside these rings, largest ring first. */
+function fitLabel(rings, labelSize) {
+   // Fitted a quarter pixel wider than the glyph sum, because browsers lay text out on a fractional-pixel grid (up
+   // to 0.02 px wider in Chromium).
+   const fit = labelFit(rings, (labelSize.width + 0.25) / labelSize.height)
+   // Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border.
+   const fitScale = floorSignificant(
+      (2 * Math.max(0, fit.halfHeight - 0.0005)) / labelSize.height,
+      4,
+   )
+   return { x: fit.x, y: fit.y, width: labelSize.width, fitScale }
+}
+
+function labelProperties({ x, y, width, fitScale }) {
+   return `x: ${formatNumber(x, 3)}, y: ${formatNumber(y, 3)}, width: ${formatNumber(width)}, fitScale: ${fitScale}`
+}
+
+/** The source text of the MapLabel for a label of this size. */
+function fittedLabel(rings, labelSize) {
+   return `{ ${labelProperties(fitLabel(rings, labelSize))} }`
 }
 
 function projectAndClipFeature(feature, code, labelSize) {
@@ -476,9 +631,7 @@ function projectAndClipFeature(feature, code, labelSize) {
       if (droppedIslands && averageLongitude < droppedIslands.westOfLongitude) {
          return []
       }
-      const clipped = clipRing(ring)
-      if (clipped.length < 4) return []
-      return [simplifyClosedRing(clipped.map(project), 0.18)]
+      return projectAndClipRing(ring)
    })
 
    if (clippedRings.length === 0) return null
@@ -491,29 +644,22 @@ function projectAndClipFeature(feature, code, labelSize) {
    const maxX = Math.max(...xs)
    const minY = Math.min(...ys)
    const maxY = Math.max(...ys)
-   const width = maxX - minX
-   const height = maxY - minY
-   const focusWidth = Math.min(mapWidth, Math.max(44, width * 2.1, height * mapAspectRatio * 2.1))
    const otherRings = clippedRings.filter((ring) => ring !== labelRing)
-   // Fitted to the outline as drawn (rounded like the path) and a quarter pixel wider than the glyph sum, because
-   // browsers lay text out on a fractional-pixel grid (up to 0.02 px wider in Chromium).
-   const drawnRings = [labelRing, ...otherRings].map((ring) =>
-      ring.map((point) => point.map((coordinate) => Number(formatNumber(coordinate)))),
-   )
+   const drawnRings = [labelRing, ...otherRings].map(roundRing)
    const drawnXs = drawnRings.flat().map(([x]) => x)
    const drawnYs = drawnRings.flat().map(([, y]) => y)
    const boundsX = Math.min(...drawnXs)
    const boundsY = Math.min(...drawnYs)
-   const fit = labelFit(drawnRings, (labelSize.width + 0.25) / labelSize.height)
-   // Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border.
-   const fitScale = floorSignificant(
-      (2 * Math.max(0, fit.halfHeight - 0.0005)) / labelSize.height,
-      4,
-   )
-
+   const boundsWidth = Math.max(...drawnXs) - boundsX
+   const boundsHeight = Math.max(...drawnYs) - boundsY
+   const isScattered = ringArea(labelRing) < scatteredLandArea
+   const width = isScattered ? boundsWidth : maxX - minX
+   const height = isScattered ? boundsHeight : maxY - minY
+   const focusWidth = Math.min(mapWidth, Math.max(44, width * 2.1, height * mapAspectRatio * 2.1))
    return {
-      bounds: `{ x: ${formatNumber(boundsX)}, y: ${formatNumber(boundsY)}, width: ${formatNumber(Math.max(...drawnXs) - boundsX)}, height: ${formatNumber(Math.max(...drawnYs) - boundsY)} }`,
-      label: `{ x: ${formatNumber(fit.x, 3)}, y: ${formatNumber(fit.y, 3)}, width: ${formatNumber(labelSize.width)}, fitScale: ${fitScale} }`,
+      bounds: `{ x: ${formatNumber(boundsX)}, y: ${formatNumber(boundsY)}, width: ${formatNumber(boundsWidth)}, height: ${formatNumber(boundsHeight)} }`,
+      isScattered,
+      label: fittedLabel(drawnRings, labelSize),
       focusWidth: formatNumber(focusWidth),
       path: toPath(clippedRings),
    }
@@ -540,7 +686,7 @@ const ukrainianViewFeatureByAdmin = new Map(
 
 const geometryByCode = new Map()
 for (const [index, record] of dbfRecords.entries()) {
-   const code = record.ISO_A2 === '-99' ? record.ISO_A2_EH : record.ISO_A2
+   const code = /^[A-Z]{2}$/.test(record.ISO_A2) ? record.ISO_A2 : record.ISO_A2_EH
    const expectedAdmin = sourceAdminByCode.get(code)
    if (!expectedAdmin || record.ADMIN !== expectedAdmin) continue
    const parts = (extraAdminsByCode.get(code) ?? []).map((admin) => {
@@ -561,7 +707,10 @@ for (const [index, record] of dbfRecords.entries()) {
       throw new Error(`No name for ${code} in country-names.ts.`)
    }
    const labelSize = countryLabelSize(textWidth(name))
-   geometryByCode.set(code, projectAndClipFeature(withParts(feature, parts), code, labelSize))
+   geometryByCode.set(
+      code,
+      projectAndClipFeature(dissolve([...feature, ...parts.flat()]), code, labelSize),
+   )
 }
 
 const missingCodes = [...sourceAdminByCode.keys()].filter((code) => !geometryByCode.get(code))
@@ -580,14 +729,75 @@ const contextEntries = [...contextNameByAdmin]
    })
    .join('\n')
 
+const namedAdmins = new Set([
+   ...sourceAdminByCode.values(),
+   ...[...extraAdminsByCode.values()].flat(),
+   ...contextNameByAdmin.keys(),
+])
+const unlabeledLand = dissolve(
+   dbfRecords.flatMap((record, index) =>
+      namedAdmins.has(record.ADMIN) ? [] : shapeRecords[index],
+   ),
+)
+   .flatMap((ring) => projectAndClipRing(ring, unlabeledLandBounds))
+   .filter((ring) => ringArea(ring) > 0.05)
+
 const geometryEntries = [...sourceAdminByCode.keys()]
    .map((code) => {
       const geometry = geometryByCode.get(code)
-      return `   { code: '${code}', bounds: ${geometry.bounds}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+      return `   { code: '${code}', bounds: ${geometry.bounds}, isScattered: ${geometry.isScattered}, label: ${geometry.label}, focusWidth: ${geometry.focusWidth}, path: '${geometry.path}' },`
+   })
+   .join('\n')
+
+const marineShapeRecords = parseShapeRecords(marineShp)
+const marineFeatureByName = new Map(
+   parseDbfRecords(marineDbf).map((record, index) => [record.name, marineShapeRecords[index]]),
+)
+const seaCrossWidth =
+   textWidth('×', labelFont, LABEL_LAYOUT.seaCrossFontSize) +
+   LABEL_LAYOUT.seaNameLetterSpacing +
+   LABEL_LAYOUT.seaCrossGap
+
+/**
+ * The source text of the SeaLabel for a name, on one line or broken in two at the space that gives it the most room.
+ * `prefixWidth` is what stands before the name on its first line.
+ */
+function fittedSeaLabel(rings, name, prefixWidth) {
+   const words = name.split(' ')
+   const [best] = words
+      .map((_, index) => [words.slice(0, index).join(' '), words.slice(index).join(' ')])
+      .map((lines) => lines.filter((line) => line !== ''))
+      .map((lines) => {
+         const [firstWidth, ...otherWidths] = lines.map(seaNameWidth)
+         const size = seaNameSize([prefixWidth + firstWidth, ...otherWidths])
+         return { lines, fit: fitLabel(rings, size) }
+      })
+      .sort((a, b) => b.fit.fitScale - a.fit.fitScale)
+   return `{ ${labelProperties(best.fit)}, lines: ${JSON.stringify(best.lines)} }`
+}
+
+const seaEntries = Object.entries(SEA_NAMES)
+   .map(([code, name]) => {
+      const feature = marineFeatureByName.get(name)
+      if (!feature) {
+         throw new Error(`Missing sea ${name}.`)
+      }
+      const rings = feature
+         .flatMap((ring) => projectAndClipRing(ring))
+         .map(roundRing)
+         .sort((a, b) => ringArea(b) - ringArea(a))
+      const marker = fittedLabel(rings, {
+         width: LABEL_LAYOUT.seaMarkerSize,
+         height: LABEL_LAYOUT.seaMarkerSize,
+      })
+      const label = fittedSeaLabel(rings, name, 0)
+      const wrongLabel = fittedSeaLabel(rings, name, seaCrossWidth)
+      return `   { code: '${code}', marker: ${marker}, label: ${label}, wrongLabel: ${wrongLabel} },`
    })
    .join('\n')
 
 const output = `import { type CountryCode } from './country-options'
+import { type SeaCode } from './sea-options'
 
 /** Where a region's label has the most room, in map units, for the names and layout in LABEL_INPUTS. */
 export interface MapLabel {
@@ -609,6 +819,8 @@ export interface CountryMapGeometry extends MapRegionGeometry {
    readonly code: CountryCode
    /** The box around all of the country's land, which selecting the country centres and fits on screen. */
    readonly bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+   /** Only specks of land, too small to tap, so the whole box around them is the tap target. */
+   readonly isScattered: boolean
 }
 
 /** Land drawn for context only: not part of the game. */
@@ -616,8 +828,22 @@ export interface ContextRegionGeometry extends MapRegionGeometry {
    readonly name: string
 }
 
-/** The country names and label layout the labels were fitted for; a test checks they are still current. */
-export const LABEL_INPUTS = ${JSON.stringify({ names: COUNTRY_NAMES, layout: LABEL_LAYOUT })} as const
+export interface SeaLabel extends MapLabel {
+   /** The sea's name, broken where that gives it the most room. */
+   readonly lines: readonly string[]
+}
+
+/** Where a sea's round marker and its name have the most room. The sea's outline itself is not drawn. */
+export interface SeaMapGeometry {
+   readonly code: SeaCode
+   readonly marker: MapLabel
+   readonly label: SeaLabel
+   /** The name with a cross before it, for a wrong guess. */
+   readonly wrongLabel: SeaLabel
+}
+
+/** The names and label layout the labels were fitted for; a test checks they are still current. */
+export const LABEL_INPUTS = ${JSON.stringify({ names: COUNTRY_NAMES, seaNames: SEA_NAMES, layout: LABEL_LAYOUT })} as const
 
 // Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds.
 export const COUNTRY_MAP_VIEWBOX = { x: 0, y: 0, width: ${viewBoxWidth}, height: ${viewBoxHeight} } as const
@@ -627,8 +853,15 @@ ${geometryEntries}
 export const CONTEXT_REGION_GEOMETRIES: readonly ContextRegionGeometry[] = [
 ${contextEntries}
 ]
+export const SEA_MAP_GEOMETRIES: readonly SeaMapGeometry[] = [
+${seaEntries}
+]
+/** All other land outside the game, drawn without names or borders between its countries. */
+export const UNLABELED_LAND_PATH = '${toPath(unlabeledLand)}'
 `
 
 const outputFile = resolve('src/app/features/data/country-boundaries.ts')
 writeFileSync(outputFile, output)
-console.log(`Wrote ${geometryByCode.size} country geometries to ${outputFile}.`)
+console.log(
+   `Wrote ${geometryByCode.size} country geometries and ${Object.keys(SEA_NAMES).length} seas to ${outputFile}.`,
+)

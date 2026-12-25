@@ -62,9 +62,9 @@
                   [class.is-selected]="selected"
                   [attr.aria-pressed]="selected"
                   [disabled]="unavailable"
-                  [attr.aria-label]="
-                     country.name +
-                     (unavailable ? ', unavailable because this country is complete' : '')
+                  [attr.aria-label]="fact === LearningFact.Flag ? country.name : null"
+                  [attr.aria-description]="
+                     unavailable ? 'Unavailable because this country is complete' : null
                   "
                   type="button"
                   (click)="choose(country)"
@@ -76,7 +76,10 @@
                         </span>
                      }
                      @case (LearningFact.Name) {
-                        <span>{{ country.name }}</span>
+                        <span>
+                           {{ country.name }}
+                           <span class="translation" lang="lt">{{ country.lithuanianName }}</span>
+                        </span>
                      }
                      @default never;
                   }

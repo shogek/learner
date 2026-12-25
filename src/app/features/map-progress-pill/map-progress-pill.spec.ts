@@ -23,7 +23,7 @@ describe('MapProgressPill', () => {
       // Assert
       expect(getButton(fixture).textContent?.trim()).toBe('3 / 45 COMPLETE')
       expect(getButton(fixture).getAttribute('aria-label')).toBe(
-         '3 of 45 countries complete. Focus an incomplete country.',
+         '3 of 45 countries and seas complete. Focus the next incomplete one.',
       )
    })
 
@@ -44,6 +44,8 @@ describe('MapProgressPill', () => {
 
       // Assert
       expect(getButton(fixture).disabled).toBe(true)
-      expect(getButton(fixture).getAttribute('aria-label')).toBe('45 of 45 countries complete.')
+      expect(getButton(fixture).getAttribute('aria-label')).toBe(
+         '45 of 45 countries and seas complete.',
+      )
    })
 })

@@ -1,14 +1,11 @@
 <section class="map-stage" aria-label="Country atlas">
    <div class="map-pills">
       <app-map-progress-pill
-         [completedCount]="completedResults().length"
-         [totalCount]="countryCount"
-         (activate)="focusNextIncompleteCountry()"
+         [completedCount]="completedCount()"
+         [totalCount]="totalCount"
+         (activate)="focusNextIncomplete()"
       />
-      <app-restart-pill
-         [disabled]="completedResults().length === 0"
-         (confirmed)="restartRequested.emit()"
-      />
+      <app-restart-pill [disabled]="completedCount() === 0" (confirmed)="restartRequested.emit()" />
    </div>
    <div class="map-canvas" aria-label="Map area">
       <svg
@@ -31,24 +28,24 @@
                />
                <circle cx="0" cy="0" r="1.7" fill="#698f8c" fill-opacity=".25" />
             </pattern>
-            <!-- In map units, so the larger sea below keeps the gradient's shape over the map: an ellipse
-                 72% of the map's width and height, centred at 50% across and 46% down. -->
+            <!-- Tied to the map rather than to the larger sea below: an ellipse 72% of the map's width and
+                 height, centred at 50% across and 46% down. -->
             <radialGradient
                id="sea-light"
                gradientUnits="userSpaceOnUse"
-               cx="382.5"
-               cy="196.88"
-               r="550.8"
-               gradientTransform="matrix(1 0 0 0.559477 0 86.731)"
+               cx=".5"
+               cy=".46"
+               r=".72"
+               [attr.gradientTransform]="seaLightTransform"
             >
                <stop offset="0" stop-color="#e4f0ed" />
                <stop offset="1" stop-color="#cbdedb" />
             </radialGradient>
          </defs>
          <!-- Far past the map's edges, so the strips a tall or wide screen shows around the map look the same. -->
-         <rect x="-2000" y="-2000" width="4765" height="4428" fill="url(#sea-light)" />
-         <rect x="-2000" y="-2000" width="4765" height="4428" fill="url(#map-grid)" />
-         <g fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
+         <rect x="-2000" y="-2000" width="5126" height="4754" fill="url(#sea-light)" />
+         <rect x="-2000" y="-2000" width="5126" height="4754" fill="url(#map-grid)" />
+         <g id="sea-waves" fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
             <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
             <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
             <path d="M-96 126c164-113 314 83 472-11s273-114 420-13 284 72 479-45" />
@@ -57,6 +54,17 @@
             <path d="M-77 327c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
             <path d="M-91 354c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
          </g>
+         <use href="#sea-waves" y="400" />
+
+         <path
+            class="context-shape"
+            [attr.d]="unlabeledLandPath"
+            stroke="#49675f"
+            stroke-width="1"
+            stroke-linejoin="round"
+            fill-rule="evenodd"
+            aria-hidden="true"
+         />
 
          @for (region of contextRegions; track region.name) {
             <g
@@ -77,13 +85,16 @@
 
          @for (country of mapCountries; track country.code) {
             @let result = resultFor(country.code);
+            @let flagCorrect = result?.correct?.[LearningFact.Flag];
+            @let nameCorrect = result?.correct?.[LearningFact.Name];
             <g
                #countryTarget
                class="country-target"
                [attr.data-country-code]="country.code"
                [class.selected]="selectedCountryCode() === country.code"
                [class.completed]="result !== undefined"
-               [class.completed-incorrect]="result?.correct?.[LearningFact.Name] === false"
+               [class.completed-partial]="flagCorrect !== nameCorrect"
+               [class.completed-incorrect]="flagCorrect === false && nameCorrect === false"
                [attr.role]="result ? 'img' : 'button'"
                [attr.tabindex]="result ? -1 : 0"
                [attr.aria-label]="accessibleCountryName(country.code)"
@@ -92,6 +103,16 @@
                (keydown.enter)="activateFromKeyboard($event, country.code)"
                (keydown.space)="activateFromKeyboard($event, country.code)"
             >
+               @if (country.isScattered) {
+                  <rect
+                     class="scattered-area"
+                     [attr.x]="country.bounds.x"
+                     [attr.y]="country.bounds.y"
+                     [attr.width]="country.bounds.width"
+                     [attr.height]="country.bounds.height"
+                     rx="3"
+                  />
+               }
                <path
                   class="country-shape"
                   [attr.d]="country.path"
@@ -168,6 +189,61 @@
                   </foreignObject>
                </g>
             }
+         }
+
+         @for (sea of seaMarkers(); track sea.geometry.code) {
+            <g
+               #seaTarget
+               class="sea-marker"
+               [class.guessed]="sea.guessed"
+               [class.answer-correct]="sea.guessed && sea.correct"
+               [class.answer-wrong]="sea.guessed && !sea.correct"
+               [class.too-small]="!sea.shown"
+               [attr.data-sea-code]="sea.geometry.code"
+               [attr.transform]="labelTransform(sea.layout)"
+               [attr.role]="sea.guessed ? 'img' : 'button'"
+               [attr.tabindex]="sea.guessed ? -1 : 0"
+               [attr.aria-haspopup]="sea.guessed ? null : 'dialog'"
+               [attr.aria-label]="
+                  sea.guessed
+                     ? sea.name +
+                       ' completed. Your guess was ' +
+                       (sea.correct ? 'correct.' : 'incorrect.')
+                     : 'Guess sea: ' + sea.name
+               "
+               (click)="requestSeaUnlessDragged(sea.geometry)"
+               (keydown.enter)="requestSeaFromKeyboard($event, sea.geometry)"
+               (keydown.space)="requestSeaFromKeyboard($event, sea.geometry)"
+               (focus)="revealFocusedSea(sea.geometry, sea.shown)"
+            >
+               @if (sea.nameLines) {
+                  @for (line of sea.nameLines; track $index) {
+                     <text class="sea-name" [attr.y]="line.y">
+                        @if (!sea.correct && $first) {
+                           <tspan class="sea-cross">×</tspan>
+                        }
+                        <!-- Bound, because whitespace around an interpolation would shift the text. -->
+                        <tspan
+                           [attr.dx]="!sea.correct && $first ? seaCrossGap : null"
+                           [textContent]="line.text"
+                        />
+                     </text>
+                  }
+               } @else {
+                  <circle class="marker-shadow" cy="1.5" [attr.r]="seaMarkerRadius" />
+                  <circle class="marker-disc" [attr.r]="seaMarkerRadius - 0.75" />
+                  @if (!sea.guessed) {
+                     <path
+                        class="marker-icon"
+                        d="M-6.75-4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 0q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0"
+                     />
+                  } @else if (sea.correct) {
+                     <path class="marker-icon" d="M-6 .5-2 5 6.5-4.5" />
+                  } @else {
+                     <path class="marker-icon" d="M-5-5 5 5M5-5-5 5" />
+                  }
+               }
+            </g>
          }
       </svg>
    </div>

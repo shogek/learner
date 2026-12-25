@@ -20,6 +20,16 @@ export const LABEL_LAYOUT = {
    /** Fits the compact 22 px flag with the card's padding and borders. */
    flagCardWidth: 32,
    gap: 4,
+   /** The round marker on a sea without a name: always this size on screen. */
+   seaMarkerSize: 30,
+   /** Bundled with the app (@fontsource/tinos). Sea names are in italics, as on a printed map. */
+   seaNameFontFamily: 'Tinos',
+   seaNameFontSize: 15,
+   seaNameLineHeight: 16,
+   seaNameLetterSpacing: 0.5,
+   /** The cross before the name of a wrongly guessed sea, in the label font. */
+   seaCrossFontSize: 17,
+   seaCrossGap: 3,
 } as const
 
 /**
@@ -31,6 +41,14 @@ export function countryLabelSize(textWidth: number): LabelSize {
    return {
       width: LABEL_LAYOUT.flagCardWidth + LABEL_LAYOUT.gap + nameCardWidth,
       height: LABEL_LAYOUT.cardHeight,
+   }
+}
+
+/** A guessed sea's name on one or more lines. */
+export function seaNameSize(lineWidths: readonly number[]): LabelSize {
+   return {
+      width: Math.max(...lineWidths),
+      height: lineWidths.length * LABEL_LAYOUT.seaNameLineHeight,
    }
 }
 
