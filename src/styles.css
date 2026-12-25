@@ -3,6 +3,9 @@
 @import '@fontsource/tinos/latin-400-italic.css';
 
 :root {
+   /* "only" stops browsers that darken light pages by themselves from doing so here. */
+   color-scheme: only light;
+
    /* Text and page surfaces */
    --ink: #20342f;
    --muted: #718078;
@@ -13,6 +16,7 @@
    --surface-muted: #f0f1eb;
    --border: #dedfd6;
    --border-green: #b8c5b9;
+   --selection: #d3e2d9;
 
    /* Primary buttons */
    --primary: #31574f;
@@ -24,6 +28,7 @@
    --focus-accent: #2d5f8f;
    --accent: #6a9484;
    --placeholder: #c4c9c3;
+   --placeholder-stroke: #a7b0a8;
 
    /* Unanswered cards */
    --empty-text: #818a82;
@@ -31,15 +36,39 @@
    --empty-bg-hover: #eeefe7;
    --empty-border: #e8e8e1;
 
+   /* Answered cards */
+   --chosen-text: #374c44;
+   --chosen-border: #b9c9b9;
+
+   /* Pickers */
+   --close-bg: #e8e9df;
+   --close-border: #d6dbd0;
+   --choice-bg-hover: #f0f3eb;
+   --choice-bg-selected: #e4eee5;
+   --disabled-text: #505a53;
+   --disabled-bg: #d2d5d2;
+   --disabled-border: #b7bdb8;
+
    /* Floating pills */
    --pill-bg: rgb(246 249 244 / 92%);
    --pill-border: rgb(118 150 143 / 32%);
    --pill-shadow: rgb(52 78 71 / 10%);
    --pill-shadow-lg: rgb(52 78 71 / 16%);
 
+   /* Restart dialog */
+   --dialog-text: #4d625c;
+   --danger: #a9472a;
+   --danger-dark: #8a3a22;
+
    /* Map sea, land and outlines */
    --sea: #d7e6e3;
    --sea-border: #c6d9d5;
+   --sea-light: #e4f0ed;
+   --sea-deep: #cbdedb;
+   --sea-grid: #8aa9a5;
+   --sea-grid-dot: #698f8c;
+   --sea-wave: #8eaaa4;
+   --map-highlight: rgb(255 255 255 / 62%);
    --land: #c2c6c4;
    --land-stroke: #49675f;
    --land-context: #d6d8d5;
@@ -71,6 +100,120 @@
    --wrong-text: #743f3d;
    --wrong-bg: #f9e9e6;
    --wrong-border: #d9aaa0;
+
+   /* Completion card */
+   --completion-border: #e0dfd5;
+   --score-bg: #f5f4ed;
+   --score-border: #e4e3d9;
+   --score-right: #53665b;
+   --score-wrong: #85514b;
+}
+
+/* Every colour above again, for the dark theme. ThemePill and index.html set the attribute. */
+:root[data-theme='dark'] {
+   color-scheme: dark;
+
+   /* Text and page surfaces */
+   --ink: #e6ede8;
+   --muted: #97a79f;
+   --text: #d3ddd6;
+   --text-soft: #b4c4bd;
+   --page: #121917;
+   --surface: #1d2724;
+   --surface-muted: #18211e;
+   --border: #34413c;
+   --border-green: #4d6056;
+   --selection: #35574a;
+
+   /* Primary buttons: light, because their text is the dark --surface */
+   --primary: #9cc4b4;
+   --primary-dark: #b5d8ca;
+   --primary-shadow: rgb(0 0 0 / 30%);
+
+   /* Focus rings and accents */
+   --focus-ring: #8fbdb3;
+   --focus-accent: #8ab8e6;
+   --accent: #7faa99;
+   --placeholder: #46524d;
+   --placeholder-stroke: #6d7b75;
+
+   /* Unanswered cards */
+   --empty-text: #97a49d;
+   --empty-bg: #18211e;
+   --empty-bg-hover: #26322d;
+   --empty-border: #303c37;
+
+   /* Answered cards */
+   --chosen-text: #d3ddd6;
+   --chosen-border: #4d6056;
+
+   /* Pickers */
+   --close-bg: #26322d;
+   --close-border: #3d4b45;
+   --choice-bg-hover: #26322d;
+   --choice-bg-selected: #253b31;
+   --disabled-text: #98a39d;
+   --disabled-bg: #2b3330;
+   --disabled-border: #3b4541;
+
+   /* Floating pills */
+   --pill-bg: rgb(29 39 36 / 92%);
+   --pill-border: rgb(150 180 170 / 32%);
+   --pill-shadow: rgb(0 0 0 / 30%);
+   --pill-shadow-lg: rgb(0 0 0 / 45%);
+
+   /* Restart dialog */
+   --dialog-text: #b4c4bd;
+   --danger: #f0a48e;
+   --danger-dark: #f7bfae;
+
+   /* Map sea, land and outlines */
+   --sea: #1a2b30;
+   --sea-border: #2a3f44;
+   --sea-light: #20343a;
+   --sea-deep: #16252a;
+   --sea-grid: #7d9c9c;
+   --sea-grid-dot: #8fb0b0;
+   --sea-wave: #7d9c9c;
+   --map-highlight: rgb(255 255 255 / 6%);
+   --land: #46534f;
+   --land-stroke: #a3b8b0;
+   --land-context: #2c3734;
+   --land-hover: #586762;
+   --context-name: #a3b1ab;
+   --sea-ink: #9cc4ec;
+
+   /* Map selected country */
+   --selected-fill: #346ba3;
+   --selected-stroke: #b3d4f4;
+
+   /* Map completed country */
+   --done-fill: #2f6b45;
+   --done-stroke: #93c9a2;
+   --done-partial-fill: #855f22;
+   --done-partial-stroke: #e6bc78;
+   --done-wrong-fill: #863f36;
+   --done-wrong-stroke: #eba698;
+
+   /* Correct-answer greens */
+   --correct-text: #b5dcbf;
+   --correct-bg: #1b3223;
+   --correct-border: #4b7a58;
+   --correct-chip-text: #a9d8ba;
+   --correct-chip-bg: #22392b;
+   --correct-chip-border: #3c5e49;
+
+   /* Wrong-answer reds */
+   --wrong-text: #f2beb5;
+   --wrong-bg: #40221e;
+   --wrong-border: #a8685d;
+
+   /* Completion card */
+   --completion-border: #34413c;
+   --score-bg: #18211e;
+   --score-border: #303c37;
+   --score-right: #b4c4bd;
+   --score-wrong: #e8ada3;
 }
 
 * {
@@ -124,5 +267,5 @@ select {
 
 ::selection {
    color: var(--ink);
-   background: #d3e2d9;
+   background: var(--selection);
 }

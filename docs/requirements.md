@@ -202,15 +202,22 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 24. Prioritize a phone-sized viewport: the map, cards, pickers, completion card, and restart action must fit and remain operable without requiring a desktop layout.
 25. Interactive map controls, picker options, submission, dismissal, and restart must be usable with keyboard and assistive technology as well as touch. Feedback must not rely on color alone: a dashed border marks an incorrect country answer and a cross an incorrect sea guess, and text communicates correctness to assistive technology.
 
+### Theme
+
+26. A theme pill to the left of the progress pill shows a sun while the light theme is on and a moon while the dark theme is on. Tapping it opens a small dialog, not full-screen, with three radio buttons: **Light**, **Dark** and **System**. A choice applies at once and leaves the dialog open; **Done**, Escape, or tapping outside the dialog closes it.
+27. **System** is the default. It follows the device's setting, also when that changes while the game is open.
+28. The dark theme covers the whole game, the map included. Colors named elsewhere in this document are those of the light theme; the dark theme uses darker or lighter shades of them that stay as easy to tell apart.
+
 ### Learning facts
 
-26. The game includes only country name and flag as learning facts about countries, and names of seas. It does not display or quiz presidents.
+29. The game includes only country name and flag as learning facts about countries, and names of seas. It does not display or quiz presidents.
 
 ## State and persistence
 
 - A submitted attempt records the chosen flag and chosen name, so the map can show the result after a reload.
 - Incomplete card selections do not count as completion.
 - A guessed sea records the chosen name. Progress saved before the game had seas still loads, with every sea unguessed.
+- The chosen theme is saved in browser `localStorage`, separately from the progress, so Restart keeps it. If the browser blocks `localStorage`, the choice lasts until the page is closed.
 - Restart clears saved game progress and makes every country and sea available for a new attempt.
 
 The precise storage schema and key names are implementation details unless they affect user-visible persistence or reset behavior.

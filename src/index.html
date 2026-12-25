@@ -10,6 +10,23 @@
          name="description"
          content="A mobile-first atlas for learning countries and their facts."
       />
+      <script>
+         // Before the first paint, so the wrong theme does not flash. ThemePill takes over once the app runs.
+         {
+            let theme = null
+            try {
+               theme = localStorage.getItem('country-atlas.theme')
+            } catch {}
+            const isDark =
+               theme === 'dark' ||
+               (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+            document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+            if (isDark) {
+               // A copy of the dark --page in styles.css, for the phone's address bar.
+               document.querySelector('meta[name="theme-color"]').content = '#121917'
+            }
+         }
+      </script>
       <link rel="icon" href="favicon.ico" sizes="32x32" />
       <link rel="icon" type="image/svg+xml" href="favicon.svg" />
       <link rel="apple-touch-icon" href="apple-touch-icon.png" />

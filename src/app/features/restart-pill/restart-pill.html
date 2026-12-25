@@ -1,5 +1,5 @@
 <button
-   class="restart-pill"
+   class="icon-pill restart-pill"
    type="button"
    aria-label="Restart game"
    aria-haspopup="dialog"
@@ -16,15 +16,20 @@
    appModalDialog
    #dialog="modalDialog"
    closeOnBackdrop
-   class="confirm-dialog"
+   class="small-dialog"
    aria-labelledby="restart-title"
    aria-describedby="restart-description"
 >
-   <div class="confirm-card">
+   <div class="dialog-card">
       <h2 id="restart-title">Start over?</h2>
       <p id="restart-description">This wipes your progress on every country.</p>
-      <div class="confirm-actions">
-         <button class="cancel-button" type="button" autofocus (click)="dialog.close()">
+      <div class="dialog-actions">
+         <button
+            class="quiet-button cancel-button"
+            type="button"
+            autofocus
+            (click)="dialog.close()"
+         >
             Cancel
          </button>
          <button class="confirm-button" type="button" (click)="confirm()">Start over</button>

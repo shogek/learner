@@ -147,7 +147,7 @@ describe('App', () => {
       await click(fixture, '.cancel-button')
 
       // Assert
-      expect(query(fixture, '.confirm-dialog')?.hasAttribute('open')).toBe(false)
+      expect(query(fixture, 'app-restart-pill dialog')?.hasAttribute('open')).toBe(false)
       expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 118 COMPLETE')
    })
 

@@ -42,9 +42,9 @@
 }
 
 .empty-answer.has-choice {
-   color: #374c44;
+   color: var(--chosen-text);
    background: var(--surface);
-   border-color: #b9c9b9;
+   border-color: var(--chosen-border);
 }
 
 .empty-answer:hover {
@@ -56,7 +56,7 @@
    width: 31px;
    flex: 0 0 31px;
    fill: var(--placeholder);
-   stroke: #a7b0a8;
+   stroke: var(--placeholder-stroke);
    stroke-width: 1.8;
    stroke-linecap: round;
    stroke-linejoin: round;

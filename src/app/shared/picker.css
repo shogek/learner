@@ -68,8 +68,8 @@
    flex: 0 0 44px;
    place-items: center;
    color: var(--text-soft);
-   background: #e8e9df;
-   border: 1px solid #d6dbd0;
+   background: var(--close-bg);
+   border: 1px solid var(--close-border);
    border-radius: 50%;
    cursor: pointer;
 }
@@ -112,20 +112,20 @@
 }
 
 .picker-choice:hover {
-   background: #f0f3eb;
+   background: var(--choice-bg-hover);
    border-color: var(--border-green);
 }
 
 .picker-choice.is-selected {
-   background: #e4eee5;
+   background: var(--choice-bg-selected);
    border-color: var(--accent);
    box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .picker-choice:disabled {
-   color: #505a53;
-   background: #d2d5d2;
-   border-color: #b7bdb8;
+   color: var(--disabled-text);
+   background: var(--disabled-bg);
+   border-color: var(--disabled-border);
    box-shadow: none;
    cursor: not-allowed;
 }

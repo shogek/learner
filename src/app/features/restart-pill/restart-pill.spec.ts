@@ -102,7 +102,7 @@ describe('RestartPill', () => {
       await openDialog(fixture)
 
       // Act
-      query(fixture, '.confirm-card').click()
+      query(fixture, '.dialog-card').click()
 
       // Assert
       expect(getDialog(fixture).open).toBe(true)

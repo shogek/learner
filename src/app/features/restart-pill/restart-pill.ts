@@ -5,7 +5,7 @@ import { ModalDialog } from '../../shared/modal-dialog'
    imports: [ModalDialog],
    selector: 'app-restart-pill',
    templateUrl: './restart-pill.html',
-   styleUrl: './restart-pill.css',
+   styleUrls: ['../../shared/pill-dialog.css', './restart-pill.css'],
 })
 export class RestartPill {
    readonly disabled = input(false)

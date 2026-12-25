@@ -46,7 +46,7 @@
    padding: 27px clamp(18px, 6vw, 32px) 30px;
    text-align: center;
    background: var(--surface);
-   border: 1px solid #e0dfd5;
+   border: 1px solid var(--completion-border);
    border-radius: 26px;
    box-shadow: 0 26px 80px rgb(16 28 24 / 25%);
 }
@@ -94,8 +94,8 @@
 
 .score-category {
    padding: 12px;
-   background: #f5f4ed;
-   border: 1px solid #e4e3d9;
+   background: var(--score-bg);
+   border: 1px solid var(--score-border);
    border-radius: 14px;
 }
 
@@ -114,7 +114,7 @@
    display: flex;
    align-items: baseline;
    gap: 5px;
-   color: #53665b;
+   color: var(--score-right);
    font-size: 0.88rem;
 }
 
@@ -123,7 +123,7 @@
 }
 
 .score-line.is-wrong {
-   color: #85514b;
+   color: var(--score-wrong);
 }
 
 .score-number {

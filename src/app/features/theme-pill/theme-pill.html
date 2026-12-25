@@ -1,0 +1,50 @@
+<button
+   class="icon-pill theme-pill"
+   type="button"
+   aria-label="Choose theme"
+   aria-haspopup="dialog"
+   (click)="dialog.open()"
+>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      @if (isDark()) {
+         <path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z" />
+      } @else {
+         <circle cx="12" cy="12" r="4.2" />
+         <path
+            d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"
+         />
+      }
+   </svg>
+</button>
+
+<dialog
+   appModalDialog
+   #dialog="modalDialog"
+   closeOnBackdrop
+   class="small-dialog"
+   aria-labelledby="theme-title"
+>
+   <div class="dialog-card">
+      <h2 id="theme-title">Theme</h2>
+      <div role="radiogroup" aria-labelledby="theme-title">
+         @for (option of themes; track option.value) {
+            <label class="theme-option">
+               <input
+                  type="radio"
+                  name="theme"
+                  [value]="option.value"
+                  [checked]="theme() === option.value"
+                  [attr.autofocus]="theme() === option.value ? '' : null"
+                  (change)="choose(option.value)"
+               />
+               {{ option.label }}
+            </label>
+         }
+      </div>
+      <div class="dialog-actions">
+         <button class="quiet-button done-button" type="button" (click)="dialog.close()">
+            Done
+         </button>
+      </div>
+   </div>
+</dialog>
