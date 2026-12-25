@@ -1,0 +1,41 @@
+:host {
+   position: relative;
+   display: block;
+}
+
+svg {
+   position: absolute;
+   top: 50%;
+   left: 16px;
+   width: 20px;
+   height: 20px;
+   fill: none;
+   stroke: var(--text-soft);
+   stroke-linecap: round;
+   stroke-width: 2.2;
+   transform: translateY(-50%);
+   pointer-events: none;
+}
+
+/* Pill-shaped and tinted, so it does not read as one of the rounded white choices below it. */
+.picker-search {
+   width: 100%;
+   min-height: 48px;
+   padding: 0 16px 0 46px;
+   color: var(--text);
+   background: var(--surface-muted);
+   border: 1.5px solid var(--border-green);
+   border-radius: 999px;
+   font-size: 1.25rem;
+}
+
+.picker-search::placeholder {
+   color: var(--muted);
+}
+
+.picker-search:focus-visible {
+   background: var(--surface);
+   border-color: var(--primary);
+   outline: 3px solid var(--focus-ring);
+   outline-offset: 2px;
+}

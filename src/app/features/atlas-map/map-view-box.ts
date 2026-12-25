@@ -57,12 +57,8 @@ export function viewBoxAroundPoint(
 ): MapViewBox {
    const width = clampWidth(requestedWidth)
    const viewBox = { x: 0, y: 0, width, height: width / MAP_ASPECT_RATIO }
-   const metrics = screenMetrics(rect, viewBox)
-   return clampViewBox({
-      ...viewBox,
-      x: anchor.x - (clientX - rect.left - metrics.offsetX) / metrics.scale,
-      y: anchor.y - (clientY - rect.top - metrics.offsetY) / metrics.scale,
-   })
+   const pointer = clientPointToMap(rect, clientX, clientY, viewBox)
+   return clampViewBox({ ...viewBox, x: anchor.x - pointer.x, y: anchor.y - pointer.y })
 }
 
 /** Moves `start` by a screen-pixel drag distance. */
@@ -100,12 +96,12 @@ export function viewBoxShowing(
    if (roomX <= 0 || roomY <= 0) {
       return viewBoxCenteredOn(center, focusWidth)
    }
-   const fitWidth = viewBoxPixels(rect) * Math.max(area.width / roomX, area.height / roomY)
+   const fitWidth = viewBoxPixelWidth(rect) * Math.max(area.width / roomX, area.height / roomY)
    return viewBoxCenteredOn(center, Math.max(fitWidth, Math.min(current.width, focusWidth)))
 }
 
 /** The view box's width on screen; `meet` shows extra map beyond it on the screen's longer side. */
-export function viewBoxPixels(rect: Pick<ScreenRect, 'width' | 'height'>): number {
+export function viewBoxPixelWidth(rect: Pick<ScreenRect, 'width' | 'height'>): number {
    return Math.min(rect.width, rect.height * MAP_ASPECT_RATIO)
 }
 

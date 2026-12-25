@@ -1,5 +1,6 @@
 <main class="experience">
    <app-atlas-map
+      #atlasMap
       [selectedCountryCode]="selectedCountryCode()"
       [completedResults]="completedResults()"
       [completedSeas]="completedSeas()"
@@ -13,19 +14,21 @@
       [allSeasCompleted]="allSeasCompleted()"
       [unavailableCountryCodes]="completedCountryCodes()"
       (submitted)="completeSelectedCountry($event)"
+      (randomPickRequested)="atlasMap.focusRandomIncomplete()"
    />
    @if (allCompleted()) {
-      <button class="restart-button" type="button" (click)="restart()">Restart</button>
+      <button class="primary-button restart-button" type="button" (click)="restart()">
+         Restart
+      </button>
    }
 </main>
 
 <app-sea-picker #seaPicker [completedSeas]="completedSeas()" (guessed)="completeSea($event)" />
 
-@if (completionModalVisible() && allCompleted()) {
+@if (completionModalVisible()) {
    <app-completion-modal
       [results]="completedResults()"
       [completedSeas]="completedSeas()"
-      [totalCountries]="totalCountries"
       (dismissed)="dismissCompletion()"
    />
 }

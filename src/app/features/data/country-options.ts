@@ -9,8 +9,6 @@ export enum LearningFact {
    Name = 'name',
 }
 
-export const LEARNING_FACTS: readonly LearningFact[] = Object.values(LearningFact)
-
 export interface CountryOption {
    readonly code: CountryCode
    readonly name: string
@@ -22,9 +20,11 @@ export type CountryAnswers = Readonly<Record<LearningFact, CountryOption>>
 /** The answers picked so far for the selected country; complete once every fact has one. */
 export type CountryChoices = Readonly<Partial<Record<LearningFact, CountryOption>>>
 
+/** The answers given for each completed country. */
+export type CompletedCountries = Readonly<Partial<Record<CountryCode, CountryAnswers>>>
+
 export interface CountryAnswerResult {
    readonly targetCountry: CountryOption
-   readonly answers: CountryAnswers
    readonly correct: Readonly<Record<LearningFact, boolean>>
 }
 
@@ -38,8 +38,8 @@ export const COUNTRY_OPTIONS: readonly CountryOption[] = Object.entries(COUNTRY_
 
 const COUNTRY_BY_CODE = new Map(COUNTRY_OPTIONS.map((country) => [country.code, country]))
 
-export function isCountryCode(value: string): value is CountryCode {
-   return Object.hasOwn(COUNTRY_NAMES, value)
+export function isCountryCode(value: unknown): value is CountryCode {
+   return typeof value === 'string' && Object.hasOwn(COUNTRY_NAMES, value)
 }
 
 export function getCountry(code: CountryCode): CountryOption {
@@ -57,7 +57,6 @@ export function evaluateAnswers(
 ): CountryAnswerResult {
    return {
       targetCountry,
-      answers,
       correct: {
          [LearningFact.Flag]: answers[LearningFact.Flag].code === targetCountry.code,
          [LearningFact.Name]: answers[LearningFact.Name].code === targetCountry.code,

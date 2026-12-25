@@ -10,15 +10,18 @@ import { AnswerDock } from './answer-dock'
 async function renderDock(inputs: Record<string, unknown> = {}): Promise<{
    fixture: ComponentFixture<AnswerDock>
    submitted: CountryAnswers[]
+   randomPicks: () => number
 }> {
    const fixture = TestBed.createComponent(AnswerDock)
    const submitted: CountryAnswers[] = []
+   let randomPicks = 0
    fixture.componentInstance.submitted.subscribe((answers) => submitted.push(answers))
+   fixture.componentInstance.randomPickRequested.subscribe(() => randomPicks++)
    for (const [name, value] of Object.entries(inputs)) {
       fixture.componentRef.setInput(name, value)
    }
    await fixture.whenStable()
-   return { fixture, submitted }
+   return { fixture, submitted, randomPicks: () => randomPicks }
 }
 
 async function click(fixture: ComponentFixture<AnswerDock>, selector: string) {
@@ -57,6 +60,29 @@ describe('AnswerDock', () => {
 
       // Assert
       expect(query(fixture, '.empty-dock')?.textContent).toContain('GUESS THE SEAS TO FINISH')
+   })
+
+   it('should ask for a random pick when the prompt is clicked', async () => {
+      // Arrange
+      const { fixture, randomPicks } = await renderDock()
+
+      // Act
+      await click(fixture, 'button.empty-dock')
+
+      // Assert
+      expect(randomPicks()).toBe(1)
+      expect(query(fixture, '.empty-dock')?.title).toBe('Pick a random one')
+   })
+
+   it('should ask for a random pick when the seas prompt is clicked', async () => {
+      // Arrange
+      const { fixture, randomPicks } = await renderDock({ allCountriesCompleted: true })
+
+      // Act
+      await click(fixture, 'button.empty-dock')
+
+      // Assert
+      expect(randomPicks()).toBe(1)
    })
 
    it('should show nothing once every country and sea is complete', async () => {

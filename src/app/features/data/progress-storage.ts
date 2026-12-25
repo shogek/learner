@@ -1,4 +1,5 @@
 import {
+   type CompletedCountries,
    type CountryAnswers,
    type CountryCode,
    getCountry,
@@ -6,8 +7,6 @@ import {
    LearningFact,
 } from './country-options'
 import { type CompletedSeas, isSeaCode, type SeaCode } from './sea-options'
-
-export type CompletedCountries = Partial<Record<CountryCode, CountryAnswers>>
 
 export interface Progress {
    readonly countries: CompletedCountries
@@ -31,11 +30,8 @@ const STORAGE_KEY = 'country-atlas.progress.v1'
 const NO_PROGRESS: Progress = { countries: {}, seas: {} }
 
 export function loadProgress(): Progress {
-   if (typeof localStorage === 'undefined') {
-      return NO_PROGRESS
-   }
-
    try {
+      // Even reading `localStorage` throws while the browser blocks site data.
       const serialized = localStorage.getItem(STORAGE_KEY)
       if (!serialized) {
          return NO_PROGRESS
@@ -46,14 +42,10 @@ export function loadProgress(): Progress {
          return NO_PROGRESS
       }
 
-      const completed: CompletedCountries = {}
-      for (const [countryCode, value] of Object.entries(parsed['completedCountries'])) {
-         const answers = readAnswers(value)
-         if (isCountryCode(countryCode) && answers) {
-            completed[countryCode] = answers
-         }
+      return {
+         countries: readCountries(parsed['completedCountries']),
+         seas: readSeas(parsed['completedSeas']),
       }
-      return { countries: completed, seas: readSeas(parsed['completedSeas']) }
    } catch {
       return NO_PROGRESS
    }
@@ -83,15 +75,22 @@ export function saveProgress({ countries, seas }: Progress): void {
 }
 
 export function clearProgress(): void {
-   if (typeof localStorage === 'undefined') {
-      return
-   }
-
    try {
       localStorage.removeItem(STORAGE_KEY)
    } catch {
       // The visible state can still restart when browser storage is unavailable.
    }
+}
+
+function readCountries(value: Record<string, unknown>): CompletedCountries {
+   const countries: Partial<Record<CountryCode, CountryAnswers>> = {}
+   for (const [countryCode, storedAnswers] of Object.entries(value)) {
+      const answers = readAnswers(storedAnswers)
+      if (isCountryCode(countryCode) && answers) {
+         countries[countryCode] = answers
+      }
+   }
+   return countries
 }
 
 function readAnswers(value: unknown): CountryAnswers | null {
@@ -101,10 +100,7 @@ function readAnswers(value: unknown): CountryAnswers | null {
 
    const flagCode = value['flagCode']
    const countryCode = value['countryCode']
-   return typeof flagCode === 'string' &&
-      typeof countryCode === 'string' &&
-      isCountryCode(flagCode) &&
-      isCountryCode(countryCode)
+   return isCountryCode(flagCode) && isCountryCode(countryCode)
       ? { [LearningFact.Flag]: getCountry(flagCode), [LearningFact.Name]: getCountry(countryCode) }
       : null
 }
@@ -112,7 +108,7 @@ function readAnswers(value: unknown): CountryAnswers | null {
 function readSeas(value: unknown): CompletedSeas {
    const seas: Partial<Record<SeaCode, SeaCode>> = {}
    for (const [seaCode, answer] of Object.entries(isRecord(value) ? value : {})) {
-      if (isSeaCode(seaCode) && typeof answer === 'string' && isSeaCode(answer)) {
+      if (isSeaCode(seaCode) && isSeaCode(answer)) {
          seas[seaCode] = answer
       }
    }

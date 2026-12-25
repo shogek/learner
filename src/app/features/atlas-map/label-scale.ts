@@ -4,9 +4,12 @@ import { MIN_MAP_WIDTH } from './map-view-box'
 /** Label scale per map unit of view width: about 9 px text on a 390 px wide phone, at any zoom. */
 export const SCREEN_LABEL_SCALE = 0.001528
 /** Below this share of the usual on-screen size, label text is too small to read (about 6 px on a phone). */
-export const MIN_LEGIBLE_RATIO = 0.75
+const MIN_LEGIBLE_RATIO = 0.75
 /** Labels stop growing at this multiple of the usual on-screen size, so they stay on screen when zoomed in far. */
-export const MAX_SCREEN_RATIO = 3
+const MAX_SCREEN_RATIO = 3
+/** In screen pixels per layout pixel: a sea's name has 13 px to 21 px text. */
+const MIN_SEA_NAME_SCREEN_SCALE = 13 / LABEL_LAYOUT.seaNameFontSize
+const MAX_SEA_NAME_SCREEN_SCALE = 21 / LABEL_LAYOUT.seaNameFontSize
 
 /**
  * The label's scale: as large as the country has room for (`fitScale`), so it grows on screen as you zoom in,
@@ -45,10 +48,6 @@ function screenLabelScale(viewBoxWidth: number): number {
 export function seaMarkerScale(pixelsPerUnit: number, fitScale: number): number | null {
    return fitScale * pixelsPerUnit < 1 ? null : 1 / pixelsPerUnit
 }
-
-/** In screen pixels per layout pixel: a sea's name has 13 px to 21 px text. */
-const MIN_SEA_NAME_SCREEN_SCALE = 13 / LABEL_LAYOUT.seaNameFontSize
-const MAX_SEA_NAME_SCREEN_SCALE = 21 / LABEL_LAYOUT.seaNameFontSize
 
 /** The scale of a guessed sea's name, or `null` while it would be too small to read. */
 export function seaNameScale(pixelsPerUnit: number, fitScale: number): number | null {

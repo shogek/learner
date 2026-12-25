@@ -29,7 +29,26 @@ async function renderOpenDialog(closeOnBackdrop = false) {
    return { host: fixture.componentInstance, element }
 }
 
+/** The click counts of the clicks that reach the page behind the dialog. */
+function listenForClicks(): () => number[] {
+   const counts: number[] = []
+   const listener = (event: MouseEvent) => counts.push(event.detail)
+   document.body.addEventListener('click', listener)
+   onTestFinished(() => document.body.removeEventListener('click', listener))
+   return () => counts
+}
+
 describe('ModalDialog', () => {
+   beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+   })
+
+   afterEach(() => {
+      // Ends the wait for a second click, so it does not reach into the next test.
+      vi.runOnlyPendingTimers()
+      vi.useRealTimers()
+   })
+
    it('should open as a modal and report it', async () => {
       // Act
       const { host, element } = await renderOpenDialog()
@@ -108,5 +127,44 @@ describe('ModalDialog', () => {
 
       // Assert
       expect(element.open).toBe(true)
+   })
+
+   it('should stay open on the second click of the double-click that opened it', async () => {
+      // Arrange
+      const { element } = await renderOpenDialog(true)
+
+      // Act
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+
+      // Assert
+      expect(element.open).toBe(true)
+   })
+
+   it('should keep the second click of a double-click from what it uncovers when it closes', async () => {
+      // Arrange
+      const { host } = await renderOpenDialog()
+      const clicks = listenForClicks()
+
+      // Act
+      host.dialog().close()
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+      // Assert
+      expect(clicks()).toEqual([1])
+   })
+
+   it('should let double-clicks through again half a second after it closed', async () => {
+      // Arrange
+      const { host } = await renderOpenDialog()
+      const clicks = listenForClicks()
+
+      // Act
+      host.dialog().close()
+      vi.advanceTimersByTime(500)
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+
+      // Assert
+      expect(clicks()).toEqual([2])
    })
 })

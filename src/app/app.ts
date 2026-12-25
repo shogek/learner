@@ -25,7 +25,6 @@ export class App {
    protected readonly completedCountries = signal(this.savedProgress.countries)
    protected readonly completedSeas = signal(this.savedProgress.seas)
    protected readonly completionModalVisible = signal(false)
-   protected readonly totalCountries = COUNTRY_OPTIONS.length
    protected readonly selectedCountry = computed(() => {
       const code = this.selectedCountryCode()
       return code === null ? null : getCountry(code)
@@ -37,7 +36,7 @@ export class App {
       }),
    )
    protected readonly allCountriesCompleted = computed(
-      () => this.completedResults().length === this.totalCountries,
+      () => this.completedResults().length === COUNTRY_OPTIONS.length,
    )
    protected readonly allSeasCompleted = computed(
       () => Object.keys(this.completedSeas()).length === SEA_OPTIONS.length,
@@ -49,8 +48,8 @@ export class App {
       () => new Set(this.completedResults().map((result) => result.targetCountry.code)),
    )
 
-   protected selectCountry(countryCode: CountryCode): void {
-      if (!this.completedCountries()[countryCode]) {
+   protected selectCountry(countryCode: CountryCode | null): void {
+      if (countryCode === null || !this.completedCountries()[countryCode]) {
          this.selectedCountryCode.set(countryCode)
       }
    }

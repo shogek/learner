@@ -7,21 +7,40 @@ import {
    viewBoxAroundPoint,
 } from './map-view-box'
 
-interface MapGesture {
+/** Where a one-finger or mouse drag, or a two-finger pinch, began: on screen and in the view it started from. */
+type MapGesture = {
    readonly viewBox: MapViewBox
    readonly startX: number
    readonly startY: number
-   readonly startDistance: number
-   readonly anchor: MapPoint
-   readonly pointerCount: 1 | 2
+} & (
+   | { readonly kind: 'pan' }
+   | {
+        readonly kind: 'pinch'
+        readonly startDistance: number
+        /** The map point that stays between the fingers. */
+        readonly anchor: MapPoint
+     }
+)
+
+/** Zoom per pixel scrolled, as a power of e. A mouse wheel notch is about 100 pixels, or a zoom of 1.22. */
+const SCROLL_ZOOM_SPEED = 0.002
+/** Browsers send a trackpad pinch as scrolling with Ctrl held, in far smaller steps. */
+const TRACKPAD_PINCH_ZOOM_SPEED = 0.01
+/** The most that one event zooms: about one mouse wheel notch. */
+const MAX_ZOOM_STEP = 0.2
+/** Firefox can report a mouse wheel notch as 3 lines instead of in pixels. */
+const PIXELS_PER_LINE = 100 / 3
+/** Pointer travel in screen pixels before a press counts as a drag rather than a tap. */
+const DRAG_THRESHOLD_PX = 6
+
+/** What a wheel event multiplies the view's width by, so a trackpad's many small events zoom smoothly. */
+function wheelZoomFactor({ deltaMode, deltaY, ctrlKey }: WheelEvent): number {
+   const pixels = deltaMode === WheelEvent.DOM_DELTA_PIXEL ? deltaY : deltaY * PIXELS_PER_LINE
+   const step = pixels * (ctrlKey ? TRACKPAD_PINCH_ZOOM_SPEED : SCROLL_ZOOM_SPEED)
+   return Math.exp(Math.max(-MAX_ZOOM_STEP, Math.min(MAX_ZOOM_STEP, step)))
 }
 
-export const WHEEL_ZOOM_IN_FACTOR = 0.82
-export const WHEEL_ZOOM_OUT_FACTOR = 1.22
-/** Pointer travel in screen pixels before a press counts as a drag rather than a tap. */
-export const DRAG_THRESHOLD_PX = 6
-
-/** Wheel zoom, one-finger or mouse drag to pan, and two-finger pinch to zoom, on an `<svg>` map. */
+/** Wheel and trackpad zoom, one-finger or mouse drag to pan, and two-finger pinch to zoom, on an `<svg>` map. */
 @Directive({
    selector: 'svg[appMapPanZoom]',
    host: {
@@ -31,33 +50,29 @@ export const DRAG_THRESHOLD_PX = 6
       '(pointermove)': 'moveGesture($event)',
       '(pointerup)': 'releasePointer($event)',
       '(pointercancel)': 'releasePointer($event)',
-      '(click)': 'endDragClick()',
    },
 })
 export class MapPanZoom {
    readonly viewBox = model.required<MapViewBox>()
+   private readonly svg = inject<ElementRef<SVGSVGElement>>(ElementRef).nativeElement
    protected readonly viewBoxAttribute = computed(() => {
       const viewBox = this.viewBox()
       return `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`
    })
-   private readonly svg = inject<ElementRef<SVGSVGElement>>(ElementRef).nativeElement
    private readonly activePointers = new Map<number, MapPoint>()
    private gesture: MapGesture | null = null
    private gestureMoved = false
+   /** The browser fires a click at the end of a drag; the next one is not a tap. */
    private clickEndsDrag = false
 
-   /**
-    * True while the click that the browser fires at the end of a drag is being dispatched.
-    * Tap handlers inside the map should ignore that click; it is reset once the click reaches the `<svg>`.
-    */
-   isDragClick(): boolean {
-      return this.clickEndsDrag
+   constructor() {
+      // In the capture phase, so the click is stopped before it reaches any tap handler inside the map.
+      this.svg.addEventListener('click', (event) => this.stopDragClick(event), { capture: true })
    }
 
    protected zoomAtPointer(event: WheelEvent): void {
       event.preventDefault()
       const rect = this.svg.getBoundingClientRect()
-      const zoomFactor = event.deltaY < 0 ? WHEEL_ZOOM_IN_FACTOR : WHEEL_ZOOM_OUT_FACTOR
       const anchor = clientPointToMap(rect, event.clientX, event.clientY, this.viewBox())
       this.viewBox.set(
          viewBoxAroundPoint(
@@ -65,7 +80,7 @@ export class MapPanZoom {
             anchor,
             event.clientX,
             event.clientY,
-            this.viewBox().width * zoomFactor,
+            this.viewBox().width * wheelZoomFactor(event),
          ),
       )
    }
@@ -96,21 +111,24 @@ export class MapPanZoom {
       }
       this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
 
-      if (this.activePointers.size >= 2) {
-         this.movePinchGesture()
-         return
-      }
-
-      if (this.gesture?.pointerCount === 1) {
+      if (this.gesture?.kind === 'pan') {
          const deltaX = event.clientX - this.gesture.startX
          const deltaY = event.clientY - this.gesture.startY
-         if (Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD_PX) {
-            this.gestureMoved = true
-         }
+         this.gestureMoved ||= Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD_PX
          if (this.gestureMoved) {
-            this.viewBox.set(
-               panViewBox(this.svg.getBoundingClientRect(), this.gesture.viewBox, deltaX, deltaY),
-            )
+            const rect = this.svg.getBoundingClientRect()
+            this.viewBox.set(panViewBox(rect, this.gesture.viewBox, deltaX, deltaY))
+         }
+      } else if (this.gesture?.kind === 'pinch') {
+         const { viewBox, startX, startY, startDistance, anchor } = this.gesture
+         const { x, y, distance } = this.pinch()
+         this.gestureMoved ||=
+            Math.abs(distance - startDistance) > DRAG_THRESHOLD_PX ||
+            Math.hypot(x - startX, y - startY) > DRAG_THRESHOLD_PX
+         if (this.gestureMoved) {
+            const rect = this.svg.getBoundingClientRect()
+            const width = viewBox.width * (startDistance / distance)
+            this.viewBox.set(viewBoxAroundPoint(rect, anchor, x, y, width))
          }
       }
    }
@@ -132,71 +150,37 @@ export class MapPanZoom {
       }
    }
 
-   protected endDragClick(): void {
-      this.clickEndsDrag = false
+   private stopDragClick(event: Event): void {
+      if (this.clickEndsDrag) {
+         event.stopPropagation()
+         this.clickEndsDrag = false
+      }
    }
 
-   private startPanGesture(x: number, y: number): void {
-      const viewBox = this.viewBox()
-      this.gesture = {
-         viewBox,
-         startX: x,
-         startY: y,
-         startDistance: 0,
-         anchor: clientPointToMap(this.svg.getBoundingClientRect(), x, y, viewBox),
-         pointerCount: 1,
-      }
+   private startPanGesture(startX: number, startY: number): void {
+      this.gesture = { kind: 'pan', viewBox: this.viewBox(), startX, startY }
    }
 
    private startPinchGesture(): void {
-      const [first, second] = [...this.activePointers.values()]
-      if (!first || !second) {
-         return
-      }
-      const midpointX = (first.x + second.x) / 2
-      const midpointY = (first.y + second.y) / 2
       const viewBox = this.viewBox()
+      const { x, y, distance } = this.pinch()
       this.gesture = {
+         kind: 'pinch',
          viewBox,
-         startX: midpointX,
-         startY: midpointY,
-         startDistance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
-         anchor: clientPointToMap(this.svg.getBoundingClientRect(), midpointX, midpointY, viewBox),
-         pointerCount: 2,
+         startX: x,
+         startY: y,
+         startDistance: distance,
+         anchor: clientPointToMap(this.svg.getBoundingClientRect(), x, y, viewBox),
       }
    }
 
-   private movePinchGesture(): void {
-      if (!this.gesture || this.gesture.pointerCount !== 2) {
-         return
+   /** The point halfway between the first two fingers, and the distance between them. */
+   private pinch(): MapPoint & { readonly distance: number } {
+      const [first, second] = this.activePointers.values()
+      return {
+         x: (first.x + second.x) / 2,
+         y: (first.y + second.y) / 2,
+         distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
       }
-      const [first, second] = [...this.activePointers.values()]
-      if (!first || !second) {
-         return
-      }
-      const midpointX = (first.x + second.x) / 2
-      const midpointY = (first.y + second.y) / 2
-      const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y))
-      if (
-         Math.abs(distance - this.gesture.startDistance) > DRAG_THRESHOLD_PX ||
-         Math.hypot(midpointX - this.gesture.startX, midpointY - this.gesture.startY) >
-            DRAG_THRESHOLD_PX
-      ) {
-         this.gestureMoved = true
-      }
-      if (!this.gestureMoved) {
-         return
-      }
-
-      const width = this.gesture.viewBox.width * (this.gesture.startDistance / distance)
-      this.viewBox.set(
-         viewBoxAroundPoint(
-            this.svg.getBoundingClientRect(),
-            this.gesture.anchor,
-            midpointX,
-            midpointY,
-            width,
-         ),
-      )
    }
 }

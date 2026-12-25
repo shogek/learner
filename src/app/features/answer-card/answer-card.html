@@ -4,11 +4,10 @@
    [class.name-card]="fact() === LearningFact.Name"
 >
    <div class="card-label-row">
-      <h2 [id]="'answer-card-title-' + fact()">{{ title() }}</h2>
+      <h2>{{ title() }}</h2>
    </div>
    <button
       class="empty-answer"
-      [class.flag-placeholder]="fact() === LearningFact.Flag"
       [class.name-placeholder]="fact() === LearningFact.Name"
       [class.has-choice]="choice() !== null"
       [attr.aria-label]="

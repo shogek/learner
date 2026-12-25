@@ -3,8 +3,7 @@ import { App } from './app'
 import { COUNTRY_OPTIONS } from './features/data/country-options'
 import { SEA_OPTIONS } from './features/data/sea-options'
 
-/** In the name picker's order. */
-const COUNTRY_NAMES = COUNTRY_OPTIONS.map((country) => country.name)
+const NAMES_IN_PICKER_ORDER = COUNTRY_OPTIONS.map((country) => country.name)
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
 async function renderApp(): Promise<ComponentFixture<App>> {
@@ -31,7 +30,7 @@ async function answer(fixture: ComponentFixture<App>, target: string, flag: stri
    await click(fixture, 'button[aria-label="Choose flag"]')
    await click(fixture, `.picker-choice[aria-label="${flag}"]`)
    await click(fixture, 'button[aria-label="Choose country"]')
-   await click(fixture, `.picker-choice:nth-child(${COUNTRY_NAMES.indexOf(name) + 1})`)
+   await click(fixture, `.picker-choice:nth-child(${NAMES_IN_PICKER_ORDER.indexOf(name) + 1})`)
    await click(fixture, '.submit-button')
 }
 
@@ -41,6 +40,10 @@ describe('App', () => {
       await TestBed.configureTestingModule({ imports: [App] }).compileComponents()
    })
 
+   afterEach(() => {
+      vi.restoreAllMocks()
+   })
+
    it('should start with every country unanswered', async () => {
       // Act
       const fixture = await renderApp()
@@ -48,6 +51,33 @@ describe('App', () => {
       // Assert
       expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
       expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY OR SEA TO BEGIN')
+   })
+
+   it('should open a random country when the prompt is clicked', async () => {
+      // Arrange
+      const fixture = await renderApp()
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+
+      // Act
+      await click(fixture, 'button.empty-dock')
+
+      // Assert
+      expect(query(fixture, '[data-country-code="AF"]')?.classList).toContain('selected')
+      expect(query(fixture, '.answer-cards')).not.toBeNull()
+   })
+
+   it('should close the open country when the progress pill picks a sea', async () => {
+      // Arrange
+      const fixture = await renderApp()
+      await click(fixture, '[data-country-code="LT"]')
+      vi.spyOn(Math, 'random').mockReturnValue(0.999)
+
+      // Act
+      await click(fixture, '.progress-pill')
+
+      // Assert
+      expect(query(fixture, '.answer-cards')).toBeNull()
+      expect(query(fixture, '.empty-dock')).not.toBeNull()
    })
 
    it('should save a submitted country and show its result on the map', async () => {

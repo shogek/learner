@@ -17,9 +17,11 @@ Sea areas come from Natural Earth's 1:10m marine polygons (`ne_10m_geography_mar
 
 ## What the script does
 
+`generate-country-boundaries.mjs` holds the country tables and the steps below. It reads the downloads with `shapefile.mjs`, works on outlines with `geometry.mjs` and places labels with `label-fit.mjs`.
+
 1. **Picks the game countries.** `sourceAdminByCode` lists each country by its two-letter code and Natural Earth name. Where Natural Earth has no two-letter ISO code (as for France, Norway, Kosovo and Taiwan), the script uses `ISO_A2_EH` instead. `ukrainianViewCodes` (Russia and Ukraine) take their outline from the Ukrainian point-of-view edition. The script fails if a listed country is missing.
 2. **Adds parts stored separately.** `extraAdminsByCode` adds Åland to Finland, the Baikonur Cosmodrome to Kazakhstan, Hong Kong and Macao to China, and Northern Cyprus, the UN buffer zone and the two British base areas to Cyprus. Natural Earth stores them as their own units. Neighbors trace a shared border through the same points, so the script removes those borders (`dissolve`) and the parts join without a seam.
-3. **Drops remote islands.** `droppedIslandsByCode` leaves Portugal's Azores and Madeira, Spain's Canary Islands and Norway's Jan Mayen off the map: the rule drops Portugal's and Spain's rings west of 12°W and Norway's west of 0°. They would make selecting those countries zoom out over open sea.
+3. **Drops remote islands.** `droppedIslandsWestOf` leaves Portugal's Azores and Madeira, Spain's Canary Islands and Norway's Jan Mayen off the map: the rule drops Portugal's and Spain's rings west of 12°W and Norway's west of 0°. They would make selecting those countries zoom out over open sea.
 4. **Clips to the map bounds.** The map shows 29°W to 150°E and 11.5°S to 72°N. Anything outside is cut off, which is why Russia ends at the northern and eastern edges.
 5. **Projects to map units.** The projection is Mercator, which keeps shapes right at every latitude but draws the north larger. One degree of longitude is 6.02 units, which makes a degree of latitude 10 units at 53°N. With 24 units of padding, the map is 1126 × 754 units.
 6. **Smooths the outlines.** Each ring is simplified (Douglas–Peucker) with a tolerance of 0.18 units: about 2 km at 53°N and 3 km at the equator. This keeps the file small without visible corners at maximum zoom.

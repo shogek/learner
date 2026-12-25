@@ -16,12 +16,18 @@
       </div>
 
       @if (answers()) {
-         <button class="submit-button" type="button" (click)="submitAnswers()">Submit</button>
+         <button class="primary-button submit-button" type="button" (click)="submitAnswers()">
+            Submit
+         </button>
       }
-   } @else if (!allCountriesCompleted()) {
-      <p class="empty-dock">TAP A COUNTRY{{ allSeasCompleted() ? '' : ' OR SEA' }} TO BEGIN</p>
-   } @else if (!allSeasCompleted()) {
-      <p class="empty-dock">GUESS THE SEAS TO FINISH</p>
+   } @else if (prompt()) {
+      <button
+         class="empty-dock"
+         type="button"
+         title="Pick a random one"
+         [textContent]="prompt()"
+         (click)="randomPickRequested.emit()"
+      ></button>
    }
 </section>
 

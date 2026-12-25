@@ -21,14 +21,24 @@ export class AnswerDock {
    readonly allSeasCompleted = input(false)
    readonly unavailableCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
    readonly submitted = output<CountryAnswers>()
+   readonly randomPickRequested = output<void>()
    protected readonly LearningFact = LearningFact
-   protected readonly choices = linkedSignal<CountryChoices>(() => {
-      this.selectedCountry()
-      return {}
+   /** Starts empty again whenever another country is selected. */
+   protected readonly choices = linkedSignal<CountryOption | null, CountryChoices>({
+      source: this.selectedCountry,
+      computation: () => ({}),
    })
    protected readonly answers = computed((): CountryAnswers | null => {
       const { [LearningFact.Flag]: flag, [LearningFact.Name]: name } = this.choices()
       return flag && name ? { [LearningFact.Flag]: flag, [LearningFact.Name]: name } : null
+   })
+
+   /** Shown while no country is selected; `null` once everything is complete. */
+   protected readonly prompt = computed(() => {
+      if (!this.allCountriesCompleted()) {
+         return `TAP A COUNTRY${this.allSeasCompleted() ? '' : ' OR SEA'} TO BEGIN`
+      }
+      return this.allSeasCompleted() ? null : 'GUESS THE SEAS TO FINISH'
    })
 
    protected choose({ fact, country }: CountryChoice): void {

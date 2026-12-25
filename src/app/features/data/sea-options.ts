@@ -18,6 +18,6 @@ export const SEA_OPTIONS: readonly SeaOption[] = Object.entries(SEA_NAMES).map((
    lithuanianName: LITHUANIAN_SEA_NAMES[code as SeaCode],
 }))
 
-export function isSeaCode(value: string): value is SeaCode {
-   return Object.hasOwn(SEA_NAMES, value)
+export function isSeaCode(value: unknown): value is SeaCode {
+   return typeof value === 'string' && Object.hasOwn(SEA_NAMES, value)
 }

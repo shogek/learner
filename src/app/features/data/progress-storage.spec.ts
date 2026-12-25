@@ -78,6 +78,22 @@ describe('progress storage', () => {
       expect(progress).toEqual({ countries: {}, seas: {} })
    })
 
+   it('should start without progress, and not fail to save, when the browser blocks storage', () => {
+      // Arrange
+      const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+         throw new DOMException('Access is denied for this document.', 'SecurityError')
+      })
+      onTestFinished(() => storage.mockRestore())
+
+      // Act
+      const progress = loadProgress()
+
+      // Assert
+      expect(progress).toEqual({ countries: {}, seas: {} })
+      expect(() => saveProgress({ countries: {}, seas: { baltic: 'baltic' } })).not.toThrow()
+      expect(() => clearProgress()).not.toThrow()
+   })
+
    it('should clear only the game progress', () => {
       // Arrange
       localStorage.setItem('other-app', 'keep')

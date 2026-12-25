@@ -1,7 +1,7 @@
-import { Component, signal, viewChild } from '@angular/core'
+import { Component, signal } from '@angular/core'
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
 import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
-import { MapPanZoom, WHEEL_ZOOM_IN_FACTOR } from './map-pan-zoom'
+import { MapPanZoom } from './map-pan-zoom'
 import { clampViewBox, clientPointToMap, type MapViewBox } from './map-view-box'
 
 // Same aspect ratio as the map, so at full view 1 map unit = 1 pixel.
@@ -16,20 +16,13 @@ const RECT = {
    imports: [MapPanZoom],
    template: `
       <svg appMapPanZoom [(viewBox)]="viewBox">
-         <g class="country" (click)="countTapUnlessDragged()"></g>
+         <g class="country" (click)="countryTaps = countryTaps + 1"></g>
       </svg>
    `,
 })
 class TestHost {
    readonly viewBox = signal<MapViewBox>(COUNTRY_MAP_VIEWBOX)
-   readonly panZoom = viewChild.required(MapPanZoom)
    countryTaps = 0
-
-   countTapUnlessDragged(): void {
-      if (!this.panZoom().isDragClick()) {
-         this.countryTaps++
-      }
-   }
 }
 
 /** jsdom has no PointerEvent; a MouseEvent with the pointer fields is enough for the directive. */
@@ -39,11 +32,20 @@ function dispatchPointer(target: Element, type: string, x: number, y: number, po
    target.dispatchEvent(event)
 }
 
+/** How much of the view's width is left after zooming in by one mouse wheel notch. */
+const NOTCH_ZOOM_IN = Math.exp(-0.2)
+
+function scroll(fixture: ComponentFixture<TestHost>, event: WheelEventInit): void {
+   getSvg(fixture).dispatchEvent(
+      new WheelEvent('wheel', { clientX: 100, clientY: 100, cancelable: true, ...event }),
+   )
+}
+
 function getSvg(fixture: ComponentFixture<TestHost>): SVGSVGElement {
    return fixture.nativeElement.querySelector('svg')
 }
 
-function getCountry(fixture: ComponentFixture<TestHost>): Element {
+function getCountryShape(fixture: ComponentFixture<TestHost>): Element {
    return fixture.nativeElement.querySelector('.country')
 }
 
@@ -71,21 +73,63 @@ describe('MapPanZoom', () => {
       )
    })
 
-   it('should zoom in around the pointer on wheel up', async () => {
+   it('should zoom in around the pointer on one mouse wheel notch up', async () => {
       // Arrange
       const fixture = await renderHost()
 
       // Act
-      getSvg(fixture).dispatchEvent(
-         new WheelEvent('wheel', { deltaY: -1, clientX: 100, clientY: 100, cancelable: true }),
-      )
+      scroll(fixture, { deltaY: -100 })
 
       // Assert
       const viewBox = fixture.componentInstance.viewBox()
       const pointUnderPointer = clientPointToMap(RECT, 100, 100, viewBox)
-      expect(viewBox.width).toBeCloseTo(COUNTRY_MAP_VIEWBOX.width * WHEEL_ZOOM_IN_FACTOR)
+      expect(viewBox.width).toBeCloseTo(COUNTRY_MAP_VIEWBOX.width * NOTCH_ZOOM_IN)
       expect(pointUnderPointer.x).toBeCloseTo(100)
       expect(pointUnderPointer.y).toBeCloseTo(100)
+   })
+
+   it.each([
+      ['many small trackpad events as one event of their total', 10, { deltaY: -10 }],
+      ['a notch that Firefox reports in lines', 1, { deltaY: -3, deltaMode: 1 }],
+      ['a notch of a coarser mouse wheel, as no single event zooms further', 1, { deltaY: -500 }],
+   ])('should zoom by %s', async (_, count, event) => {
+      // Arrange
+      const fixture = await renderHost()
+
+      // Act
+      for (let index = 0; index < count; index++) {
+         scroll(fixture, event)
+      }
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(
+         COUNTRY_MAP_VIEWBOX.width * NOTCH_ZOOM_IN,
+      )
+   })
+
+   it('should zoom faster by a trackpad pinch, whose events are smaller', async () => {
+      // Arrange
+      const fixture = await renderHost()
+
+      // Act
+      scroll(fixture, { deltaY: -20, ctrlKey: true })
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(
+         COUNTRY_MAP_VIEWBOX.width * NOTCH_ZOOM_IN,
+      )
+   })
+
+   it('should not zoom when scrolled sideways', async () => {
+      // Arrange
+      const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
+      const fixture = await renderHost(start)
+
+      // Act
+      scroll(fixture, { deltaX: 60, deltaY: 0 })
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(start.width)
    })
 
    it('should pan the map when dragged', async () => {
@@ -130,10 +174,10 @@ describe('MapPanZoom', () => {
       expect(fixture.componentInstance.viewBox().width).toBeCloseTo(COUNTRY_MAP_VIEWBOX.width / 2)
    })
 
-   it('should flag the click that ends a drag so taps can ignore it', async () => {
+   it('should stop the click that ends a drag before it counts as a tap', async () => {
       // Arrange
       const fixture = await renderHost()
-      const country = getCountry(fixture)
+      const country = getCountryShape(fixture)
       dispatchPointer(country, 'pointerdown', 100, 100)
       dispatchPointer(country, 'pointermove', 150, 100)
       dispatchPointer(country, 'pointerup', 150, 100)
@@ -148,7 +192,7 @@ describe('MapPanZoom', () => {
    it('should let a tap through after a drag', async () => {
       // Arrange
       const fixture = await renderHost()
-      const country = getCountry(fixture)
+      const country = getCountryShape(fixture)
       dispatchPointer(country, 'pointerdown', 100, 100)
       dispatchPointer(country, 'pointermove', 150, 100)
       dispatchPointer(country, 'pointerup', 150, 100)

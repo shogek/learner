@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
-import { searchable } from '../../shared/searchable'
+import { SearchField } from '../../shared/search-field'
+import { filterByName } from '../../shared/filter-by-name'
 import { type CompletedSeas, SEA_OPTIONS, type SeaCode } from '../data/sea-options'
 
 export interface SeaGuess {
@@ -10,10 +11,10 @@ export interface SeaGuess {
 
 /** Full-screen picker of every sea, in a searchable list. Choosing a name is the guess: there is no submit step. */
 @Component({
-   imports: [ModalDialog],
+   imports: [ModalDialog, SearchField],
    selector: 'app-sea-picker',
    templateUrl: './sea-picker.html',
-   styleUrl: '../country-picker/country-picker.css',
+   styleUrl: '../../shared/picker.css',
 })
 export class SeaPicker {
    readonly completedSeas = input<CompletedSeas>({})
@@ -21,12 +22,7 @@ export class SeaPicker {
    private readonly dialog = viewChild.required(ModalDialog)
    protected readonly openSea = signal<SeaCode | null>(null)
    protected readonly query = signal('')
-   protected readonly matchingSeas = computed(() => {
-      const query = searchable(this.query().trim())
-      return SEA_OPTIONS.filter((sea) =>
-         [sea.name, sea.lithuanianName].some((name) => searchable(name).includes(query)),
-      )
-   })
+   protected readonly matchingSeas = computed(() => filterByName(SEA_OPTIONS, this.query()))
 
    open(sea: SeaCode): void {
       this.query.set('')

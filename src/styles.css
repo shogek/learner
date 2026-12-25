@@ -40,6 +40,8 @@
    /* Map sea, land and outlines */
    --sea: #d7e6e3;
    --sea-border: #c6d9d5;
+   --land: #c2c6c4;
+   --land-stroke: #49675f;
    --land-context: #d6d8d5;
    --land-hover: #d1d4d2;
    --context-name: #5d6b67;
@@ -96,6 +98,28 @@ input,
 textarea,
 select {
    font: inherit;
+}
+
+/* The full-width button that moves the game on: Submit and Restart. */
+.primary-button {
+   min-height: 52px;
+   color: var(--surface);
+   background: var(--primary);
+   border: 1px solid var(--primary-dark);
+   border-radius: 14px;
+   box-shadow: 0 7px 18px var(--primary-shadow);
+   font-size: 1.12rem;
+   font-weight: 720;
+   cursor: pointer;
+}
+
+.primary-button:hover {
+   background: var(--primary-dark);
+}
+
+.primary-button:focus-visible {
+   outline: 3px solid var(--focus-accent);
+   outline-offset: 3px;
 }
 
 ::selection {

@@ -157,6 +157,5 @@
 @media (prefers-reduced-motion: reduce) {
    .confetti-piece {
       display: none;
-      animation: none;
    }
 }

@@ -19,7 +19,6 @@ async function renderModal() {
    fixture.componentInstance.dismissed.subscribe(() => dismissals++)
    fixture.componentRef.setInput('results', RESULTS)
    fixture.componentRef.setInput('completedSeas', { baltic: 'baltic', black: 'red', red: 'red' })
-   fixture.componentRef.setInput('totalCountries', 3)
    await fixture.whenStable()
    return { fixture, dismissals: () => dismissals }
 }

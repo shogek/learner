@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
-import { searchable } from '../../shared/searchable'
+import { SearchField } from '../../shared/search-field'
+import { filterByName } from '../../shared/filter-by-name'
 import { CountryFlag } from '../country-flag/country-flag'
 import {
    COUNTRY_OPTIONS,
@@ -17,10 +18,10 @@ export interface CountryChoice {
 
 /** Full-screen picker of every catalog country: flags in a shuffled grid, or names in a searchable list. */
 @Component({
-   imports: [CountryFlag, ModalDialog],
+   imports: [CountryFlag, ModalDialog, SearchField],
    selector: 'app-country-picker',
    templateUrl: './country-picker.html',
-   styleUrl: './country-picker.css',
+   styleUrls: ['../../shared/picker.css', './country-picker.css'],
 })
 export class CountryPicker {
    readonly choices = input<CountryChoices>({})
@@ -31,12 +32,9 @@ export class CountryPicker {
    protected readonly openFact = signal<LearningFact | null>(null)
    protected readonly flagOrder = signal<readonly CountryOption[]>(COUNTRY_OPTIONS)
    protected readonly query = signal('')
-   protected readonly matchingNames = computed(() => {
-      const query = searchable(this.query().trim())
-      return COUNTRY_OPTIONS.filter((country) =>
-         [country.name, country.lithuanianName].some((name) => searchable(name).includes(query)),
-      )
-   })
+   protected readonly matchingCountries = computed(() =>
+      filterByName(COUNTRY_OPTIONS, this.query()),
+   )
 
    open(fact: LearningFact): void {
       if (this.dialog().isOpen()) {

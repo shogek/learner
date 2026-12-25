@@ -149,12 +149,12 @@ describe('CountryPicker', () => {
 
    it('should shuffle the flags each time the picker opens', async () => {
       // Arrange
-      // 0.99 swaps every flag with itself, so the reopened picker shows the catalog order.
       const random = vi.spyOn(Math, 'random').mockReturnValue(0)
       const { fixture } = await renderPicker(LearningFact.Flag)
       const firstOrder = choiceLabels(fixture)
       query(fixture, '.close-picker')?.click()
       await fixture.whenStable()
+      // Swaps every flag with itself, so the reopened picker shows the catalog order.
       random.mockReturnValue(0.99)
 
       // Act

@@ -25,46 +25,27 @@
       <div class="completion-emblem" aria-hidden="true">✓</div>
       <h1 id="completion-title" tabindex="-1" autofocus>Map complete!</h1>
       <p class="completion-copy">
-         You finished all {{ totalCountries() }} countries and
-         {{ seaScore().right + seaScore().wrong }} seas.
+         You finished all {{ results().length }} countries and {{ seaGuesses().length }} seas.
       </p>
 
       <div class="score-grid">
-         <section class="score-category" aria-labelledby="flag-score-title">
-            <h2 id="flag-score-title">Flags</h2>
-            <div class="score-line is-right">
-               <span class="score-number">{{ scores()[LearningFact.Flag].right }}</span>
-               <span>right</span>
-            </div>
-            <div class="score-line is-wrong">
-               <span class="score-number">{{ scores()[LearningFact.Flag].wrong }}</span>
-               <span>wrong</span>
-            </div>
-         </section>
-
-         <section class="score-category" aria-labelledby="country-score-title">
-            <h2 id="country-score-title">Country names</h2>
-            <div class="score-line is-right">
-               <span class="score-number">{{ scores()[LearningFact.Name].right }}</span>
-               <span>right</span>
-            </div>
-            <div class="score-line is-wrong">
-               <span class="score-number">{{ scores()[LearningFact.Name].wrong }}</span>
-               <span>wrong</span>
-            </div>
-         </section>
-
-         <section class="score-category sea-score" aria-labelledby="sea-score-title">
-            <h2 id="sea-score-title">Seas</h2>
-            <div class="score-line is-right">
-               <span class="score-number">{{ seaScore().right }}</span>
-               <span>right</span>
-            </div>
-            <div class="score-line is-wrong">
-               <span class="score-number">{{ seaScore().wrong }}</span>
-               <span>wrong</span>
-            </div>
-         </section>
+         @for (score of scores(); track score.id) {
+            <section
+               class="score-category"
+               [class.sea-score]="score.id === 'sea'"
+               [attr.aria-labelledby]="score.id + '-score-title'"
+            >
+               <h2 [id]="score.id + '-score-title'">{{ score.title }}</h2>
+               <div class="score-line is-right">
+                  <span class="score-number">{{ score.right }}</span>
+                  <span>right</span>
+               </div>
+               <div class="score-line is-wrong">
+                  <span class="score-number">{{ score.wrong }}</span>
+                  <span>wrong</span>
+               </div>
+            </section>
+         }
       </div>
    </section>
 </dialog>

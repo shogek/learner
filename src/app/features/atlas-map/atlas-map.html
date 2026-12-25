@@ -3,7 +3,7 @@
       <app-map-progress-pill
          [completedCount]="completedCount()"
          [totalCount]="totalCount"
-         (activate)="focusNextIncomplete()"
+         (activate)="focusRandomIncomplete()"
       />
       <app-restart-pill [disabled]="completedCount() === 0" (confirmed)="restartRequested.emit()" />
    </div>
@@ -42,9 +42,8 @@
                <stop offset="1" stop-color="#cbdedb" />
             </radialGradient>
          </defs>
-         <!-- Far past the map's edges, so the strips a tall or wide screen shows around the map look the same. -->
-         <rect x="-2000" y="-2000" width="5126" height="4754" fill="url(#sea-light)" />
-         <rect x="-2000" y="-2000" width="5126" height="4754" fill="url(#map-grid)" />
+         <path [attr.d]="seaPath" fill="url(#sea-light)" />
+         <path [attr.d]="seaPath" fill="url(#map-grid)" />
          <g id="sea-waves" fill="none" stroke="#8eaaa4" stroke-opacity=".2" stroke-width="1.4">
             <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
             <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
@@ -56,15 +55,7 @@
          </g>
          <use href="#sea-waves" y="400" />
 
-         <path
-            class="context-shape"
-            [attr.d]="unlabeledLandPath"
-            stroke="#49675f"
-            stroke-width="1"
-            stroke-linejoin="round"
-            fill-rule="evenodd"
-            aria-hidden="true"
-         />
+         <path class="context-shape" [attr.d]="unlabeledLandPath" aria-hidden="true" />
 
          @for (region of contextRegions; track region.name) {
             <g
@@ -72,14 +63,7 @@
                role="img"
                [attr.aria-label]="region.name + ', not in the game'"
             >
-               <path
-                  class="context-shape"
-                  [attr.d]="region.path"
-                  stroke="#49675f"
-                  stroke-width="1"
-                  stroke-linejoin="round"
-                  fill-rule="evenodd"
-               />
+               <path class="context-shape" [attr.d]="region.path" />
             </g>
          }
 
@@ -88,7 +72,6 @@
             @let flagCorrect = result?.correct?.[LearningFact.Flag];
             @let nameCorrect = result?.correct?.[LearningFact.Name];
             <g
-               #countryTarget
                class="country-target"
                [attr.data-country-code]="country.code"
                [class.selected]="selectedCountryCode() === country.code"
@@ -99,9 +82,9 @@
                [attr.tabindex]="result ? -1 : 0"
                [attr.aria-label]="accessibleCountryName(country.code)"
                [attr.aria-pressed]="result ? null : selectedCountryCode() === country.code"
-               (click)="selectCountryUnlessDragged(country.code)"
-               (keydown.enter)="activateFromKeyboard($event, country.code)"
-               (keydown.space)="activateFromKeyboard($event, country.code)"
+               (click)="selectCountry(country.code)"
+               (keydown.enter)="selectCountryFromKeyboard($event, country.code)"
+               (keydown.space)="selectCountryFromKeyboard($event, country.code)"
             >
                @if (country.isScattered) {
                   <rect
@@ -113,28 +96,21 @@
                      rx="3"
                   />
                }
-               <path
-                  class="country-shape"
-                  [attr.d]="country.path"
-                  fill="#c2c6c4"
-                  stroke="#49675f"
-                  stroke-width="1"
-                  stroke-linejoin="round"
-                  fill-rule="evenodd"
-               />
+               <path class="country-shape" [attr.d]="country.path" />
             </g>
          }
 
          <!-- Above every country, so a label that extends over its borders is not painted over. -->
          @for (region of contextRegions; track region.name) {
-            @let layout = labelLayouts().get(region) ?? null;
+            @let transform = regionLabelTransform(region);
             @let boxWidth = labelBoxWidth(region);
             <g
                class="context-label"
-               [attr.transform]="labelTransform(layout)"
-               [style.visibility]="layout === null ? 'hidden' : null"
+               [attr.transform]="transform"
+               [style.visibility]="transform === null ? 'hidden' : null"
                aria-hidden="true"
             >
+               <!-- Centred on the label's spot, and taller than any label. -->
                <foreignObject [attr.x]="boxWidth / -2" y="-40" [attr.width]="boxWidth" height="80">
                   <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
                      <div class="context-name">
@@ -149,12 +125,12 @@
             @if (result) {
                @let flagCorrect = result.correct[LearningFact.Flag];
                @let nameCorrect = result.correct[LearningFact.Name];
-               @let layout = labelLayouts().get(country) ?? null;
+               @let transform = regionLabelTransform(country);
                @let boxWidth = labelBoxWidth(country);
                <g
                   class="country-answer-label"
-                  [attr.transform]="labelTransform(layout)"
-                  [style.visibility]="layout === null ? 'hidden' : null"
+                  [attr.transform]="transform"
+                  [style.visibility]="transform === null ? 'hidden' : null"
                   aria-hidden="true"
                >
                   <foreignObject
@@ -176,7 +152,7 @@
                               />
                            </div>
                            <div
-                              class="country-label-card country-name-card"
+                              class="country-label-card"
                               [class.answer-correct]="nameCorrect"
                               [class.answer-wrong]="!nameCorrect"
                            >
@@ -193,25 +169,18 @@
 
          @for (sea of seaMarkers(); track sea.geometry.code) {
             <g
-               #seaTarget
                class="sea-marker"
                [class.guessed]="sea.guessed"
                [class.answer-correct]="sea.guessed && sea.correct"
                [class.answer-wrong]="sea.guessed && !sea.correct"
                [class.too-small]="!sea.shown"
                [attr.data-sea-code]="sea.geometry.code"
-               [attr.transform]="labelTransform(sea.layout)"
+               [attr.transform]="sea.transform"
                [attr.role]="sea.guessed ? 'img' : 'button'"
                [attr.tabindex]="sea.guessed ? -1 : 0"
                [attr.aria-haspopup]="sea.guessed ? null : 'dialog'"
-               [attr.aria-label]="
-                  sea.guessed
-                     ? sea.name +
-                       ' completed. Your guess was ' +
-                       (sea.correct ? 'correct.' : 'incorrect.')
-                     : 'Guess sea: ' + sea.name
-               "
-               (click)="requestSeaUnlessDragged(sea.geometry)"
+               [attr.aria-label]="sea.accessibleName"
+               (click)="requestSea(sea.geometry)"
                (keydown.enter)="requestSeaFromKeyboard($event, sea.geometry)"
                (keydown.space)="requestSeaFromKeyboard($event, sea.geometry)"
                (focus)="revealFocusedSea(sea.geometry, sea.shown)"

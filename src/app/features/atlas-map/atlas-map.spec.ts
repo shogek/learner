@@ -21,7 +21,7 @@ const NAME_WRONG = evaluateAnswers(LV, { [LearningFact.Flag]: LV, [LearningFact.
 
 async function renderMap(completedResults: readonly CountryAnswerResult[] = []) {
    const fixture = TestBed.createComponent(AtlasMap)
-   const selected: CountryCode[] = []
+   const selected: (CountryCode | null)[] = []
    let restarts = 0
    fixture.componentInstance.countrySelected.subscribe((code) => selected.push(code))
    fixture.componentInstance.restartRequested.subscribe(() => restarts++)
@@ -48,6 +48,11 @@ function renderOnPhone(fixture: ComponentFixture<AtlasMap>): HTMLElement {
 function getViewBox(svg: HTMLElement): MapViewBox {
    const [x, y, width, height] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number)
    return { x, y, width, height }
+}
+
+/** Makes the next random pick land on this position in the incomplete countries followed by the unguessed seas. */
+function pickPosition(position: number, incompleteCount: number): void {
+   vi.spyOn(Math, 'random').mockReturnValue((position + 0.5) / incompleteCount)
 }
 
 function getGeometry(code: CountryCode) {
@@ -84,7 +89,7 @@ describe('AtlasMap', () => {
       const { fixture } = await renderMap()
       const svg = renderOnPhone(fixture)
       for (let step = 0; step < 25; step++) {
-         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, clientX: 195, clientY: 400 }))
+         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 195, clientY: 400 }))
       }
       await fixture.whenStable()
 
@@ -231,8 +236,7 @@ describe('AtlasMap', () => {
 
    it('should size a label box to the label, so a long name is not cut off', async () => {
       // Arrange
-      const lithuania = COUNTRY_MAP_GEOMETRIES.find((country) => country.code === 'LT')
-      const boxWidth = Math.ceil(lithuania?.label.width ?? Number.NaN) + 2
+      const boxWidth = Math.ceil(getGeometry('LT').label.width) + 2
 
       // Act
       const { fixture } = await renderMap([BOTH_CORRECT])
@@ -280,7 +284,7 @@ describe('AtlasMap', () => {
       )
    })
 
-   it('should select the first incomplete country when the progress pill is activated', async () => {
+   it('should select a random incomplete country when the progress pill is activated', async () => {
       // Arrange
       const { fixture, selected } = await renderMap([
          evaluateAnswers(COUNTRY_OPTIONS[0], {
@@ -288,6 +292,21 @@ describe('AtlasMap', () => {
             [LearningFact.Name]: COUNTRY_OPTIONS[0],
          }),
       ])
+      pickPosition(4, 117)
+
+      // Act
+      query(fixture, 'app-map-progress-pill button').click()
+
+      // Assert
+      expect(selected).toEqual([COUNTRY_OPTIONS[5].code])
+   })
+
+   it('should not pick the country that is already selected', async () => {
+      // Arrange
+      const { fixture, selected } = await renderMap()
+      fixture.componentRef.setInput('selectedCountryCode', COUNTRY_OPTIONS[0].code)
+      await fixture.whenStable()
+      pickPosition(0, 117)
 
       // Act
       query(fixture, 'app-map-progress-pill button').click()
@@ -422,20 +441,55 @@ describe('AtlasMap', () => {
          expect(getViewBox(svg).width).toBeLessThan(100)
       })
 
-      it('should move the progress pill on to the seas once every country is complete', async () => {
+      it('should deselect the country and show the sea when a random pick lands on a sea', async () => {
          // Arrange
-         const { fixture, selected } = await renderMap(ALL_COUNTRIES)
+         const { fixture, selected } = await renderMap()
          renderOnPhone(fixture)
-         fixture.componentRef.setInput('completedSeas', { [SEA_OPTIONS[0].code]: 'black' })
+         fixture.componentRef.setInput('selectedCountryCode', 'LT')
          await fixture.whenStable()
+         pickPosition(88 + 1, 117)
 
          // Act
          query(fixture, 'app-map-progress-pill button').click()
          await fixture.whenStable()
 
          // Assert
-         expect(selected).toEqual([])
+         expect(selected).toEqual([null])
+         expect(document.activeElement).toBe(seaTarget(fixture, SEA_OPTIONS[1].code))
          expect(seaTarget(fixture, SEA_OPTIONS[1].code).classList).not.toContain('too-small')
+      })
+
+      it('should pick only unguessed seas once every country is complete', async () => {
+         // Arrange
+         const { fixture } = await renderMap(ALL_COUNTRIES)
+         renderOnPhone(fixture)
+         fixture.componentRef.setInput('completedSeas', { [SEA_OPTIONS[0].code]: 'black' })
+         await fixture.whenStable()
+         pickPosition(2, 28)
+
+         // Act
+         query(fixture, 'app-map-progress-pill button').click()
+         await fixture.whenStable()
+
+         // Assert
+         expect(document.activeElement).toBe(seaTarget(fixture, SEA_OPTIONS[3].code))
+      })
+
+      it('should stay on the selected country when it is the only one left', async () => {
+         // Arrange
+         const { fixture, selected } = await renderMap(ALL_COUNTRIES.slice(1))
+         fixture.componentRef.setInput('selectedCountryCode', COUNTRY_OPTIONS[0].code)
+         fixture.componentRef.setInput(
+            'completedSeas',
+            Object.fromEntries(SEA_OPTIONS.map(({ code }) => [code, code])),
+         )
+         await fixture.whenStable()
+
+         // Act
+         query(fixture, 'app-map-progress-pill button').click()
+
+         // Assert
+         expect(selected).toEqual([])
       })
    })
 })

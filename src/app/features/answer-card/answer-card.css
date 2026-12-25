@@ -27,7 +27,6 @@
    background: var(--empty-bg);
    border: 1px solid var(--empty-border);
    border-radius: 10px;
-   font-family: inherit;
    font-size: 0.83rem;
    text-align: left;
    cursor: pointer;
@@ -37,24 +36,20 @@
       box-shadow 160ms ease;
 }
 
-.empty-answer:not(:disabled):hover {
-   background: var(--empty-bg-hover);
-   border-color: var(--border-green);
-}
-
 .empty-answer:focus-visible {
    outline: 3px solid var(--focus-ring);
    outline-offset: 3px;
-}
-
-.empty-answer:disabled {
-   cursor: default;
 }
 
 .empty-answer.has-choice {
    color: #374c44;
    background: var(--surface);
    border-color: #b9c9b9;
+}
+
+.empty-answer:hover {
+   background: var(--empty-bg-hover);
+   border-color: var(--border-green);
 }
 
 .empty-answer svg {

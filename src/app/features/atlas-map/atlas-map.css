@@ -35,8 +35,6 @@
    position: relative;
    flex: 1;
    min-height: 0;
-   overflow: hidden;
-   background: #d6e5e2;
    touch-action: none;
 }
 
@@ -54,9 +52,17 @@
    -webkit-tap-highlight-color: transparent;
 }
 
-.country-shape {
+.country-shape,
+.context-shape {
+   fill-rule: evenodd;
+   stroke: var(--land-stroke);
+   stroke-linejoin: round;
    /* Keeps outlines the same on-screen width at every zoom level. */
    vector-effect: non-scaling-stroke;
+}
+
+.country-shape {
+   fill: var(--land);
    transition:
       fill 180ms ease,
       stroke 180ms ease,
@@ -113,17 +119,13 @@
    stroke-dasharray: 8 5;
 }
 
-.country-answer-label {
+.country-answer-label,
+.context-label {
    pointer-events: none;
 }
 
 .context-shape {
-   vector-effect: non-scaling-stroke;
    fill: var(--land-context);
-}
-
-.context-label {
-   pointer-events: none;
 }
 
 .context-name {
@@ -157,10 +159,8 @@
    display: flex;
    flex: 0 0 auto;
    height: var(--label-card-height);
-   min-width: 0;
    align-items: center;
    justify-content: center;
-   gap: 4px;
    overflow: hidden;
    padding: 0 var(--label-card-padding-x);
    border: var(--label-card-border-width) solid;
@@ -225,7 +225,8 @@
    fill: var(--empty-bg-hover);
 }
 
-.sea-marker:focus-visible .marker-disc {
+/* After a tap too, so the player sees which sea a random pick landed on. */
+.sea-marker:focus .marker-disc {
    stroke: var(--ink);
    stroke-width: 4;
 }

@@ -23,7 +23,7 @@ describe('MapProgressPill', () => {
       // Assert
       expect(getButton(fixture).textContent?.trim()).toBe('3 / 45 COMPLETE')
       expect(getButton(fixture).getAttribute('aria-label')).toBe(
-         '3 of 45 countries and seas complete. Focus the next incomplete one.',
+         '3 of 45 countries and seas complete. Pick a random incomplete one.',
       )
    })
 

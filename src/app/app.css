@@ -16,27 +16,6 @@
       max(14px, env(safe-area-inset-bottom));
 }
 
-.restart-button {
-   min-height: 52px;
-   color: var(--surface);
-   background: var(--primary);
-   border: 1px solid var(--primary-dark);
-   border-radius: 14px;
-   box-shadow: 0 7px 18px var(--primary-shadow);
-   font-size: 1.12rem;
-   font-weight: 720;
-   cursor: pointer;
-}
-
-.restart-button:hover {
-   background: var(--primary-dark);
-}
-
-.restart-button:focus-visible {
-   outline: 3px solid var(--focus-accent);
-   outline-offset: 3px;
-}
-
 @media (max-width: 420px) {
    .experience {
       gap: 11px;
