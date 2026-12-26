@@ -1,10 +1,10 @@
 import { Component, signal, viewChild } from '@angular/core'
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
+import { COUNTRY_MAP_VIEWBOX } from '@features/data/country-boundaries'
 import { MapPanZoom } from './map-pan-zoom'
 import { clampViewBox, clientPointToMap, type MapViewBox } from './map-view-box'
 
-// Same aspect ratio as the map, so at full view 1 map unit = 1 pixel.
+/** Same aspect ratio as the map, so at full view 1 map unit = 1 pixel. */
 const RECT = {
    left: 0,
    top: 0,

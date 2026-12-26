@@ -1,6 +1,6 @@
 import { type ComponentFixture } from '@angular/core/testing'
-import { choice, collect, get, getAll, query, render, setInputs, tap } from '../../../test-helpers'
-import { getCountry, LearningFact } from '../data/country-options'
+import { getCountry, LearningFact } from '@features/data/country-options'
+import { choice, collect, get, getAll, query, render, setInputs, tap } from '@test-helpers'
 import { AnswerDock } from './answer-dock'
 
 async function choose(fixture: ComponentFixture<AnswerDock>, card: string, name: string) {
@@ -14,7 +14,7 @@ describe('AnswerDock', () => {
       ['TAP A COUNTRY', { allSeasCompleted: true }],
       ['TAP A SEA TO FINISH', { allCountriesCompleted: true }],
    ])(
-      'should say "%s" and offer a random one while no country is selected',
+      'should say only "%s" while no country is selected, and pick a random one on a tap',
       async (text, inputs) => {
          // Arrange
          const fixture = await render(AnswerDock, inputs)
@@ -24,10 +24,7 @@ describe('AnswerDock', () => {
          await tap(fixture, '.empty-dock')
 
          // Assert
-         expect(getAll(fixture, '.empty-dock > *').map((line) => line.textContent)).toEqual([
-            text,
-            'or tap here for a random one',
-         ])
+         expect(get(fixture, '.empty-dock').textContent?.trim()).toBe(text)
          expect(randomPicks).toHaveLength(1)
       },
    )

@@ -1,21 +1,12 @@
 import { type ComponentFixture } from '@angular/core/testing'
 import {
-   collect,
-   get,
-   getAll,
-   query,
-   render,
-   resultOf,
-   setInputs,
-   tap,
-} from '../../../test-helpers'
-import {
    COUNTRY_MAP_GEOMETRIES,
    COUNTRY_MAP_VIEWBOX,
    SEA_MAP_GEOMETRIES,
-} from '../data/country-boundaries'
-import { type CountryCode, COUNTRY_OPTIONS } from '../data/country-options'
-import { type SeaCode } from '../data/sea-options'
+} from '@features/data/country-boundaries'
+import { type CountryCode, COUNTRY_OPTIONS } from '@features/data/country-options'
+import { type SeaCode } from '@features/data/sea-options'
+import { collect, get, getAll, query, render, resultOf, setInputs, tap } from '@test-helpers'
 import { AtlasMap } from './atlas-map'
 import { AREA_PADDING_PX, clientPointToMap, type MapViewBox } from './map-view-box'
 

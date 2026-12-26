@@ -25,8 +25,7 @@
       </button>
    } @else if (prompt(); as prompt) {
       <button class="empty-dock" type="button" (click)="randomPickRequested.emit()">
-         <span>{{ prompt }}</span>
-         <span class="random-hint">or tap here for a random one</span>
+         {{ prompt }}
       </button>
    }
 </section>

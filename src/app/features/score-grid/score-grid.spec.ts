@@ -1,4 +1,4 @@
-import { getAll, render, resultOf } from '../../../test-helpers'
+import { getAll, render, resultOf } from '@test-helpers'
 import { ScoreGrid } from './score-grid'
 
 describe('ScoreGrid', () => {

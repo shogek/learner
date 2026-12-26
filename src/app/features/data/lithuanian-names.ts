@@ -1,9 +1,10 @@
 import { type CountryCode } from './country-options'
 import { type SeaCode } from './sea-options'
 
-// Shown only in the pickers, so unlike the English names these do not affect the generated map labels.
-// See docs/map-data.md for the sources.
-
+/**
+ * Shown only in the pickers, so unlike the English names these do not affect the generated map labels.
+ * See docs/map-data.md for the sources.
+ */
 export const LITHUANIAN_COUNTRY_NAMES: Readonly<Record<CountryCode, string>> = {
    AF: 'Afganistanas',
    AL: 'Albanija',
@@ -96,6 +97,7 @@ export const LITHUANIAN_COUNTRY_NAMES: Readonly<Record<CountryCode, string>> = {
    YE: 'Jemenas',
 }
 
+/** Shown only in the pickers, like LITHUANIAN_COUNTRY_NAMES. See docs/map-data.md for the sources. */
 export const LITHUANIAN_SEA_NAMES: Readonly<Record<SeaCode, string>> = {
    adriatic: 'Adrijos jūra',
    aegean: 'Egėjo jūra',

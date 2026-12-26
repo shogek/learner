@@ -1,12 +1,14 @@
 import { Component, input, output, viewChild } from '@angular/core'
-import { ModalDialog } from '../../shared/modal-dialog'
+import { RestartIcon } from '@icons/restart-icon'
+import { ModalDialog } from '@shared/modal-dialog'
+import { Pill } from '@shared/pill'
 
 /** Opens a dialog that starts the game over or, after wrong guesses, lets the player retry only those. */
 @Component({
-   imports: [ModalDialog],
+   imports: [ModalDialog, Pill, RestartIcon],
    selector: 'app-restart-pill',
    templateUrl: './restart-pill.html',
-   styleUrls: ['../../shared/pill-dialog.css', './restart-pill.css'],
+   styleUrl: './restart-pill.css',
 })
 export class RestartPill {
    readonly disabled = input(false)

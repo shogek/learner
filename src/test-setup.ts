@@ -15,8 +15,8 @@ HTMLDialogElement.prototype.getAnimations ??= () => []
 // jsdom rejects pointer ids it did not create itself.
 Element.prototype.setPointerCapture = () => undefined
 
-// The map glides to a place over many frames. As for a player who prefers less motion, tests see it arrive at once.
 const browserMatchMedia = window.matchMedia
+// The map glides to a place over many frames. As for a player who prefers less motion, tests see it arrive at once.
 window.matchMedia = (query) =>
    query === '(prefers-reduced-motion: reduce)'
       ? ({ matches: true } as MediaQueryList)

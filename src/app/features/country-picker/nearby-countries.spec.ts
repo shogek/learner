@@ -1,4 +1,4 @@
-import { COUNTRY_OPTIONS, type CountryCode } from '../data/country-options'
+import { COUNTRY_OPTIONS, type CountryCode } from '@features/data/country-options'
 import { nearbyCountries } from './nearby-countries'
 
 const NONE: ReadonlySet<CountryCode> = new Set()

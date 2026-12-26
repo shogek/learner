@@ -1,14 +1,14 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { choice, choiceNames, get, getAll, query, render, resultOf, tap } from '../test-helpers'
-import { App } from './app'
 import {
    type CompletedCountries,
    type CountryCode,
    COUNTRY_OPTIONS,
-} from './features/data/country-options'
-import { loadProgress, saveProgress } from './features/data/progress-storage'
-import { type CompletedSeas, SEA_OPTIONS } from './features/data/sea-options'
-import { Settings } from './shared/settings'
+} from '@features/data/country-options'
+import { loadProgress, saveProgress } from '@features/data/progress-storage'
+import { type CompletedSeas, SEA_OPTIONS } from '@features/data/sea-options'
+import { Settings } from '@shared/settings'
+import { choice, choiceNames, get, getAll, query, render, resultOf, tap } from '@test-helpers'
+import { App } from './app'
 
 type Fixture = ComponentFixture<App>
 
@@ -61,7 +61,7 @@ describe('App', () => {
       const fixture = await render(App)
 
       // Assert
-      expect(get(fixture, '.empty-dock span').textContent).toBe(prompt)
+      expect(get(fixture, '.empty-dock').textContent?.trim()).toBe(prompt)
       expect(query(fixture, '.restart-button')).toBeNull()
    })
 

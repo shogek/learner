@@ -11,7 +11,7 @@ import {
    signal,
    viewChild,
 } from '@angular/core'
-import { type CountryAnswerResult, type CountryCode, LearningFact } from '../data/country-options'
+import { CountryFlag } from '@features/country-flag/country-flag'
 import {
    CONTEXT_REGION_GEOMETRIES,
    COUNTRY_MAP_GEOMETRIES,
@@ -22,10 +22,14 @@ import {
    SEA_MAP_GEOMETRIES,
    type SeaMapGeometry,
    UNLABELED_LAND_PATH,
-} from '../data/country-boundaries'
-import { type CompletedSeas, type SeaCode } from '../data/sea-options'
-import { CountryFlag } from '../country-flag/country-flag'
-import { SeaMarker } from '../sea-marker/sea-marker'
+} from '@features/data/country-boundaries'
+import {
+   type CountryAnswerResult,
+   type CountryCode,
+   LearningFact,
+} from '@features/data/country-options'
+import { type CompletedSeas, type SeaCode } from '@features/data/sea-options'
+import { SeaMarker } from '@features/sea-marker/sea-marker'
 import { LABEL_LAYOUT } from './label-layout'
 import { labelScale, labelTransform, selectionWidth } from './label-scale'
 import { MapPanZoom } from './map-pan-zoom'
@@ -175,7 +179,7 @@ export class AtlasMap {
    }
 
    private showLabelsOnceFontsLoad(): void {
-      // jsdom has no FontFaceSet.
+      /** jsdom has no FontFaceSet. */
       const fonts = inject(DOCUMENT).fonts as FontFaceSet | undefined
       const showLabels = () => this.labelFontsLoaded.set(true)
       if (fonts) {

@@ -1,14 +1,10 @@
-/* On top of .icon-pill, for a pill that holds text. */
+@import '@shared/small-dialog.css';
+
 .progress-pill {
-   display: block;
-   width: auto;
-   height: auto;
-   min-height: 28px;
-   padding: 0 10px;
-   font-size: 0.72rem;
+   padding: 0 12px;
+   font-size: 0.94rem;
    font-weight: 760;
    letter-spacing: 0.07em;
-   white-space: nowrap;
    transition:
       background-color 160ms ease,
       box-shadow 160ms ease,

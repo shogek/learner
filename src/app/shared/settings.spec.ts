@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing'
-import { blockStorage } from '../../test-helpers'
+import { blockStorage } from '@test-helpers'
 import { Settings } from './settings'
 
 const THEME_KEY = 'country-atlas.theme'

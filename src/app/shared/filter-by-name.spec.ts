@@ -1,5 +1,5 @@
-import { COUNTRY_OPTIONS } from '../features/data/country-options'
-import { SEA_OPTIONS } from '../features/data/sea-options'
+import { COUNTRY_OPTIONS } from '@features/data/country-options'
+import { SEA_OPTIONS } from '@features/data/sea-options'
 import { filterByName } from './filter-by-name'
 
 describe('filterByName', () => {

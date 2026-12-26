@@ -1,4 +1,4 @@
-import { collect, get, render, resultOf, tap } from '../../../test-helpers'
+import { collect, get, render, resultOf, tap } from '@test-helpers'
 import { CompletionModal } from './completion-modal'
 
 function renderModal() {

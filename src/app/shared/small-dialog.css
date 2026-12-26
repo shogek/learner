@@ -1,0 +1,44 @@
+/* The look of the small dialogs. */
+.small-dialog {
+   width: min(320px, calc(100% - 32px));
+   padding: 0;
+   color: var(--ink);
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: 16px;
+   box-shadow: 0 18px 50px rgb(25 37 34 / 24%);
+}
+
+.small-dialog::backdrop {
+   background: rgb(0 0 0 / 65%);
+}
+
+.dialog-card {
+   padding: 20px;
+}
+
+.dialog-card h2 {
+   margin: 0 0 6px;
+   font-size: 1.44rem;
+}
+
+.dialog-actions {
+   display: flex;
+   justify-content: flex-end;
+   gap: 8px;
+   margin-top: 32px;
+}
+
+.dialog-card button {
+   min-height: 36px;
+   padding: 0 12px;
+   border-radius: 8px;
+   font-weight: 700;
+   cursor: pointer;
+}
+
+.quiet-button {
+   color: var(--text);
+   background: var(--surface-muted);
+   border: 1px solid var(--border);
+}

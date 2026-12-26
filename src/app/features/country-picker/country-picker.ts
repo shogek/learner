@@ -1,15 +1,15 @@
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core'
-import { ModalDialog } from '../../shared/modal-dialog'
-import { NameList } from '../../shared/name-list'
-import { Settings } from '../../shared/settings'
-import { CountryFlag } from '../country-flag/country-flag'
+import { CountryFlag } from '@features/country-flag/country-flag'
 import {
    COUNTRY_OPTIONS,
    type CountryChoices,
    type CountryCode,
    type CountryOption,
    LearningFact,
-} from '../data/country-options'
+} from '@features/data/country-options'
+import { ModalDialog } from '@shared/modal-dialog'
+import { NameList } from '@shared/name-list'
+import { Settings } from '@shared/settings'
 import { nearbyCountries } from './nearby-countries'
 
 export interface CountryChoice {
@@ -25,11 +25,7 @@ export interface CountryChoice {
    imports: [CountryFlag, ModalDialog, NameList],
    selector: 'app-country-picker',
    templateUrl: './country-picker.html',
-   styleUrls: [
-      '../../shared/picker.css',
-      '../../shared/picker-choices.css',
-      './country-picker.css',
-   ],
+   styleUrl: './country-picker.css',
 })
 export class CountryPicker {
    readonly selectedCountry = input<CountryOption | null>(null)
@@ -77,8 +73,9 @@ export class CountryPicker {
  * small phone, and at most ten, so a tall window does not turn the nearby countries into most of the catalog.
  */
 function flagsThatFit(windowHeight: number): number {
-   // From the picker's CSS: a row with its gap, and all that is above and below the rows, with room for taller fonts.
+   /** From the picker's CSS: a row with its gap. */
    const rowHeight = 72
+   /** From the picker's CSS: all that is above and below the rows, with room for taller fonts. */
    const otherHeight = 130
    const rows = Math.floor((windowHeight - otherHeight) / rowHeight)
    return 4 * Math.min(10, Math.max(7, rows))

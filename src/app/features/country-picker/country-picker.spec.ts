@@ -1,4 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import { COUNTRY_OPTIONS, getCountry, LearningFact } from '@features/data/country-options'
+import { Settings } from '@shared/settings'
 import {
    choice,
    choiceNames,
@@ -9,9 +11,7 @@ import {
    render,
    search,
    tap,
-} from '../../../test-helpers'
-import { Settings } from '../../shared/settings'
-import { COUNTRY_OPTIONS, getCountry, LearningFact } from '../data/country-options'
+} from '@test-helpers'
 import { CountryPicker } from './country-picker'
 import { nearbyCountries } from './nearby-countries'
 

@@ -1,5 +1,5 @@
 import { type ComponentFixture } from '@angular/core/testing'
-import { collect, get, query, render, tap } from '../../../test-helpers'
+import { collect, get, query, render, tap } from '@test-helpers'
 import { RestartPill } from './restart-pill'
 
 /** The pill with its dialog open, and what it has asked for so far. */

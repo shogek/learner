@@ -1,5 +1,5 @@
-import { collect, get, query, render, tap } from '../../../test-helpers'
-import { getCountry, LearningFact } from '../data/country-options'
+import { getCountry, LearningFact } from '@features/data/country-options'
+import { collect, get, query, render, tap } from '@test-helpers'
 import { AnswerCard } from './answer-card'
 
 describe('AnswerCard', () => {

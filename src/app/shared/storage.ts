@@ -1,5 +1,4 @@
-// Even reading `localStorage` throws while the browser blocks site data. The game then goes on without saving.
-
+/** The saved text, or `null` if there is none or site data is blocked: even reading `localStorage` throws then. */
 export function readStorage(key: string): string | null {
    try {
       return localStorage.getItem(key)
@@ -8,6 +7,7 @@ export function readStorage(key: string): string | null {
    }
 }
 
+/** Saves the text, unless the browser blocks site data: the game then goes on without saving. */
 export function writeStorage(key: string, value: string): void {
    try {
       localStorage.setItem(key, value)

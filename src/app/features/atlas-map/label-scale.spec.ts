@@ -1,4 +1,4 @@
-import { COUNTRY_MAP_GEOMETRIES, COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
+import { COUNTRY_MAP_GEOMETRIES, COUNTRY_MAP_VIEWBOX } from '@features/data/country-boundaries'
 import { LABEL_LAYOUT } from './label-layout'
 import {
    labelScale,

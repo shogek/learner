@@ -1,13 +1,14 @@
-// Also read by scripts/generate-country-boundaries.mjs, which fits each label inside its country from these
-// sizes and runs this file in Node: keep it free of imports and of TypeScript that Node cannot strip, such as enums.
-
 /** A label's laid-out size in its own units, before any scaling. */
 export interface LabelSize {
    readonly width: number
    readonly height: number
 }
 
-/** Map label sizes in CSS pixels. The map draws labels with them (as CSS variables) and the generator fits them. */
+/**
+ * Map label sizes in CSS pixels. The map draws labels with them (as CSS variables), and
+ * scripts/generate-country-boundaries.mjs fits each label inside its country from them. It runs this file in Node:
+ * keep it free of imports and of TypeScript that Node cannot strip, such as enums.
+ */
 export const LABEL_LAYOUT = {
    /** Bundled with the app (@fontsource/arimo), so every device draws labels at the same widths. */
    fontFamily: 'Arimo',

@@ -40,21 +40,20 @@ h2 {
    border-color: var(--border-green);
 }
 
-.empty-answer svg {
+app-flag-icon,
+app-country-icon {
    width: 31px;
-   flex: 0 0 31px;
+   flex: none;
    fill: var(--placeholder);
    stroke: var(--placeholder-stroke);
    stroke-width: 1.8;
-   stroke-linecap: round;
-   stroke-linejoin: round;
 }
 
 .name-placeholder {
    gap: 10px;
 }
 
-.name-placeholder.has-choice svg {
+.name-placeholder.has-choice app-country-icon {
    fill: var(--correct-chip-bg);
    stroke: var(--accent);
 }

@@ -1,4 +1,4 @@
-// Plane geometry on rings: closed outlines given as a list of [x, y] points.
+/** Plane geometry on rings: closed outlines given as a list of [x, y] points. */
 
 /** The box around the points. */
 export function boundingBox(points) {
@@ -167,7 +167,7 @@ export function dissolve(rings) {
    return result
 }
 
-// Self-check: two unit squares side by side become one 2 × 1 rectangle.
+/** Self-check: two unit squares side by side become one 2 × 1 rectangle. */
 const checkDissolve = dissolve([
    [
       [0, 0],

@@ -1,4 +1,4 @@
-import { readStorage, writeStorage } from '../../shared/storage'
+import { readStorage, writeStorage } from '@shared/storage'
 import {
    type CompletedCountries,
    type CountryAnswers,

@@ -1,7 +1,4 @@
-.restart-pill:disabled {
-   opacity: 0.45;
-   cursor: default;
-}
+@import '@shared/small-dialog.css';
 
 .dialog-card p {
    margin: 0 0 18px;

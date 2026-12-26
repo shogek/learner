@@ -1,4 +1,4 @@
-import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
+import { COUNTRY_MAP_VIEWBOX } from '@features/data/country-boundaries'
 import {
    AREA_PADDING_PX,
    clampViewBox,
@@ -10,14 +10,14 @@ import {
    viewBoxShowing,
 } from './map-view-box'
 
-// Same aspect ratio as the map, so there is no letterboxing: 1 map unit = 1 pixel at full view.
+/** Same aspect ratio as the map, so there is no letterboxing: 1 map unit = 1 pixel at full view. */
 const RECT = {
    left: 10,
    top: 20,
    width: COUNTRY_MAP_VIEWBOX.width,
    height: COUNTRY_MAP_VIEWBOX.height,
 }
-// A country-sized box away from the map's edges, which would stop the view centring it.
+/** A country-sized box away from the map's edges, which would stop the view centring it. */
 const AREA = { x: 300, y: 200, width: 40, height: 20 }
 
 describe('map view box', () => {

@@ -1,14 +1,15 @@
 import { Component, computed, input } from '@angular/core'
-import { ModalDialog } from '../../shared/modal-dialog'
-import { COUNTRY_OPTIONS, type CountryAnswerResult } from '../data/country-options'
-import { type CompletedSeas, SEA_OPTIONS } from '../data/sea-options'
-import { ScoreGrid } from '../score-grid/score-grid'
+import { COUNTRY_OPTIONS, type CountryAnswerResult } from '@features/data/country-options'
+import { type CompletedSeas, SEA_OPTIONS } from '@features/data/sea-options'
+import { ScoreGrid } from '@features/score-grid/score-grid'
+import { ModalDialog } from '@shared/modal-dialog'
+import { Pill } from '@shared/pill'
 
 @Component({
-   imports: [ModalDialog, ScoreGrid],
+   imports: [ModalDialog, Pill, ScoreGrid],
    selector: 'app-map-progress-pill',
    templateUrl: './map-progress-pill.html',
-   styleUrls: ['../../shared/pill-dialog.css', './map-progress-pill.css'],
+   styleUrl: './map-progress-pill.css',
 })
 export class MapProgressPill {
    readonly results = input.required<readonly CountryAnswerResult[]>()

@@ -1,7 +1,8 @@
-// Also read by scripts/generate-country-boundaries.mjs, which runs this file in Node: keep it free of
-// imports and of TypeScript that Node cannot strip, such as enums.
-
-/** Learnable seas, in alphabetical order by English name. The keys are saved in players' progress: never rename one. */
+/**
+ * Learnable seas, in alphabetical order by English name. The keys are saved in players' progress: never rename one.
+ * Also read by scripts/generate-country-boundaries.mjs, which runs this file in Node: keep it free of
+ * imports and of TypeScript that Node cannot strip, such as enums.
+ */
 export const SEA_NAMES = {
    adriatic: 'Adriatic Sea',
    aegean: 'Aegean Sea',

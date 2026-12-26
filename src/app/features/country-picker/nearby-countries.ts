@@ -1,6 +1,10 @@
-import { type MapPoint } from '../atlas-map/map-view-box'
-import { COUNTRY_MAP_GEOMETRIES, OUTLINE_SCALE } from '../data/country-boundaries'
-import { COUNTRY_OPTIONS, type CountryCode, type CountryOption } from '../data/country-options'
+import { type MapPoint } from '@features/atlas-map/map-view-box'
+import { COUNTRY_MAP_GEOMETRIES, OUTLINE_SCALE } from '@features/data/country-boundaries'
+import {
+   COUNTRY_OPTIONS,
+   type CountryCode,
+   type CountryOption,
+} from '@features/data/country-options'
 
 /**
  * Up to `count` countries: the target, its available land neighbours and then the available countries whose

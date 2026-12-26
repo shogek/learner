@@ -3,16 +3,12 @@
    display: block;
 }
 
-svg {
+app-search-icon {
    position: absolute;
    top: 50%;
    left: 16px;
    width: 20px;
-   height: 20px;
-   fill: none;
-   stroke: var(--text-soft);
-   stroke-linecap: round;
-   stroke-width: 2.2;
+   color: var(--text-soft);
    transform: translateY(-50%);
    pointer-events: none;
 }

@@ -1,4 +1,4 @@
-import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
+import { COUNTRY_MAP_VIEWBOX } from '@features/data/country-boundaries'
 
 export interface MapViewBox {
    readonly x: number

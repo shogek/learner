@@ -1,9 +1,11 @@
 import { Component, input, output } from '@angular/core'
-import { CountryFlag } from '../country-flag/country-flag'
-import { type CountryOption, LearningFact } from '../data/country-options'
+import { CountryFlag } from '@features/country-flag/country-flag'
+import { type CountryOption, LearningFact } from '@features/data/country-options'
+import { CountryIcon } from '@icons/country-icon'
+import { FlagIcon } from '@icons/flag-icon'
 
 @Component({
-   imports: [CountryFlag],
+   imports: [CountryFlag, CountryIcon, FlagIcon],
    selector: 'app-answer-card',
    templateUrl: './answer-card.html',
    styleUrl: './answer-card.css',

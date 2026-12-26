@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core'
-import { ModalDialog } from '../../shared/modal-dialog'
-import { NameList } from '../../shared/name-list'
-import { Settings } from '../../shared/settings'
-import { type CompletedSeas, SEA_OPTIONS, type SeaCode } from '../data/sea-options'
+import { type CompletedSeas, SEA_OPTIONS, type SeaCode } from '@features/data/sea-options'
+import { ModalDialog } from '@shared/modal-dialog'
+import { NameList } from '@shared/name-list'
+import { Settings } from '@shared/settings'
 
 export interface SeaGuess {
    readonly sea: SeaCode
@@ -14,7 +14,7 @@ export interface SeaGuess {
    imports: [ModalDialog, NameList],
    selector: 'app-sea-picker',
    templateUrl: './sea-picker.html',
-   styleUrl: '../../shared/picker.css',
+   styleUrl: './sea-picker.css',
 })
 export class SeaPicker {
    readonly completedSeas = input<CompletedSeas>({})

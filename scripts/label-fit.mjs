@@ -1,4 +1,4 @@
-// Measures map labels and finds where each has the most room.
+/** Measures map labels and finds where each has the most room. */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import opentype from 'opentype.js'
@@ -45,10 +45,12 @@ export const seaCrossWidth =
 
 /** The MapLabel for a label of this size inside these rings, largest ring first. */
 export function fitLabel(rings, labelSize) {
-   // Fitted a quarter pixel wider than the glyph sum, because browsers lay text out on a fractional-pixel grid (up
-   // to 0.02 px wider in Chromium).
+   /**
+    * Fitted a quarter pixel wider than the glyph sum, because browsers lay text out on a fractional-pixel grid (up
+    * to 0.02 px wider in Chromium).
+    */
    const spot = findRoomiestSpot(rings, (labelSize.width + 0.25) / labelSize.height)
-   // Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border.
+   /** Rounded down, leaving room for x and y rounding to three decimals, so the label never crosses a border. */
    const fitScale = floorSignificant(
       (2 * Math.max(0, spot.halfHeight - 0.0005)) / labelSize.height,
       4,
@@ -79,7 +81,7 @@ function findRoomiestSpot(rings, aspectRatio) {
    const squashed = rings.map((ring) => ring.map(([x, y]) => [x / aspectRatio, y]))
    const box = boundingBox(squashed[0])
    const halfSize = Math.max(box.width, box.height) / 2
-   // No point of a square cell is further than its half-size from the centre in L∞.
+   /** No point of a square cell is further than its half-size from the centre in L∞. */
    const cell = (x, y, half) => {
       const distance = signedLinfDistance([x, y], squashed)
       return { x, y, half, distance, potential: distance + half }
@@ -158,7 +160,7 @@ function linfDistanceToSegment(point, start, end) {
    )
 }
 
-// Self-check: the circle's spot is the L's corner, but a label 5× as wide as tall fits best on the long bar.
+/** Self-check: the circle's spot is the L's corner, but a label 5× as wide as tall fits best on the long bar. */
 const checkSpot = findRoomiestSpot(
    [
       [

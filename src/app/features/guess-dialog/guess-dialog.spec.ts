@@ -1,4 +1,4 @@
-import { get, getAll, render, resultOf, tap } from '../../../test-helpers'
+import { get, getAll, render, resultOf, tap } from '@test-helpers'
 import { GuessDialog } from './guess-dialog'
 
 describe('GuessDialog', () => {

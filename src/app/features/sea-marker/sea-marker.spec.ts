@@ -1,5 +1,5 @@
-import { collect, get, getAll, query, render, tap } from '../../../test-helpers'
-import { SEA_MAP_GEOMETRIES } from '../data/country-boundaries'
+import { SEA_MAP_GEOMETRIES } from '@features/data/country-boundaries'
+import { collect, get, getAll, query, render, tap } from '@test-helpers'
 import { SeaMarker } from './sea-marker'
 
 const [ADRIATIC] = SEA_MAP_GEOMETRIES
@@ -17,7 +17,7 @@ describe('SeaMarker', () => {
       await tap(fixture, fixture.nativeElement)
 
       // Assert
-      expect(query(fixture, '.wave')).not.toBeNull()
+      expect(query(fixture, '[appSeaIcon]')).not.toBeNull()
       expect(fixture.nativeElement.textContent).toBe('')
       expect(requests).toHaveLength(1)
    })
@@ -62,8 +62,8 @@ describe('SeaMarker', () => {
    })
 
    it.each([
-      ['a check mark', 'adriatic', '.check', 'answer-correct'],
-      ['a cross', 'black', '.cross', 'answer-wrong'],
+      ['a check mark', 'adriatic', '[appCheckIcon]', 'answer-correct'],
+      ['a cross', 'black', '[appCrossIcon]', 'answer-wrong'],
    ])('should show %s until its name fits', async (_, answer, icon, colour) => {
       // Act
       const fixture = await render(SeaMarker, {

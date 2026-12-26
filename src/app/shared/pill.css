@@ -1,0 +1,24 @@
+:host {
+   display: grid;
+   min-width: 40px;
+   min-height: 40px;
+   padding: 0;
+   place-items: center;
+   color: var(--text-soft);
+   background: var(--pill-bg);
+   border: 1px solid var(--pill-border);
+   border-radius: 999px;
+   box-shadow: 0 3px 12px var(--pill-shadow);
+   cursor: pointer;
+   backdrop-filter: blur(7px);
+}
+
+:host(:hover:not(:disabled)) {
+   background: var(--surface);
+   box-shadow: 0 5px 16px var(--pill-shadow-lg);
+}
+
+:host(:disabled) {
+   opacity: 0.45;
+   cursor: default;
+}

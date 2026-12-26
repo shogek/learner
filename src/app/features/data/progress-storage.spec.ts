@@ -1,4 +1,4 @@
-import { blockStorage } from '../../../test-helpers'
+import { blockStorage } from '@test-helpers'
 import { getCountry, LearningFact } from './country-options'
 import { loadProgress, saveProgress } from './progress-storage'
 

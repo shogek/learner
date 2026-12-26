@@ -1,6 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { get, getAll, render, tap } from '../../../test-helpers'
-import { Settings } from '../../shared/settings'
+import { Settings } from '@shared/settings'
+import { get, getAll, render, tap } from '@test-helpers'
 import { SettingsPill } from './settings-pill'
 
 /** The radio button or checkbox with this label. */

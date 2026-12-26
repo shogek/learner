@@ -12,7 +12,6 @@
 .empty-dock {
    display: grid;
    place-content: center;
-   gap: 6px;
    color: var(--text-soft);
    background: var(--surface-muted);
    border: 1px solid var(--border);
@@ -27,12 +26,6 @@
 .empty-dock:hover {
    background: var(--surface);
    border-color: var(--border-green);
-}
-
-.random-hint {
-   font-size: 0.88rem;
-   font-weight: 500;
-   letter-spacing: normal;
 }
 
 .answer-cards {

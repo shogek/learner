@@ -8,6 +8,8 @@ Use the conventions below when writing or changing code in this Angular project.
 - Prefer type inference when the type is clear.
 - Avoid `any`; use `unknown` when a value's type is uncertain.
 - Always brace `if`, `else` and loop bodies; ESLint's `curly` rule enforces it.
+- In `src/`, import from another folder with an alias from `tsconfig.json` (`@features/…`, `@icons/…`, `@shared/…`, `@test-helpers`), and from the same folder with `./`.
+- Write a comment about a function, variable, property or type as JSDoc (`/** … */`) right above it, so it shows when hovering over the name. Use `//` only for a step inside the code, which has no name.
 
 ## Angular
 
@@ -27,6 +29,8 @@ Use the conventions below when writing or changing code in this Angular project.
 
 - Keep components small and focused on one responsibility. Put component logic in its TypeScript file.
 - Put templates in an HTML file and styles in a CSS file next to the component's TypeScript file.
+- Give each icon its own component in `src/app/icons/`, e.g. `<app-search-icon />`, instead of an `<svg>` in another template. Inside an SVG, which shows only SVG elements, it sits on a `<g>`: `<svg:g appSeaIcon />`.
+- Import a shared stylesheet in the component's CSS file, e.g. `@import '@shared/picker.css';`: `styleUrls` cannot use the aliases.
 - Keep templates simple. Use `@if`, `@for`, and `@switch` instead of the legacy structural directives.
 - Use `class` and `style` bindings instead of `ngClass` and `ngStyle`.
 - Import only the directives and pipes a template uses; do not import `CommonModule` just for those.
@@ -57,7 +61,7 @@ Use the conventions below when writing or changing code in this Angular project.
 
 ## This repository
 
-- This is the `learner` Angular application, using Angular 22. Application source lives in `src/`; each component has its own folder in `src/app/features/`.
+- This is the `learner` Angular application, using Angular 22. Application source lives in `src/`; each feature component has its own folder in `src/app/features/`, shared code is in `src/app/shared/` and icons are in `src/app/icons/`.
 - `docs/requirements.md` is the product source of truth. Update it in the same change when behaviour changes.
 - `src/app/features/data/country-boundaries.ts` is generated; never edit it by hand. See `docs/map-data.md`.
 - Use npm; `package-lock.json` is the lockfile.

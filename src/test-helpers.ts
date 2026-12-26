@@ -6,7 +6,7 @@ import {
    evaluateAnswers,
    getCountry,
    LearningFact,
-} from './app/features/data/country-options'
+} from '@features/data/country-options'
 
 type Fixture = ComponentFixture<unknown>
 

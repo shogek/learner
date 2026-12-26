@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core'
-import { type CountryAnswerResult, LearningFact } from '../data/country-options'
-import { type CompletedSeas } from '../data/sea-options'
+import { type CountryAnswerResult, LearningFact } from '@features/data/country-options'
+import { type CompletedSeas } from '@features/data/sea-options'
 
 function score(title: string, guesses: readonly boolean[]) {
    const right = guesses.filter((correct) => correct).length

@@ -1,7 +1,8 @@
-// Also read by scripts/generate-country-boundaries.mjs, which runs this file in Node: keep it free of
-// imports and of TypeScript that Node cannot strip, such as enums.
-
-/** Learnable country names, keyed by ISO 3166-1 alpha-2 code. Insertion order is alphabetical by name. */
+/**
+ * Learnable country names, keyed by ISO 3166-1 alpha-2 code. Insertion order is alphabetical by name.
+ * Also read by scripts/generate-country-boundaries.mjs, which runs this file in Node: keep it free of
+ * imports and of TypeScript that Node cannot strip, such as enums.
+ */
 export const COUNTRY_NAMES = {
    AF: 'Afghanistan',
    AL: 'Albania',

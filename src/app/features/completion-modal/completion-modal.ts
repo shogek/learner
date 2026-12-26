@@ -1,8 +1,8 @@
 import { afterNextRender, Component, computed, input, output, viewChild } from '@angular/core'
-import { ModalDialog } from '../../shared/modal-dialog'
-import { type CountryAnswerResult } from '../data/country-options'
-import { type CompletedSeas } from '../data/sea-options'
-import { ScoreGrid } from '../score-grid/score-grid'
+import { type CountryAnswerResult } from '@features/data/country-options'
+import { type CompletedSeas } from '@features/data/sea-options'
+import { ScoreGrid } from '@features/score-grid/score-grid'
+import { ModalDialog } from '@shared/modal-dialog'
 
 const CONFETTI_COLORS = ['#c9774e', 'var(--accent)', '#e0b84c', '#7190ad', '#b7728a']
 

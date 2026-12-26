@@ -1,4 +1,4 @@
-// Builds src/app/features/data/country-boundaries.ts from Natural Earth. See docs/map-data.md.
+/** Builds src/app/features/data/country-boundaries.ts from Natural Earth. See docs/map-data.md. */
 import { writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { COUNTRY_NAMES } from '../src/app/features/data/country-names.ts'
@@ -419,10 +419,10 @@ export interface SeaMapGeometry {
 /** The names and label layout the labels were fitted for; a test checks they are still current. */
 export const LABEL_INPUTS = ${JSON.stringify({ names: COUNTRY_NAMES, seaNames: SEA_NAMES, layout: LABEL_LAYOUT })} as const
 
-// Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds.
 export const COUNTRY_MAP_VIEWBOX = { x: 0, y: 0, width: ${viewBoxWidth}, height: ${viewBoxHeight} } as const
 /** The size of the outlines' units, in map units. */
 export const OUTLINE_SCALE = ${outlineScale}
+/** Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds. */
 export const COUNTRY_MAP_GEOMETRIES: readonly CountryMapGeometry[] = [
 ${countryEntries.join('\n')}
 ]

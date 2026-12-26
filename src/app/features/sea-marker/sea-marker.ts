@@ -1,8 +1,11 @@
 import { Component, computed, input, output } from '@angular/core'
-import { LABEL_LAYOUT } from '../atlas-map/label-layout'
-import { labelTransform, seaMarkerScale, seaNameScale } from '../atlas-map/label-scale'
-import { type SeaMapGeometry } from '../data/country-boundaries'
-import { type SeaCode } from '../data/sea-options'
+import { LABEL_LAYOUT } from '@features/atlas-map/label-layout'
+import { labelTransform, seaMarkerScale, seaNameScale } from '@features/atlas-map/label-scale'
+import { type SeaMapGeometry } from '@features/data/country-boundaries'
+import { type SeaCode } from '@features/data/sea-options'
+import { CheckIcon } from '@icons/check-icon'
+import { CrossIcon } from '@icons/cross-icon'
+import { SeaIcon } from '@icons/sea-icon'
 
 /** The label layout as CSS variables, so sea-marker.css draws names at the sizes they were fitted for. */
 const NAME_CSS_VARIABLES = {
@@ -28,6 +31,7 @@ function centredLines(lines: readonly string[]) {
  * nothing while the sea is too small on screen to hold the marker.
  */
 @Component({
+   imports: [CheckIcon, CrossIcon, SeaIcon],
    selector: 'g[appSeaMarker]',
    templateUrl: './sea-marker.html',
    styleUrl: './sea-marker.css',

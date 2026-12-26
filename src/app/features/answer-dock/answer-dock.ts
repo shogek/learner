@@ -1,13 +1,13 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core'
-import { AnswerCard } from '../answer-card/answer-card'
-import { type CountryChoice, CountryPicker } from '../country-picker/country-picker'
+import { AnswerCard } from '@features/answer-card/answer-card'
+import { type CountryChoice, CountryPicker } from '@features/country-picker/country-picker'
 import {
    type CountryAnswers,
    type CountryChoices,
    type CountryCode,
    type CountryOption,
    LearningFact,
-} from '../data/country-options'
+} from '@features/data/country-options'
 
 @Component({
    imports: [AnswerCard, CountryPicker],

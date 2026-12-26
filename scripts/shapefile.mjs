@@ -1,4 +1,4 @@
-// Reads ESRI shapefiles, the format Natural Earth is published in.
+/** Reads ESRI shapefiles, the format Natural Earth is published in. */
 import { readFileSync } from 'node:fs'
 
 /**

@@ -2,7 +2,7 @@ import { COUNTRY_NAMES } from './country-names'
 import { LITHUANIAN_COUNTRY_NAMES } from './lithuanian-names'
 import { OTHER_COUNTRY_NAMES } from './other-country-names'
 
-// shortcut: a literal union, not an enum, so the generated country-boundaries.ts can keep plain 'AL' strings.
+/** shortcut: a literal union, not an enum, so the generated country-boundaries.ts can keep plain 'AL' strings. */
 export type CountryCode = keyof typeof COUNTRY_NAMES
 
 export enum LearningFact {

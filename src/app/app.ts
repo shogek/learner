@@ -1,21 +1,21 @@
 import { Component, computed, signal } from '@angular/core'
-import { AnswerDock } from './features/answer-dock/answer-dock'
-import { AtlasMap } from './features/atlas-map/atlas-map'
-import { CompletionModal } from './features/completion-modal/completion-modal'
+import { AnswerDock } from '@features/answer-dock/answer-dock'
+import { AtlasMap } from '@features/atlas-map/atlas-map'
+import { CompletionModal } from '@features/completion-modal/completion-modal'
 import {
    COUNTRY_OPTIONS,
    type CountryAnswers,
    type CountryCode,
    evaluateAnswers,
    getCountry,
-} from './features/data/country-options'
-import { loadProgress, type Progress, saveProgress } from './features/data/progress-storage'
-import { SEA_OPTIONS } from './features/data/sea-options'
-import { GuessDialog } from './features/guess-dialog/guess-dialog'
-import { MapProgressPill } from './features/map-progress-pill/map-progress-pill'
-import { RestartPill } from './features/restart-pill/restart-pill'
-import { type SeaGuess, SeaPicker } from './features/sea-picker/sea-picker'
-import { SettingsPill } from './features/settings-pill/settings-pill'
+} from '@features/data/country-options'
+import { loadProgress, type Progress, saveProgress } from '@features/data/progress-storage'
+import { SEA_OPTIONS } from '@features/data/sea-options'
+import { GuessDialog } from '@features/guess-dialog/guess-dialog'
+import { MapProgressPill } from '@features/map-progress-pill/map-progress-pill'
+import { RestartPill } from '@features/restart-pill/restart-pill'
+import { type SeaGuess, SeaPicker } from '@features/sea-picker/sea-picker'
+import { SettingsPill } from '@features/settings-pill/settings-pill'
 
 @Component({
    imports: [

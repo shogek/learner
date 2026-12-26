@@ -1,5 +1,5 @@
-import { choice, choiceNames, collect, get, getAll, render, search, tap } from '../../test-helpers'
-import { getCountry } from '../features/data/country-options'
+import { getCountry } from '@features/data/country-options'
+import { choice, choiceNames, collect, get, getAll, render, search, tap } from '@test-helpers'
 import { NameList } from './name-list'
 
 const OPTIONS = [getCountry('EE'), getCountry('LV'), getCountry('LT')]

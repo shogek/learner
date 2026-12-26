@@ -1,4 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import { SEA_OPTIONS } from '@features/data/sea-options'
+import { Settings } from '@shared/settings'
 import {
    choice,
    choiceNames,
@@ -9,9 +11,7 @@ import {
    render,
    search,
    tap,
-} from '../../../test-helpers'
-import { Settings } from '../../shared/settings'
-import { SEA_OPTIONS } from '../data/sea-options'
+} from '@test-helpers'
 import { SeaPicker } from './sea-picker'
 
 /** The picker, open for the Baltic Sea after the North Sea was guessed wrong. */

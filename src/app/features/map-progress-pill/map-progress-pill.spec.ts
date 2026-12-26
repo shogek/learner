@@ -1,6 +1,6 @@
-import { get, getAll, render, resultOf, tap } from '../../../test-helpers'
-import { COUNTRY_OPTIONS } from '../data/country-options'
-import { SEA_OPTIONS } from '../data/sea-options'
+import { COUNTRY_OPTIONS } from '@features/data/country-options'
+import { SEA_OPTIONS } from '@features/data/sea-options'
+import { get, getAll, render, resultOf, tap } from '@test-helpers'
 import { MapProgressPill } from './map-progress-pill'
 
 function renderPill(countryCount: number, seaCount: number) {
