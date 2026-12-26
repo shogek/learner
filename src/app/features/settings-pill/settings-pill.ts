@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
+import { Settings } from '../../shared/settings'
 
 const THEMES = [
    { value: 'light', label: 'Light' },
@@ -12,19 +13,20 @@ type Theme = (typeof THEMES)[number]['value']
 /** `index.html` reads this key too, to show the right theme before the app has loaded. */
 const STORAGE_KEY = 'country-atlas.theme'
 
-/** Opens the theme dialog, and keeps the page in the chosen theme. */
+/** Opens the settings dialog, and keeps the page in the chosen theme. */
 @Component({
    imports: [ModalDialog],
-   selector: 'app-theme-pill',
-   templateUrl: './theme-pill.html',
-   styleUrls: ['../../shared/pill-dialog.css', './theme-pill.css'],
+   selector: 'app-settings-pill',
+   templateUrl: './settings-pill.html',
+   styleUrls: ['../../shared/pill-dialog.css', './settings-pill.css'],
 })
-export class ThemePill {
+export class SettingsPill {
+   protected readonly settings = inject(Settings)
    private readonly systemDark = matchMedia('(prefers-color-scheme: dark)')
    private readonly isSystemDark = signal(this.systemDark.matches)
    protected readonly themes = THEMES
    protected readonly theme = signal(loadTheme())
-   protected readonly isDark = computed(() =>
+   private readonly isDark = computed(() =>
       this.theme() === 'system' ? this.isSystemDark() : this.theme() === 'dark',
    )
 
@@ -44,7 +46,7 @@ export class ThemePill {
       })
    }
 
-   protected choose(theme: Theme): void {
+   protected chooseTheme(theme: Theme): void {
       this.theme.set(theme)
       try {
          localStorage.setItem(STORAGE_KEY, theme)

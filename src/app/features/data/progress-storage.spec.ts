@@ -4,8 +4,6 @@ import { clearProgress, loadProgress, saveProgress } from './progress-storage'
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
 describe('progress storage', () => {
-   beforeEach(() => localStorage.clear())
-
    it('should restore saved answers', () => {
       // Arrange
       const answers = {

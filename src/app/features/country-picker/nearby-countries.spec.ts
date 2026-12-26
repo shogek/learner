@@ -28,10 +28,9 @@ describe('nearbyCountries', () => {
       expect(offered).not.toContain('PT')
    })
 
-   it('should measure to the border, so a large neighbour with a far centre is offered', () => {
+   it('should measure to the border, so a large country with a near border but a far centre is offered', () => {
       // Assert
-      expect(codes('EE')).toContain('RU')
-      expect(codes('LT')).toContain('RU')
+      expect(codes('DK')).toContain('RU')
    })
 
    it('should offer every land neighbour, however far from the centre the border is', () => {

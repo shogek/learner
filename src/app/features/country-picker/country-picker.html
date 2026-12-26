@@ -39,13 +39,19 @@
                country of fact === LearningFact.Flag ? flagOrder() : matchingCountries();
                track country.code
             ) {
+               <!-- Only hard mode still lists the completed countries. -->
+               @let unavailable = unavailableCountryCodes().has(country.code);
                @let selected = choices()[fact]?.code === country.code;
                <button
                   class="picker-choice"
                   [class.flag-choice]="fact === LearningFact.Flag"
                   [class.is-selected]="selected"
                   [attr.aria-pressed]="selected"
+                  [disabled]="unavailable"
                   [attr.aria-label]="fact === LearningFact.Flag ? country.name : null"
+                  [attr.aria-description]="
+                     unavailable ? 'Unavailable because this country is complete' : null
+                  "
                   type="button"
                   (click)="choose(country)"
                >

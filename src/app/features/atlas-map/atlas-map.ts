@@ -32,7 +32,7 @@ import { type CompletedSeas, type SeaCode } from '../data/sea-options'
 import { CountryFlag } from '../country-flag/country-flag'
 import { MapProgressPill } from '../map-progress-pill/map-progress-pill'
 import { RestartPill } from '../restart-pill/restart-pill'
-import { ThemePill } from '../theme-pill/theme-pill'
+import { SettingsPill } from '../settings-pill/settings-pill'
 import { LABEL_LAYOUT } from './label-layout'
 import { labelScale, seaMarkerScale, seaNameScale } from './label-scale'
 import { MapPanZoom } from './map-pan-zoom'
@@ -78,7 +78,7 @@ const SEA_OVERFLOW = 2000
 const SEA_PATH = `M${-SEA_OVERFLOW} ${-SEA_OVERFLOW}H${COUNTRY_MAP_VIEWBOX.width + SEA_OVERFLOW}V${COUNTRY_MAP_VIEWBOX.height + SEA_OVERFLOW}H${-SEA_OVERFLOW}Z`
 
 @Component({
-   imports: [CountryFlag, MapPanZoom, MapProgressPill, RestartPill, ThemePill],
+   imports: [CountryFlag, MapPanZoom, MapProgressPill, RestartPill, SettingsPill],
    selector: 'app-atlas-map',
    templateUrl: './atlas-map.html',
    styleUrl: './atlas-map.css',

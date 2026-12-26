@@ -1,6 +1,6 @@
 <section class="map-stage" aria-label="Country atlas">
    <div class="map-pills">
-      <app-theme-pill />
+      <app-settings-pill />
       <app-map-progress-pill [results]="completedResults()" [completedSeas]="completedSeas()" />
       <app-restart-pill [disabled]="completedCount() === 0" (confirmed)="restartRequested.emit()" />
    </div>

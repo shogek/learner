@@ -1,5 +1,11 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { type CountryCode, getCountry, LearningFact } from '../data/country-options'
+import { Settings } from '../../shared/settings'
+import {
+   COUNTRY_OPTIONS,
+   type CountryCode,
+   getCountry,
+   LearningFact,
+} from '../data/country-options'
 import { type CountryChoice, CountryPicker } from './country-picker'
 import { nearbyCountries } from './nearby-countries'
 
@@ -147,6 +153,32 @@ describe('CountryPicker', () => {
       expect(choiceLabels(fixture)).toContain('Latvia')
       expect(choiceLabels(fixture)).not.toContain('Lithuania')
    })
+
+   it.each([LearningFact.Flag, LearningFact.Name])(
+      'should offer every country in hard mode, with completed ones disabled, for the %s',
+      async (fact) => {
+         // Arrange
+         TestBed.inject(Settings).setHardMode(true)
+         const fixture = TestBed.createComponent(CountryPicker)
+         fixture.componentRef.setInput('selectedCountry', getCountry('EE'))
+         fixture.componentRef.setInput('unavailableCountryCodes', new Set(['LT']))
+         await fixture.whenStable()
+
+         // Act
+         fixture.componentInstance.open(fact)
+         await fixture.whenStable()
+
+         // Assert
+         const disabled = choices(fixture).filter((button) => button.disabled)
+         expect(choiceLabels(fixture).sort()).toEqual(
+            COUNTRY_OPTIONS.map(({ name }) => name).sort(),
+         )
+         expect(disabled).toEqual([choice(fixture, 'Lithuania')])
+         expect(disabled[0].getAttribute('aria-description')).toBe(
+            'Unavailable because this country is complete',
+         )
+      },
+   )
 
    it('should mark the current choice for the open fact', async () => {
       // Arrange

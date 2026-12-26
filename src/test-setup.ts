@@ -8,3 +8,6 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
       this.dispatchEvent(new Event('close'))
    }
 }
+
+// Saved progress and settings must not leak from one test into the next.
+beforeEach(() => localStorage.clear())

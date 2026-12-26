@@ -55,7 +55,7 @@
    --pill-shadow: rgb(52 78 71 / 10%);
    --pill-shadow-lg: rgb(52 78 71 / 16%);
 
-   /* Restart dialog */
+   /* Settings and restart dialogs */
    --dialog-text: #4d625c;
    --danger: #a9472a;
    --danger-dark: #8a3a22;
@@ -109,7 +109,7 @@
    --score-wrong: #85514b;
 }
 
-/* Every colour above again, for the dark theme. ThemePill and index.html set the attribute. */
+/* Every colour above again, for the dark theme. SettingsPill and index.html set the attribute. */
 :root[data-theme='dark'] {
    color-scheme: dark;
 
@@ -162,7 +162,7 @@
    --pill-shadow: rgb(0 0 0 / 30%);
    --pill-shadow-lg: rgb(0 0 0 / 45%);
 
-   /* Restart dialog */
+   /* Settings and restart dialogs */
    --dialog-text: #b4c4bd;
    --danger: #f0a48e;
    --danger-dark: #f7bfae;

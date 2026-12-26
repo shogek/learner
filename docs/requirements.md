@@ -175,11 +175,11 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 11. Flags are shown as emoji derived from each country's two-letter country code. The flag picker shows the flags of the offered countries (requirement 13a) in a grid, four per row, without visible country names, in a new random order each time it opens. Choosing a flag closes the picker and fills the flag card with that flag only, without its country name.
 12. An unanswered name card shows a gray box placeholder. Tapping it opens a full-screen country-name picker.
 13. The name picker shows the names of the offered countries (requirement 13a) in a single list, each English name with its Lithuanian name under it in smaller gray text, sorted by the English name. Lithuanian names appear only in the pickers; the map and the answer cards use the English names. A search field above the list stays visible while the list scrolls; it narrows the list to those offered countries whose English or Lithuanian name contains the typed text, ignoring case and accents, and says so when nothing matches. The search is empty each time the picker opens and does not take focus. Choosing a name closes the picker and fills the name card with that choice.
-    - **13a. Offered countries.** Both country pickers offer the same 28 countries: the selected country and 27 other incomplete countries. Those that share a land border with it come first, then those whose borders are nearest to its center on the map. Guessed countries are skipped, so the pickers reach further out instead; once 28 or fewer countries are incomplete, they offer all of them. The set stays the same however often the pickers are opened for a country, so comparing them does not reveal the answer.
+    - **13a. Offered countries.** In hard mode (requirement 29) both country pickers offer every country in the active catalog. Otherwise both offer the same 28 countries: the selected country and 27 other incomplete countries. Those that share a land border with it come first, then those whose borders are nearest to its center on the map. Guessed countries are skipped, so the pickers reach further out instead; once 28 or fewer countries are incomplete, they offer all of them. The set stays the same however often the pickers are opened for a country, so comparing them does not reveal the answer.
 14. Pickers scroll when the options do not fit the screen. Besides choosing an option, a picker closes with its close button or with Escape. Closing without choosing keeps the previous choice. The second click of a double-click on an option does nothing, so it cannot select a country on the map behind the picker.
 15. A **Submit** button is shown below the cards only after both a flag and a name have been selected.
 16. On submit, evaluate the flag and name independently against the selected country's correct answers, mark the country completed in `localStorage`, and close the answer cards. The result is then shown on the map as described in requirement 9; the guesses themselves are not shown again.
-17. Completing a country removes that country's correct flag and correct name from the pickers for later attempts, regardless of what the player guessed. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name are no longer offered after submission; Belgium's flag and name can still be offered until Belgium is completed.
+17. Completing a country removes that country's correct flag and correct name from the pickers for later attempts, regardless of what the player guessed. In hard mode they stay in the pickers, grayed out, and cannot be chosen. An incorrect guess does not consume the guessed option. For example, if the player guesses Belgium while answering for Germany, Germany's flag and name are no longer offered after submission; Belgium's flag and name can still be offered until Belgium is completed.
 
 ### Guessing a sea
 
@@ -203,22 +203,23 @@ The country outlines use Natural Earth's 1:10m Admin-0 Countries data, version 5
 24. Prioritize a phone-sized viewport: the map, cards, pickers, completion card, and restart action must fit and remain operable without requiring a desktop layout.
 25. Interactive map controls, picker options, submission, dismissal, and restart must be usable with keyboard and assistive technology as well as touch. Feedback must not rely on color alone: a dashed border marks an incorrect country answer and a cross an incorrect sea guess, and text communicates correctness to assistive technology.
 
-### Theme
+### Settings
 
-26. A theme pill to the left of the progress pill shows a sun while the light theme is on and a moon while the dark theme is on. Tapping it opens a small dialog, not full-screen, with three radio buttons: **Light**, **Dark** and **System**. A choice applies at once and leaves the dialog open; **Done**, Escape, or tapping outside the dialog closes it.
-27. **System** is the default. It follows the device's setting, also when that changes while the game is open.
+26. A settings pill showing a cog sits to the left of the progress pill. Tapping it opens a small dialog, not full-screen, with the theme as three radio buttons, **Light**, **Dark** and **System**, and a **Hard mode** checkbox. A choice applies at once and leaves the dialog open; Escape or tapping outside the dialog closes it.
+27. **System** is the default theme. It follows the device's setting, also when that changes while the game is open.
 28. The dark theme covers the whole game, the map included. Colors named elsewhere in this document are those of the light theme; the dark theme uses darker or lighter shades of them that stay as easy to tell apart.
+29. **Hard mode** is off by default. While it is on, the country pickers offer every country instead of only the nearby ones (requirement 13a). It can be changed at any time, also while a country is selected; the answers already chosen for that country stay. It does not change the sea picker or the score.
 
 ### Learning facts
 
-29. The game includes only country name and flag as learning facts about countries, and names of seas. It does not display or quiz presidents.
+30. The game includes only country name and flag as learning facts about countries, and names of seas. It does not display or quiz presidents.
 
 ## State and persistence
 
 - A submitted attempt records the chosen flag and chosen name, so the map can show the result after a reload.
 - Incomplete card selections do not count as completion.
 - A guessed sea records the chosen name. Progress saved before the game had seas still loads, with every sea unguessed.
-- The chosen theme is saved in browser `localStorage`, separately from the progress, so Restart keeps it. If the browser blocks `localStorage`, the choice lasts until the page is closed.
+- The chosen theme and hard mode are saved in browser `localStorage`, separately from the progress, so Restart keeps them. If the browser blocks `localStorage`, the choices last until the page is closed.
 - Restart clears saved game progress and makes every country and sea available for a new attempt.
 
 The precise storage schema and key names are implementation details unless they affect user-visible persistence or reset behavior.

@@ -1,0 +1,35 @@
+h3 {
+   margin: 18px 0 2px;
+   color: var(--dialog-text);
+   font-size: 0.94rem;
+}
+
+.setting-option {
+   display: flex;
+   min-height: 44px;
+   align-items: center;
+   gap: 12px;
+   color: var(--text);
+   font-size: 1.12rem;
+   cursor: pointer;
+}
+
+.setting-option input {
+   width: 20px;
+   height: 20px;
+   margin: 0;
+   accent-color: var(--primary);
+   cursor: pointer;
+}
+
+.setting-option input:focus-visible {
+   outline: 3px solid var(--focus-accent);
+   outline-offset: 2px;
+}
+
+/* Lines up with the text of the option above it. */
+.setting-description {
+   margin: 0 0 0 32px;
+   color: var(--dialog-text);
+   font-size: 0.94rem;
+}

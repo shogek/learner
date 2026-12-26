@@ -46,7 +46,6 @@ async function answer(fixture: ComponentFixture<App>, target: string, flag: stri
 
 describe('App', () => {
    beforeEach(async () => {
-      localStorage.clear()
       await TestBed.configureTestingModule({ imports: [App] }).compileComponents()
    })
 
@@ -147,6 +146,32 @@ describe('App', () => {
       // Assert
       expect(query(fixture, '.picker-choice[aria-label="Lithuania"]')).toBeNull()
       expect(query(fixture, '.picker-choice[aria-label="Latvia"]')).not.toBeNull()
+   })
+
+   it('should switch the pickers to every country in hard mode, and keep it after a restart', async () => {
+      // Arrange
+      const fixture = await renderApp()
+      const countChoices = async () => {
+         await click(fixture, '[data-country-code="EE"]')
+         await click(fixture, 'button[aria-label="Choose flag"]')
+         const count = fixture.nativeElement.querySelectorAll('.picker-choice').length
+         await click(fixture, '.close-picker')
+         await click(fixture, '[data-country-code="EE"]')
+         return count
+      }
+      const before = await countChoices()
+
+      // Act
+      await click(fixture, 'app-settings-pill input[type="checkbox"]')
+      const inHardMode = await countChoices()
+      await answer(fixture, 'LT', 'Lithuania', 'Lithuania')
+      await click(fixture, '.restart-pill')
+      await click(fixture, '.confirm-button')
+
+      // Assert
+      expect(before).toBe(28)
+      expect(inHardMode).toBe(COUNTRY_OPTIONS.length)
+      expect(await countChoices()).toBe(COUNTRY_OPTIONS.length)
    })
 
    it('should disable the restart pill while nothing is complete', async () => {

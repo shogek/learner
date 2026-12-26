@@ -1,5 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { ThemePill } from './theme-pill'
+import { Settings } from '../../shared/settings'
+import { SettingsPill } from './settings-pill'
 
 const STORAGE_KEY = 'country-atlas.theme'
 
@@ -16,19 +17,19 @@ function mockSystemTheme(dark: boolean) {
 }
 
 async function renderPill() {
-   const fixture = TestBed.createComponent(ThemePill)
+   const fixture = TestBed.createComponent(SettingsPill)
    await fixture.whenStable()
    return fixture
 }
 
-function getRadio(fixture: ComponentFixture<ThemePill>, label: string): HTMLInputElement {
+function getOption(fixture: ComponentFixture<SettingsPill>, label: string): HTMLInputElement {
    const labels: HTMLLabelElement[] = Array.from(fixture.nativeElement.querySelectorAll('label'))
    return labels.find((element) => element.textContent?.trim() === label)
       ?.control as HTMLInputElement
 }
 
-async function choose(fixture: ComponentFixture<ThemePill>, label: string) {
-   getRadio(fixture, label).click()
+async function choose(fixture: ComponentFixture<SettingsPill>, label: string) {
+   getOption(fixture, label).click()
    await fixture.whenStable()
 }
 
@@ -36,9 +37,7 @@ function appliedTheme() {
    return document.documentElement.dataset['theme']
 }
 
-describe('ThemePill', () => {
-   beforeEach(() => localStorage.clear())
-
+describe('SettingsPill', () => {
    afterEach(() => {
       vi.restoreAllMocks()
       delete document.documentElement.dataset['theme']
@@ -55,7 +54,7 @@ describe('ThemePill', () => {
       await fixture.whenStable()
 
       // Assert
-      expect(getRadio(fixture, 'System').checked).toBe(true)
+      expect(getOption(fixture, 'System').checked).toBe(true)
       expect(themeAtFirst).toBe('dark')
       expect(appliedTheme()).toBe('light')
    })
@@ -64,7 +63,7 @@ describe('ThemePill', () => {
       // Arrange
       const system = mockSystemTheme(false)
       const fixture = await renderPill()
-      fixture.nativeElement.querySelector('.theme-pill').click()
+      fixture.nativeElement.querySelector('.settings-pill').click()
 
       // Act
       await choose(fixture, 'Dark')
@@ -86,7 +85,7 @@ describe('ThemePill', () => {
       const fixture = await renderPill()
 
       // Assert
-      expect(getRadio(fixture, 'Light').checked).toBe(true)
+      expect(getOption(fixture, 'Light').checked).toBe(true)
       expect(appliedTheme()).toBe('light')
    })
 
@@ -99,7 +98,7 @@ describe('ThemePill', () => {
       const fixture = await renderPill()
 
       // Assert
-      expect(getRadio(fixture, 'System').checked).toBe(true)
+      expect(getOption(fixture, 'System').checked).toBe(true)
       expect(appliedTheme()).toBe('dark')
    })
 
@@ -118,16 +117,37 @@ describe('ThemePill', () => {
       expect(appliedTheme()).toBe('dark')
    })
 
-   it('should close the dialog on Done', async () => {
+   it('should turn hard mode on and off', async () => {
       // Arrange
       mockSystemTheme(false)
       const fixture = await renderPill()
-      fixture.nativeElement.querySelector('.theme-pill').click()
+      const settings = TestBed.inject(Settings)
+      const checkedAtFirst = getOption(fixture, 'Hard mode').checked
 
       // Act
-      fixture.nativeElement.querySelector('.done-button').click()
+      await choose(fixture, 'Hard mode')
+      const afterFirstClick = settings.hardMode()
+      await choose(fixture, 'Hard mode')
 
       // Assert
-      expect(fixture.nativeElement.querySelector('dialog').open).toBe(false)
+      expect(checkedAtFirst).toBe(false)
+      expect(afterFirstClick).toBe(true)
+      expect(settings.hardMode()).toBe(false)
+   })
+
+   it('should close the dialog on a click outside it', async () => {
+      // Arrange
+      mockSystemTheme(false)
+      const fixture = await renderPill()
+      const dialog = fixture.nativeElement.querySelector('dialog')
+      fixture.nativeElement.querySelector('.settings-pill').click()
+      const openAtFirst = dialog.open
+
+      // Act
+      dialog.click()
+
+      // Assert
+      expect(openAtFirst).toBe(true)
+      expect(dialog.open).toBe(false)
    })
 })

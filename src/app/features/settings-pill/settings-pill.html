@@ -1,0 +1,56 @@
+<button
+   class="icon-pill settings-pill"
+   type="button"
+   aria-label="Settings"
+   aria-haspopup="dialog"
+   (click)="dialog.open()"
+>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+         d="M10.3 4.5L10.6 1.7L13.4 1.7L13.7 4.5L16.1 5.5L18.3 3.7L20.3 5.7L18.5 7.9L19.5 10.3L22.3 10.6L22.3 13.4L19.5 13.7L18.5 16.1L20.3 18.3L18.3 20.3L16.1 18.5L13.7 19.5L13.4 22.3L10.6 22.3L10.3 19.5L7.9 18.5L5.7 20.3L3.7 18.3L5.5 16.1L4.5 13.7L1.7 13.4L1.7 10.6L4.5 10.3L5.5 7.9L3.7 5.7L5.7 3.7L7.9 5.5Z"
+      />
+      <circle cx="12" cy="12" r="3" />
+   </svg>
+</button>
+
+<dialog
+   appModalDialog
+   #dialog="modalDialog"
+   closeOnBackdrop
+   class="small-dialog"
+   aria-labelledby="settings-title"
+>
+   <div class="dialog-card">
+      <h2 id="settings-title">Settings</h2>
+      <h3 id="theme-title">Theme</h3>
+      <div role="radiogroup" aria-labelledby="theme-title">
+         @for (option of themes; track option.value) {
+            <label class="setting-option">
+               <input
+                  type="radio"
+                  name="theme"
+                  [value]="option.value"
+                  [checked]="theme() === option.value"
+                  [attr.autofocus]="theme() === option.value ? '' : null"
+                  (change)="chooseTheme(option.value)"
+               />
+               {{ option.label }}
+            </label>
+         }
+      </div>
+      <h3>Difficulty</h3>
+      <label class="setting-option">
+         <input
+            #hardMode
+            type="checkbox"
+            aria-describedby="hard-mode-description"
+            [checked]="settings.hardMode()"
+            (change)="settings.setHardMode(hardMode.checked)"
+         />
+         Hard mode
+      </label>
+      <p id="hard-mode-description" class="setting-description">
+         Choose from every country, not only the nearby ones.
+      </p>
+   </div>
+</dialog>
