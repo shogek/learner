@@ -134,6 +134,22 @@ describe('App', () => {
       })
    })
 
+   it('should reveal the result of a new guess, not the ones saved earlier', async () => {
+      // Arrange
+      await answer(await renderApp(), 'LT', 'Latvia', 'Lithuania')
+      const fixture = await renderApp()
+      const revealedOnLoad = query(fixture, '.just-guessed')
+
+      // Act
+      await answer(fixture, 'EE', 'Estonia', 'Estonia')
+
+      // Assert
+      const revealed = fixture.nativeElement.querySelectorAll('.just-guessed')
+      expect(revealedOnLoad).toBeNull()
+      expect(revealed).toHaveLength(1)
+      expect(revealed[0].textContent).toContain('Estonia')
+   })
+
    it('should leave only the completed country out of the pickers', async () => {
       // Arrange
       const fixture = await renderApp()

@@ -123,8 +123,6 @@
                </foreignObject>
             </g>
          }
-         <!-- Read here, not inside a label: it compares with the results of the previous render, labels or not. -->
-         @let justGuessedCode = justGuessed();
          @for (country of mapCountries; track country.code) {
             @let result = resultFor(country.code);
             @if (result) {
@@ -134,7 +132,7 @@
                @let labelLeft = country.label.width / -2;
                <g
                   class="country-answer-label"
-                  [class.just-guessed]="justGuessedCode === country.code"
+                  [class.just-guessed]="justGuessed() === country.code"
                   [attr.transform]="transform"
                   [style.visibility]="transform === null ? 'hidden' : null"
                   aria-hidden="true"

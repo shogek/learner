@@ -72,6 +72,10 @@ export function panViewBox(
    return clampViewBox({ ...start, x: start.x - deltaX / scale, y: start.y - deltaY / scale })
 }
 
+function centerOf({ x, y, width, height }: MapViewBox): MapPoint {
+   return { x: x + width / 2, y: y + height / 2 }
+}
+
 function viewBoxCenteredOn(center: MapPoint, requestedWidth: number): MapViewBox {
    const width = clampWidth(requestedWidth)
    const height = width / MAP_ASPECT_RATIO
@@ -89,7 +93,7 @@ export function viewBoxShowing(
    area: MapViewBox,
    focusWidth: number,
 ): MapViewBox {
-   const center = { x: area.x + area.width / 2, y: area.y + area.height / 2 }
+   const center = centerOf(area)
    const roomX = rect.width - 2 * AREA_PADDING_PX
    const roomY = rect.height - 2 * AREA_PADDING_PX
    // A map with no room to pad, or not laid out yet, has no fit to compute.
@@ -112,9 +116,10 @@ export function viewBoxFlight(
    from: MapViewBox,
    to: MapViewBox,
 ): { readonly length: number; readonly at: (progress: number) => MapViewBox } {
-   const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
-   const deltaX = to.x + to.width / 2 - start.x
-   const deltaY = to.y + to.height / 2 - start.y
+   const start = centerOf(from)
+   const end = centerOf(to)
+   const deltaX = end.x - start.x
+   const deltaY = end.y - start.y
    const distance = Math.hypot(deltaX, deltaY)
    if (distance < 1e-6) {
       const zoom = Math.log(to.width / from.width)

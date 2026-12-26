@@ -301,46 +301,18 @@ describe('AtlasMap', () => {
       expect(name.right).toBeCloseTo(labelWidth / 2 + 1)
    })
 
-   it('should reveal only the result of the country guessed last, not the saved ones', async () => {
+   it('should reveal only the result of the country guessed last', async () => {
       // Arrange
-      const { fixture } = await renderMap([BOTH_CORRECT])
-      const revealed = () => fixture.nativeElement.querySelectorAll('.just-guessed')
-      const revealedOnLoad = revealed().length
+      const { fixture } = await renderMap([NAME_WRONG, BOTH_CORRECT])
 
       // Act
-      fixture.componentRef.setInput('completedResults', [NAME_WRONG, BOTH_CORRECT])
+      fixture.componentRef.setInput('justGuessed', 'LV')
       await fixture.whenStable()
 
       // Assert
-      expect(revealedOnLoad).toBe(0)
-      expect(revealed()).toHaveLength(1)
-      expect(revealed()[0].textContent).toContain('Latvia')
-   })
-
-   it('should reveal the first result of a new game', async () => {
-      // Arrange
-      const { fixture } = await renderMap()
-
-      // Act
-      fixture.componentRef.setInput('completedResults', [BOTH_CORRECT])
-      await fixture.whenStable()
-
-      // Assert
-      expect(query(fixture, '.just-guessed')?.textContent).toContain('Lithuania')
-   })
-
-   it('should reveal a country again when it is guessed after a restart', async () => {
-      // Arrange
-      const { fixture } = await renderMap([BOTH_CORRECT])
-      fixture.componentRef.setInput('completedResults', [])
-      await fixture.whenStable()
-
-      // Act
-      fixture.componentRef.setInput('completedResults', [BOTH_CORRECT])
-      await fixture.whenStable()
-
-      // Assert
-      expect(query(fixture, '.just-guessed')?.textContent).toContain('Lithuania')
+      const revealed = fixture.nativeElement.querySelectorAll('.just-guessed')
+      expect(revealed).toHaveLength(1)
+      expect(revealed[0].textContent).toContain('Latvia')
    })
 
    it('should keep the zoom it is gliding to when another country is selected on the way', async () => {

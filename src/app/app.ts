@@ -24,6 +24,8 @@ export class App {
    protected readonly selectedCountryCode = signal<CountryCode | null>(null)
    protected readonly completedCountries = signal(this.savedProgress.countries)
    protected readonly completedSeas = signal(this.savedProgress.seas)
+   /** The country guessed last, whose result is revealed step by step; `null` for results saved earlier. */
+   protected readonly justGuessed = signal<CountryCode | null>(null)
    protected readonly completionModalVisible = signal(false)
    protected readonly selectedCountry = computed(() => {
       const code = this.selectedCountryCode()
@@ -61,6 +63,7 @@ export class App {
       }
 
       this.completedCountries.update((completed) => ({ ...completed, [countryCode]: answers }))
+      this.justGuessed.set(countryCode)
       this.selectedCountryCode.set(null)
       this.saveAndCelebrateCompletion()
    }
@@ -77,6 +80,7 @@ export class App {
    protected restart(): void {
       clearProgress()
       this.completedCountries.set({})
+      this.justGuessed.set(null)
       this.completedSeas.set({})
       this.selectedCountryCode.set(null)
       this.completionModalVisible.set(false)

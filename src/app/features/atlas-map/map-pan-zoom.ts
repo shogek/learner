@@ -63,7 +63,7 @@ function wheelZoomFactor({ deltaMode, deltaY, ctrlKey }: WheelEvent): number {
 })
 export class MapPanZoom {
    readonly viewBox = model.required<MapViewBox>()
-   private readonly svg = inject<ElementRef<SVGSVGElement>>(ElementRef).nativeElement
+   readonly svg = inject<ElementRef<SVGSVGElement>>(ElementRef).nativeElement
    protected readonly viewBoxAttribute = computed(() => {
       const viewBox = this.viewBox()
       return `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`

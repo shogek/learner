@@ -4,10 +4,8 @@ import {
    computed,
    DestroyRef,
    DOCUMENT,
-   ElementRef,
    inject,
    input,
-   linkedSignal,
    output,
    signal,
    viewChild,
@@ -87,14 +85,13 @@ const SEA_PATH = `M${-SEA_OVERFLOW} ${-SEA_OVERFLOW}H${COUNTRY_MAP_VIEWBOX.width
 export class AtlasMap {
    readonly selectedCountryCode = input<CountryCode | null>(null)
    readonly completedResults = input<readonly CountryAnswerResult[]>([])
+   /** The country whose result is revealed step by step. */
+   readonly justGuessed = input<CountryCode | null>(null)
    readonly completedSeas = input<CompletedSeas>({})
    /** `null` when the selected country is unselected. */
    readonly countrySelected = output<CountryCode | null>()
    readonly seaRequested = output<SeaCode>()
    readonly restartRequested = output<void>()
-   private readonly mapSvg = viewChild.required<MapPanZoom, ElementRef<SVGSVGElement>>(MapPanZoom, {
-      read: ElementRef,
-   })
    private readonly panZoom = viewChild.required(MapPanZoom)
    protected readonly LearningFact = LearningFact
    protected readonly completedCount = computed(
@@ -103,17 +100,6 @@ export class AtlasMap {
    private readonly resultsByCode = computed(
       () => new Map(this.completedResults().map((result) => [result.targetCountry.code, result])),
    )
-   /** The country guessed last, whose result is revealed step by step; `null` for results saved earlier. */
-   protected readonly justGuessed = linkedSignal<
-      readonly CountryAnswerResult[],
-      CountryCode | null
-   >({
-      source: this.completedResults,
-      computation: (results, previous) => {
-         const known = new Set((previous?.source ?? results).map((r) => r.targetCountry.code))
-         return results.find((r) => !known.has(r.targetCountry.code))?.targetCountry.code ?? null
-      },
-   })
    protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
    protected readonly contextRegions = CONTEXT_REGION_GEOMETRIES
    protected readonly unlabeledLandPath = UNLABELED_LAND_PATH
@@ -284,7 +270,7 @@ export class AtlasMap {
          const observer = new ResizeObserver(([entry]) =>
             this.mapPixelWidth.set(viewBoxPixelWidth(entry.contentRect)),
          )
-         observer.observe(this.mapSvg().nativeElement)
+         observer.observe(this.panZoom().svg)
          destroyRef.onDestroy(() => observer.disconnect())
       })
    }
@@ -298,12 +284,12 @@ export class AtlasMap {
 
    /** Centres the area, zooming in to `focusWidth` from further out. */
    private moveTo(area: MapViewBox, focusWidth: number): void {
-      const rect = this.mapSvg().nativeElement.getBoundingClientRect()
       const panZoom = this.panZoom()
+      const rect = panZoom.svg.getBoundingClientRect()
       panZoom.glideTo(viewBoxShowing(rect, panZoom.destination(), area, focusWidth))
    }
 
    private focusTarget(selector: string): void {
-      this.mapSvg().nativeElement.querySelector<SVGGElement>(selector)?.focus()
+      this.panZoom().svg.querySelector<SVGGElement>(selector)?.focus()
    }
 }
