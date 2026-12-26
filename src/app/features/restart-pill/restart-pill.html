@@ -2,34 +2,26 @@
    class="icon-pill restart-pill"
    type="button"
    aria-label="Restart game"
-   aria-haspopup="dialog"
    [disabled]="disabled()"
-   (click)="dialog.open()"
+   (click)="open()"
 >
-   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+   <svg viewBox="0 0 24 24">
       <path d="M20 12a8 8 0 1 1-2.34-5.66" />
       <path d="M20 4v5h-5" />
    </svg>
 </button>
 
-<dialog
-   appModalDialog
-   #dialog="modalDialog"
-   closeOnBackdrop
-   class="small-dialog"
-   aria-labelledby="restart-title"
-   aria-describedby="restart-description"
->
+<dialog appModalDialog #dialog="modalDialog" closeOnBackdrop class="small-dialog">
    <div class="dialog-card">
-      <h2 id="restart-title">Start over?</h2>
-      <p id="restart-description">This wipes your progress on every country and sea.</p>
+      <h2>Start over?</h2>
+      <p>This wipes your progress on every country and sea.</p>
+      @if (hasWrongGuesses()) {
+         <button class="quiet-button retry-button" type="button" (click)="retry()">
+            Retry only the wrong ones
+         </button>
+      }
       <div class="dialog-actions">
-         <button
-            class="quiet-button cancel-button"
-            type="button"
-            autofocus
-            (click)="dialog.close()"
-         >
+         <button class="quiet-button cancel-button" type="button" (click)="dialog.close()">
             Cancel
          </button>
          <button class="confirm-button" type="button" (click)="confirm()">Start over</button>

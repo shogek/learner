@@ -36,40 +36,22 @@ function animateExit(element: HTMLDialogElement): () => Promise<void> {
    element.getAnimations = () => [{ finished } as unknown as Animation]
    return async () => {
       end()
-      await vi.advanceTimersByTimeAsync(0)
+      await new Promise((resolve) => setTimeout(resolve))
    }
 }
 
-/** The click counts of the clicks that reach the page behind the dialog. */
-function listenForClicks(): () => number[] {
-   const counts: number[] = []
-   const listener = (event: MouseEvent) => counts.push(event.detail)
-   document.body.addEventListener('click', listener)
-   onTestFinished(() => document.body.removeEventListener('click', listener))
-   return () => counts
-}
-
 describe('ModalDialog', () => {
-   // Test files can share a page. A dialog in an earlier file may have left it ignoring double-clicks for half a second.
-   beforeAll(() => new Promise((resolve) => setTimeout(resolve, 500)))
+   it('should open as a modal', async () => {
+      // Arrange
+      const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+      onTestFinished(() => showModal.mockRestore())
 
-   beforeEach(() => {
-      vi.useFakeTimers({ shouldAdvanceTime: true })
-   })
-
-   afterEach(() => {
-      // Ends the wait for a second click, so it does not reach into the next test.
-      vi.runOnlyPendingTimers()
-      vi.useRealTimers()
-   })
-
-   it('should open as a modal and report it', async () => {
       // Act
-      const { host, element } = await renderOpenDialog()
+      const { element } = await renderOpenDialog()
 
       // Assert
       expect(element.open).toBe(true)
-      expect(host.dialog().isOpen()).toBe(true)
+      expect(showModal).toHaveBeenCalledOnce()
    })
 
    it('should close and emit closed once', async () => {
@@ -82,20 +64,6 @@ describe('ModalDialog', () => {
 
       // Assert
       expect(element.open).toBe(false)
-      expect(host.closedCount).toBe(1)
-   })
-
-   it('should close on Escape and stop the browser handling it too', async () => {
-      // Arrange
-      const { host, element } = await renderOpenDialog()
-      const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
-
-      // Act
-      element.dispatchEvent(escape)
-
-      // Assert
-      expect(element.open).toBe(false)
-      expect(escape.defaultPrevented).toBe(true)
       expect(host.closedCount).toBe(1)
    })
 
@@ -143,17 +111,6 @@ describe('ModalDialog', () => {
       expect(element.open).toBe(true)
    })
 
-   it('should stay open on the second click of the double-click that opened it', async () => {
-      // Arrange
-      const { element } = await renderOpenDialog(true)
-
-      // Act
-      element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
-
-      // Assert
-      expect(element.open).toBe(true)
-   })
-
    it('should emit closed only once its exit animation has ended, so its content stays until then', async () => {
       // Arrange
       const { host, element } = await renderOpenDialog()
@@ -182,33 +139,5 @@ describe('ModalDialog', () => {
 
       // Assert
       expect(host.closedCount).toBe(0)
-   })
-
-   it('should keep the second click of a double-click from what it uncovers when it closes', async () => {
-      // Arrange
-      const { host } = await renderOpenDialog()
-      const clicks = listenForClicks()
-
-      // Act
-      host.dialog().close()
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
-
-      // Assert
-      expect(clicks()).toEqual([1])
-   })
-
-   it('should let double-clicks through again half a second after it closed', async () => {
-      // Arrange
-      const { host } = await renderOpenDialog()
-      const clicks = listenForClicks()
-
-      // Act
-      host.dialog().close()
-      vi.advanceTimersByTime(500)
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
-
-      // Assert
-      expect(clicks()).toEqual([2])
    })
 })

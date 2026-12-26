@@ -23,9 +23,8 @@
    --primary-dark: #24463f;
    --primary-shadow: rgb(34 65 58 / 16%);
 
-   /* Focus rings and accents */
+   /* Focus ring of the search field, and accents */
    --focus-ring: #416864;
-   --focus-accent: #2d5f8f;
    --accent: #6a9484;
    --placeholder: #c4c9c3;
    --placeholder-stroke: #a7b0a8;
@@ -109,7 +108,7 @@
    --score-wrong: #85514b;
 }
 
-/* Every colour above again, for the dark theme. SettingsPill and index.html set the attribute. */
+/* Every colour above again, for the dark theme. Settings and index.html set the attribute. */
 :root[data-theme='dark'] {
    color-scheme: dark;
 
@@ -130,9 +129,8 @@
    --primary-dark: #b5d8ca;
    --primary-shadow: rgb(0 0 0 / 30%);
 
-   /* Focus rings and accents */
+   /* Focus ring of the search field, and accents */
    --focus-ring: #8fbdb3;
-   --focus-accent: #8ab8e6;
    --accent: #7faa99;
    --placeholder: #46524d;
    --placeholder-stroke: #6d7b75;
@@ -243,6 +241,11 @@ select {
    font: inherit;
 }
 
+/* An opened dialog gets the focus, and after a tap on the map the browser would draw a ring around it. */
+dialog {
+   outline: none;
+}
+
 /* The full-width button that moves the game on: Submit and Restart. */
 .primary-button {
    min-height: 52px;
@@ -258,11 +261,6 @@ select {
 
 .primary-button:hover {
    background: var(--primary-dark);
-}
-
-.primary-button:focus-visible {
-   outline: 3px solid var(--focus-accent);
-   outline-offset: 3px;
 }
 
 .primary-button:disabled {

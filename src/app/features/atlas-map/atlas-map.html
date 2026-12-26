@@ -1,237 +1,159 @@
-<section class="map-stage" aria-label="Country atlas">
-   <div class="map-pills">
-      <app-settings-pill />
-      <app-map-progress-pill [results]="completedResults()" [completedSeas]="completedSeas()" />
-      <app-restart-pill [disabled]="completedCount() === 0" (confirmed)="restartRequested.emit()" />
-   </div>
-   <div class="map-canvas" aria-label="Map area">
-      <svg
-         appMapPanZoom
-         [(viewBox)]="viewBox"
-         class="map-texture"
-         preserveAspectRatio="xMidYMid meet"
-         role="group"
-         aria-label="Map of the active countries"
-         focusable="true"
-      >
-         <defs>
-            <pattern id="map-grid" width="84" height="84" patternUnits="userSpaceOnUse">
-               <path
-                  d="M84 0H0V84"
-                  fill="none"
-                  stroke="var(--sea-grid)"
-                  stroke-opacity=".17"
-                  stroke-width="1"
-               />
-               <circle cx="0" cy="0" r="1.7" fill="var(--sea-grid-dot)" fill-opacity=".25" />
-            </pattern>
-            <!-- Tied to the map rather than to the larger sea below: an ellipse 72% of the map's width and
-                 height, centred at 50% across and 46% down. -->
-            <radialGradient
-               id="sea-light"
-               gradientUnits="userSpaceOnUse"
-               cx=".5"
-               cy=".46"
-               r=".72"
-               [attr.gradientTransform]="seaLightTransform"
-            >
-               <stop offset="0" stop-color="var(--sea-light)" />
-               <stop offset="1" stop-color="var(--sea-deep)" />
-            </radialGradient>
-         </defs>
-         <path [attr.d]="seaPath" fill="url(#sea-light)" />
-         <path [attr.d]="seaPath" fill="url(#map-grid)" />
-         <g
-            id="sea-waves"
+<svg appMapPanZoom [(viewBox)]="viewBox" class="map">
+   <defs>
+      <pattern id="map-grid" width="84" height="84" patternUnits="userSpaceOnUse">
+         <path
+            d="M84 0H0V84"
             fill="none"
-            stroke="var(--sea-wave)"
-            stroke-opacity=".2"
-            stroke-width="1.4"
+            stroke="var(--sea-grid)"
+            stroke-opacity=".17"
+            stroke-width="1"
+         />
+         <circle cx="0" cy="0" r="1.7" fill="var(--sea-grid-dot)" fill-opacity=".25" />
+      </pattern>
+      <!-- Tied to the map rather than to the larger sea below: an ellipse 72% of the map's width and
+           height, centred at 50% across and 46% down. -->
+      <radialGradient
+         id="sea-light"
+         gradientUnits="userSpaceOnUse"
+         cx=".5"
+         cy=".46"
+         r=".72"
+         [attr.gradientTransform]="seaLightTransform"
+      >
+         <stop offset="0" stop-color="var(--sea-light)" />
+         <stop offset="1" stop-color="var(--sea-deep)" />
+      </radialGradient>
+   </defs>
+   <path [attr.d]="seaPath" fill="url(#sea-light)" />
+   <path [attr.d]="seaPath" fill="url(#map-grid)" />
+   <g id="sea-waves" fill="none" stroke="var(--sea-wave)" stroke-opacity=".2" stroke-width="1.4">
+      <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
+      <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
+      <path d="M-96 126c164-113 314 83 472-11s273-114 420-13 284 72 479-45" />
+      <path d="M-105 153c175-114 325 81 483-10s266-112 412-13 288 73 488-46" />
+      <path d="M-64 300c167-88 306 85 471-10s309-96 453 5 241 81 407-20" />
+      <path d="M-77 327c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
+      <path d="M-91 354c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
+   </g>
+   <use href="#sea-waves" y="400" />
+
+   <path class="context-shape" [attr.d]="unlabeledLandPath" [attr.transform]="outlineTransform" />
+   @for (region of contextRegions; track region.name) {
+      <path class="context-shape" [attr.d]="region.path" [attr.transform]="outlineTransform" />
+   }
+
+   @for (country of mapCountries; track country.code) {
+      @let result = resultFor(country.code);
+      @let flagCorrect = result?.correct?.[LearningFact.Flag];
+      @let nameCorrect = result?.correct?.[LearningFact.Name];
+      <g
+         class="country-target"
+         [attr.data-country-code]="country.code"
+         [class.selected]="selectedCountryCode() === country.code"
+         [class.completed]="result !== undefined"
+         [class.completed-partial]="flagCorrect !== nameCorrect"
+         [class.completed-incorrect]="flagCorrect === false && nameCorrect === false"
+         (click)="tapCountry(country)"
+      >
+         @if (country.isScattered) {
+            <rect
+               class="scattered-area"
+               [attr.x]="country.bounds.x"
+               [attr.y]="country.bounds.y"
+               [attr.width]="country.bounds.width"
+               [attr.height]="country.bounds.height"
+               rx="3"
+            />
+         }
+         <path class="country-shape" [attr.d]="country.path" [attr.transform]="outlineTransform" />
+      </g>
+   }
+
+   @if (labelFontsLoaded()) {
+      <!-- Above every country, so a label that extends over its borders is not painted over. -->
+      @for (region of contextRegions; track region.name) {
+         @let transform = regionLabelTransform(region);
+         @let boxWidth = labelBoxWidth(region);
+         <g
+            class="context-label"
+            [attr.transform]="transform"
+            [style.visibility]="transform === null ? 'hidden' : null"
          >
-            <path d="M-80 72c143-111 291 87 450-11s288-117 434-13 278 71 462-43" />
-            <path d="M-87 99c153-112 303 85 461-11s281-115 428-13 281 72 470-45" />
-            <path d="M-96 126c164-113 314 83 472-11s273-114 420-13 284 72 479-45" />
-            <path d="M-105 153c175-114 325 81 483-10s266-112 412-13 288 73 488-46" />
-            <path d="M-64 300c167-88 306 85 471-10s309-96 453 5 241 81 407-20" />
-            <path d="M-77 327c178-89 317 83 484-10s299-94 443 5 249 82 415-20" />
-            <path d="M-91 354c190-90 329 81 497-10s289-92 432 6 256 82 423-20" />
+            <!-- Centred on the label's spot, and taller than any label. -->
+            <foreignObject [attr.x]="boxWidth / -2" y="-40" [attr.width]="boxWidth" height="80">
+               <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                  <div class="context-name">
+                     {{ region.name }}
+                  </div>
+               </div>
+            </foreignObject>
          </g>
-         <use href="#sea-waves" y="400" />
-
-         <path class="context-shape" [attr.d]="unlabeledLandPath" aria-hidden="true" />
-
-         @for (region of contextRegions; track region.name) {
+      }
+      @for (country of mapCountries; track country.code) {
+         @let result = resultFor(country.code);
+         @if (result) {
+            @let flagCorrect = result.correct[LearningFact.Flag];
+            @let nameCorrect = result.correct[LearningFact.Name];
+            @let transform = regionLabelTransform(country);
+            @let labelLeft = country.label.width / -2;
             <g
-               class="context-region"
-               role="img"
-               [attr.aria-label]="region.name + ', not in the game'"
-            >
-               <path class="context-shape" [attr.d]="region.path" />
-            </g>
-         }
-
-         @for (country of mapCountries; track country.code) {
-            @let result = resultFor(country.code);
-            @let flagCorrect = result?.correct?.[LearningFact.Flag];
-            @let nameCorrect = result?.correct?.[LearningFact.Name];
-            <g
-               class="country-target"
-               [attr.data-country-code]="country.code"
-               [class.selected]="selectedCountryCode() === country.code"
-               [class.completed]="result !== undefined"
-               [class.completed-partial]="flagCorrect !== nameCorrect"
-               [class.completed-incorrect]="flagCorrect === false && nameCorrect === false"
-               [attr.role]="result ? 'img' : 'button'"
-               [attr.tabindex]="result ? -1 : 0"
-               [attr.aria-label]="accessibleCountryName(country.code)"
-               [attr.aria-pressed]="result ? null : selectedCountryCode() === country.code"
-               (click)="toggleCountry(country.code)"
-               (keydown.enter)="toggleCountryFromKeyboard($event, country.code)"
-               (keydown.space)="toggleCountryFromKeyboard($event, country.code)"
-            >
-               @if (country.isScattered) {
-                  <rect
-                     class="scattered-area"
-                     [attr.x]="country.bounds.x"
-                     [attr.y]="country.bounds.y"
-                     [attr.width]="country.bounds.width"
-                     [attr.height]="country.bounds.height"
-                     rx="3"
-                  />
-               }
-               <path class="country-shape" [attr.d]="country.path" />
-            </g>
-         }
-
-         <!-- Above every country, so a label that extends over its borders is not painted over. -->
-         @for (region of contextRegions; track region.name) {
-            @let transform = regionLabelTransform(region);
-            @let boxWidth = labelBoxWidth(region);
-            <g
-               class="context-label"
+               class="country-answer-label"
+               [class.just-guessed]="justGuessed() === country.code"
                [attr.transform]="transform"
                [style.visibility]="transform === null ? 'hidden' : null"
-               aria-hidden="true"
             >
-               <!-- Centred on the label's spot, and taller than any label. -->
-               <foreignObject [attr.x]="boxWidth / -2" y="-40" [attr.width]="boxWidth" height="80">
-                  <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                     <div class="context-name">
-                        {{ region.name }}
+               <!-- The reveal animates these groups: Safari hides HTML in a foreignObject while the HTML itself
+                    animates. Each box has a pixel to spare on each side, so subpixel layout never clips a card's
+                    border. -->
+               <g class="answer-reveal" [class.reveal-correct]="flagCorrect">
+                  <foreignObject
+                     [attr.x]="labelLeft - 1"
+                     y="-40"
+                     [attr.width]="flagCardWidth + 2"
+                     height="80"
+                  >
+                     <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                        <div
+                           class="country-label-card flag-answer-card"
+                           [class.answer-correct]="flagCorrect"
+                           [class.answer-wrong]="!flagCorrect"
+                        >
+                           <app-country-flag class="compact plain" [countryCode]="country.code" />
+                        </div>
                      </div>
-                  </div>
-               </foreignObject>
-            </g>
-         }
-         @for (country of mapCountries; track country.code) {
-            @let result = resultFor(country.code);
-            @if (result) {
-               @let flagCorrect = result.correct[LearningFact.Flag];
-               @let nameCorrect = result.correct[LearningFact.Name];
-               @let transform = regionLabelTransform(country);
-               @let labelLeft = country.label.width / -2;
-               <g
-                  class="country-answer-label"
-                  [class.just-guessed]="justGuessed() === country.code"
-                  [attr.transform]="transform"
-                  [style.visibility]="transform === null ? 'hidden' : null"
-                  aria-hidden="true"
-               >
-                  <!-- The reveal animates these groups: Safari hides HTML in a foreignObject while the HTML itself
-                       animates. Each box has a pixel to spare on each side, so subpixel layout never clips a card's
-                       border. -->
-                  <g class="answer-reveal" [class.reveal-correct]="flagCorrect">
-                     <foreignObject
-                        [attr.x]="labelLeft - 1"
-                        y="-40"
-                        [attr.width]="flagCardWidth + 2"
-                        height="80"
-                     >
-                        <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                           <div
-                              class="country-label-card flag-answer-card"
-                              [class.answer-correct]="flagCorrect"
-                              [class.answer-wrong]="!flagCorrect"
-                           >
-                              <app-country-flag
-                                 class="compact plain"
-                                 [countryCode]="result.targetCountry.code"
-                              />
-                           </div>
-                        </div>
-                     </foreignObject>
-                  </g>
-                  <g class="answer-reveal" [class.reveal-correct]="nameCorrect">
-                     <foreignObject
-                        [attr.x]="labelLeft + nameCardOffset - 1"
-                        y="-40"
-                        [attr.width]="country.label.width - nameCardOffset + 2"
-                        height="80"
-                     >
-                        <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
-                           <div
-                              class="country-label-card"
-                              [class.answer-correct]="nameCorrect"
-                              [class.answer-wrong]="!nameCorrect"
-                           >
-                              <span class="country-label-value">{{
-                                 result.targetCountry.name
-                              }}</span>
-                           </div>
-                        </div>
-                     </foreignObject>
-                  </g>
+                  </foreignObject>
                </g>
-            }
-         }
-
-         @for (sea of seaMarkers(); track sea.geometry.code) {
-            <g
-               class="sea-marker"
-               [class.guessed]="sea.guessed"
-               [class.answer-correct]="sea.guessed && sea.correct"
-               [class.answer-wrong]="sea.guessed && !sea.correct"
-               [class.too-small]="!sea.shown"
-               [attr.data-sea-code]="sea.geometry.code"
-               [attr.transform]="sea.transform"
-               [attr.role]="sea.guessed ? 'img' : 'button'"
-               [attr.tabindex]="sea.guessed ? -1 : 0"
-               [attr.aria-haspopup]="sea.guessed ? null : 'dialog'"
-               [attr.aria-label]="sea.accessibleName"
-               (click)="requestSea(sea.geometry)"
-               (keydown.enter)="requestSeaFromKeyboard($event, sea.geometry)"
-               (keydown.space)="requestSeaFromKeyboard($event, sea.geometry)"
-               (focus)="revealFocusedSea(sea.geometry)"
-            >
-               @if (sea.nameLines) {
-                  @for (line of sea.nameLines; track $index) {
-                     <text class="sea-name" [attr.y]="line.y">
-                        @if (!sea.correct && $first) {
-                           <tspan class="sea-cross">×</tspan>
-                        }
-                        <!-- Bound, because whitespace around an interpolation would shift the text. -->
-                        <tspan
-                           [attr.dx]="!sea.correct && $first ? seaCrossGap : null"
-                           [textContent]="line.text"
-                        />
-                     </text>
-                  }
-               } @else {
-                  <circle class="marker-shadow" cy="1.5" [attr.r]="seaMarkerRadius" />
-                  <circle class="marker-disc" [attr.r]="seaMarkerRadius - 0.75" />
-                  @if (!sea.guessed) {
-                     <path
-                        class="marker-icon"
-                        d="M-6.75-4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 0q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0"
-                     />
-                  } @else if (sea.correct) {
-                     <path class="marker-icon" d="M-6 .5-2 5 6.5-4.5" />
-                  } @else {
-                     <path class="marker-icon" d="M-5-5 5 5M5-5-5 5" />
-                  }
-               }
+               <g class="answer-reveal" [class.reveal-correct]="nameCorrect">
+                  <foreignObject
+                     [attr.x]="labelLeft + nameCardOffset - 1"
+                     y="-40"
+                     [attr.width]="country.label.width - nameCardOffset + 2"
+                     height="80"
+                  >
+                     <div xmlns="http://www.w3.org/1999/xhtml" class="country-label-stack">
+                        <div
+                           class="country-label-card"
+                           [class.answer-correct]="nameCorrect"
+                           [class.answer-wrong]="!nameCorrect"
+                        >
+                           <span class="country-label-value">{{ result.targetCountry.name }}</span>
+                        </div>
+                     </div>
+                  </foreignObject>
+               </g>
             </g>
          }
-      </svg>
-   </div>
-</section>
+      }
+      @for (sea of mapSeas; track sea.code) {
+         <g
+            appSeaMarker
+            [attr.data-sea-code]="sea.code"
+            [geometry]="sea"
+            [answer]="completedSeas()[sea.code]"
+            [pixelsPerUnit]="pixelsPerUnit()"
+            [active]="activeSea() === sea.code"
+            (guessRequested)="requestSea(sea.code)"
+         />
+      }
+   }
+</svg>

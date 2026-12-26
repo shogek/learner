@@ -1,0 +1,29 @@
+@if (drawing(); as drawing) {
+   @if (drawing.lines) {
+      @for (line of drawing.lines; track $index) {
+         <svg:text class="sea-name" [attr.y]="line.y">
+            @if (!correct() && $first) {
+               <svg:tspan class="sea-cross">×</svg:tspan>
+            }
+            <!-- Bound, because whitespace around an interpolation would shift the text. -->
+            <svg:tspan
+               [attr.dx]="!correct() && $first ? crossGap : null"
+               [textContent]="line.text"
+            />
+         </svg:text>
+      }
+   } @else {
+      <svg:circle class="marker-shadow" cy="1.5" [attr.r]="radius" />
+      <svg:circle class="marker-disc" [attr.r]="radius - 0.75" />
+      @if (answer() === undefined) {
+         <svg:path
+            class="marker-icon wave"
+            d="M-6.75-4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 0q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0M-6.75 4.1q1.7-2.25 3.4 0t3.4 0 3.4 0 3.4 0"
+         />
+      } @else if (correct()) {
+         <svg:path class="marker-icon check" d="M-6 .5-2 5 6.5-4.5" />
+      } @else {
+         <svg:path class="marker-icon cross" d="M-5-5 5 5M5-5-5 5" />
+      }
+   }
+}

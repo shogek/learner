@@ -1,96 +1,103 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import {
+   choice,
+   choiceNames,
+   collect,
+   get,
+   getAll,
+   query,
+   render,
+   search,
+   tap,
+} from '../../../test-helpers'
+import { Settings } from '../../shared/settings'
 import { SEA_OPTIONS } from '../data/sea-options'
-import { type SeaGuess, SeaPicker } from './sea-picker'
+import { SeaPicker } from './sea-picker'
 
-async function renderPicker() {
-   const fixture = TestBed.createComponent(SeaPicker)
-   const guesses: SeaGuess[] = []
-   fixture.componentInstance.guessed.subscribe((guess) => guesses.push(guess))
-   fixture.componentRef.setInput('completedSeas', { north: 'black' })
-   await fixture.whenStable()
+/** The picker, open for the Baltic Sea after the North Sea was guessed wrong. */
+async function renderOpenPicker(): Promise<ComponentFixture<SeaPicker>> {
+   const fixture = await render(SeaPicker, { completedSeas: { north: 'black' } })
    fixture.componentInstance.open('baltic')
    await fixture.whenStable()
-   return { fixture, guesses }
-}
-
-function choices(fixture: ComponentFixture<SeaPicker>): HTMLButtonElement[] {
-   return [...fixture.nativeElement.querySelectorAll('.picker-choice')]
-}
-
-function choice(fixture: ComponentFixture<SeaPicker>, name: string): HTMLButtonElement {
-   const match = choices(fixture).find((button) => button.textContent?.includes(name))
-   if (!match) {
-      throw new Error(`No choice for ${name}`)
-   }
-   return match
-}
-
-async function search(fixture: ComponentFixture<SeaPicker>, text: string): Promise<void> {
-   const field = fixture.nativeElement.querySelector('.picker-search') as HTMLInputElement
-   field.value = text
-   field.dispatchEvent(new Event('input'))
-   await fixture.whenStable()
+   return fixture
 }
 
 describe('SeaPicker', () => {
-   it('should list every sea with its Lithuanian name underneath', async () => {
+   it('should list every sea in alphabetical order', async () => {
       // Act
-      const { fixture } = await renderPicker()
+      const fixture = await renderOpenPicker()
 
       // Assert
-      expect(choices(fixture)).toHaveLength(SEA_OPTIONS.length)
-      expect(choice(fixture, 'Baltic Sea').querySelector('[lang="lt"]')?.textContent).toBe(
-         'Baltijos jūra',
-      )
+      expect(choiceNames(fixture)).toEqual(SEA_OPTIONS.map(({ name }) => name))
    })
 
    it('should report the guess and close as soon as a name is chosen', async () => {
       // Arrange
-      const { fixture, guesses } = await renderPicker()
+      const fixture = await renderOpenPicker()
+      const guesses = collect(fixture.componentInstance.guessed)
 
       // Act
-      choice(fixture, 'Black Sea').click()
-      await fixture.whenStable()
+      await tap(fixture, choice(fixture, 'Black Sea'))
 
       // Assert
       expect(guesses).toEqual([{ sea: 'baltic', answer: 'black' }])
-      expect(fixture.nativeElement.querySelector('dialog').open).toBe(false)
+      expect(query(fixture, '.picker-panel')).toBeNull()
+   })
+
+   it('should close without a guess from the close button', async () => {
+      // Arrange
+      const fixture = await renderOpenPicker()
+      const guesses = collect(fixture.componentInstance.guessed)
+
+      // Act
+      await tap(fixture, '.close-picker')
+
+      // Assert
+      expect(guesses).toEqual([])
+      expect(get<HTMLDialogElement>(fixture, 'dialog').open).toBe(false)
    })
 
    it('should disable only the names of guessed seas', async () => {
       // Act
-      const { fixture } = await renderPicker()
+      const fixture = await renderOpenPicker()
 
       // Assert
-      expect(choice(fixture, 'North Sea').disabled).toBe(true)
-      expect(choice(fixture, 'Black Sea').disabled).toBe(false)
+      expect(getAll(fixture, ':disabled')).toEqual([choice(fixture, 'North Sea')])
    })
 
-   it.each(['black', 'JUODOJI', 'juodoji jura'])(
-      'should find the Black Sea by %j',
-      async (text) => {
-         // Arrange
-         const { fixture } = await renderPicker()
-
-         // Act
-         await search(fixture, text)
-
-         // Assert
-         expect(choices(fixture)).toHaveLength(1)
-         expect(choices(fixture)[0].textContent).toContain('Black Sea')
-      },
-   )
-
-   it('should say so when no name matches the search', async () => {
+   it('should offer the names of guessed seas too when the player keeps them', async () => {
       // Arrange
-      const { fixture } = await renderPicker()
+      TestBed.inject(Settings).keepGuessed.set(true)
+
+      // Act
+      const fixture = await renderOpenPicker()
+
+      // Assert
+      expect(getAll(fixture, ':disabled')).toEqual([])
+   })
+
+   it('should say so when no sea matches the search', async () => {
+      // Arrange
+      const fixture = await renderOpenPicker()
 
       // Act
       await search(fixture, 'atlantis')
 
       // Assert
-      expect(fixture.nativeElement.querySelector('.picker-empty').textContent).toBe(
-         'No sea matches “atlantis”.',
-      )
+      expect(get(fixture, '.picker-empty').textContent).toBe('No sea matches “atlantis”.')
+   })
+
+   it('should start with an empty search, also when opened again on its way out', async () => {
+      // Arrange
+      const fixture = await renderOpenPicker()
+      await search(fixture, 'black')
+
+      // Act
+      fixture.componentInstance.open('red')
+      await fixture.whenStable()
+
+      // Assert
+      expect(get<HTMLInputElement>(fixture, '.picker-search').value).toBe('')
+      expect(choiceNames(fixture)).toHaveLength(SEA_OPTIONS.length)
    })
 })

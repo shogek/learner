@@ -1,125 +1,74 @@
-import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { type CountryAnswers, getCountry, LearningFact } from '../data/country-options'
+import { type ComponentFixture } from '@angular/core/testing'
+import { choice, collect, get, getAll, query, render, setInputs, tap } from '../../../test-helpers'
+import { getCountry, LearningFact } from '../data/country-options'
 import { AnswerDock } from './answer-dock'
 
-async function renderDock(inputs: Record<string, unknown> = {}): Promise<{
-   fixture: ComponentFixture<AnswerDock>
-   submitted: CountryAnswers[]
-   randomPicks: () => number
-}> {
-   const fixture = TestBed.createComponent(AnswerDock)
-   const submitted: CountryAnswers[] = []
-   let randomPicks = 0
-   fixture.componentInstance.submitted.subscribe((answers) => submitted.push(answers))
-   fixture.componentInstance.randomPickRequested.subscribe(() => randomPicks++)
-   for (const [name, value] of Object.entries(inputs)) {
-      fixture.componentRef.setInput(name, value)
-   }
-   await fixture.whenStable()
-   return { fixture, submitted, randomPicks: () => randomPicks }
-}
-
-async function click(fixture: ComponentFixture<AnswerDock>, selector: string) {
-   const element = fixture.nativeElement.querySelector(selector) as HTMLElement | null
-   if (!element) {
-      throw new Error(`No element matches ${selector}`)
-   }
-   element.click()
-   await fixture.whenStable()
-}
-
-function query(fixture: ComponentFixture<AnswerDock>, selector: string) {
-   return fixture.nativeElement.querySelector(selector) as HTMLElement | null
+async function choose(fixture: ComponentFixture<AnswerDock>, card: string, name: string) {
+   await tap(fixture, `${card} button`)
+   await tap(fixture, choice(fixture, name))
 }
 
 describe('AnswerDock', () => {
-   it('should ask the player to tap a country or sea when no country is selected', async () => {
-      // Act
-      const { fixture } = await renderDock()
+   it.each([
+      ['TAP A COUNTRY OR SEA', {}],
+      ['TAP A COUNTRY', { allSeasCompleted: true }],
+      ['TAP A SEA TO FINISH', { allCountriesCompleted: true }],
+   ])(
+      'should say "%s" and offer a random one while no country is selected',
+      async (text, inputs) => {
+         // Arrange
+         const fixture = await render(AnswerDock, inputs)
+         const randomPicks = collect(fixture.componentInstance.randomPickRequested)
 
-      // Assert
-      expect(query(fixture, '.empty-dock')?.textContent).toBe('TAP A COUNTRY OR SEA TO BEGIN')
-   })
+         // Act
+         await tap(fixture, '.empty-dock')
 
-   it('should not ask for a sea once every sea is complete', async () => {
-      // Act
-      const { fixture } = await renderDock({ allSeasCompleted: true })
-
-      // Assert
-      expect(query(fixture, '.empty-dock')?.textContent).toBe('TAP A COUNTRY TO BEGIN')
-   })
-
-   it('should point to the seas once every country is complete', async () => {
-      // Act
-      const { fixture } = await renderDock({ allCountriesCompleted: true })
-
-      // Assert
-      expect(query(fixture, '.empty-dock')?.textContent).toContain('GUESS THE SEAS TO FINISH')
-   })
-
-   it('should ask for a random pick when the prompt is clicked', async () => {
-      // Arrange
-      const { fixture, randomPicks } = await renderDock()
-
-      // Act
-      await click(fixture, 'button.empty-dock')
-
-      // Assert
-      expect(randomPicks()).toBe(1)
-      expect(query(fixture, '.empty-dock')?.title).toBe('Pick a random one')
-   })
-
-   it('should ask for a random pick when the seas prompt is clicked', async () => {
-      // Arrange
-      const { fixture, randomPicks } = await renderDock({ allCountriesCompleted: true })
-
-      // Act
-      await click(fixture, 'button.empty-dock')
-
-      // Assert
-      expect(randomPicks()).toBe(1)
-   })
+         // Assert
+         expect(getAll(fixture, '.empty-dock > *').map((line) => line.textContent)).toEqual([
+            text,
+            'or tap here for a random one',
+         ])
+         expect(randomPicks).toHaveLength(1)
+      },
+   )
 
    it('should show nothing once every country and sea is complete', async () => {
       // Act
-      const { fixture } = await renderDock({ allCountriesCompleted: true, allSeasCompleted: true })
+      const fixture = await render(AnswerDock, {
+         allCountriesCompleted: true,
+         allSeasCompleted: true,
+      })
 
       // Assert
-      expect(query(fixture, '.empty-dock')).toBeNull()
-      expect(query(fixture, '.answer-cards')).toBeNull()
+      expect(get(fixture, '.answer-dock').childElementCount).toBe(0)
    })
 
    it('should enable Submit only after both answers are chosen', async () => {
       // Arrange
-      const { fixture } = await renderDock({ selectedCountry: getCountry('LT') })
-      const submitDisabled = () => query(fixture, '.submit-button')?.hasAttribute('disabled')
-      const withNoAnswer = submitDisabled()
+      const fixture = await render(AnswerDock, { selectedCountry: getCountry('LT') })
+      const submit = get<HTMLButtonElement>(fixture, '.submit-button')
+      const withNoAnswer = submit.disabled
 
       // Act
-      await click(fixture, 'button[aria-label="Choose flag"]')
-      await click(fixture, '.picker-choice[aria-label="Latvia"]')
-      const withFlagOnly = submitDisabled()
-      await click(fixture, 'button[aria-label="Choose country"]')
-      await click(fixture, '.picker-choice')
+      await choose(fixture, '.flag-card', 'Latvia')
+      const withFlagOnly = submit.disabled
+      await choose(fixture, '.name-card', 'Latvia')
 
       // Assert
       expect(withNoAnswer).toBe(true)
       expect(withFlagOnly).toBe(true)
-      expect(submitDisabled()).toBe(false)
+      expect(submit.disabled).toBe(false)
    })
 
    it('should submit the chosen answers', async () => {
       // Arrange
-      const { fixture, submitted } = await renderDock({ selectedCountry: getCountry('LT') })
-      await click(fixture, 'button[aria-label="Choose flag"]')
-      await click(fixture, '.picker-choice[aria-label="Latvia"]')
-      await click(fixture, 'button[aria-label="Choose country"]')
-      const names = [...fixture.nativeElement.querySelectorAll('.picker-choice')]
-      const lithuania = names.findIndex((name) => name.textContent.includes('Lithuania'))
-      await click(fixture, `.picker-choice:nth-child(${lithuania + 1})`)
+      const fixture = await render(AnswerDock, { selectedCountry: getCountry('LT') })
+      const submitted = collect(fixture.componentInstance.submitted)
+      await choose(fixture, '.flag-card', 'Latvia')
+      await choose(fixture, '.name-card', 'Lithuania')
 
       // Act
-      await click(fixture, '.submit-button')
+      await tap(fixture, '.submit-button')
 
       // Assert
       expect(submitted).toEqual([
@@ -127,17 +76,27 @@ describe('AnswerDock', () => {
       ])
    })
 
-   it('should discard the choices when another country is selected', async () => {
+   it('should highlight the earlier choice when its picker opens again', async () => {
       // Arrange
-      const { fixture } = await renderDock({ selectedCountry: getCountry('LT') })
-      await click(fixture, 'button[aria-label="Choose flag"]')
-      await click(fixture, '.picker-choice[aria-label="Latvia"]')
+      const fixture = await render(AnswerDock, { selectedCountry: getCountry('LT') })
+      await choose(fixture, '.flag-card', 'Latvia')
 
       // Act
-      fixture.componentRef.setInput('selectedCountry', getCountry('EE'))
-      await fixture.whenStable()
+      await tap(fixture, '.flag-card button')
 
       // Assert
-      expect(query(fixture, 'button[aria-label="Choose flag"]')).not.toBeNull()
+      expect(getAll(fixture, '.is-selected')).toEqual([choice(fixture, 'Latvia')])
+   })
+
+   it('should discard the choices when another country is selected', async () => {
+      // Arrange
+      const fixture = await render(AnswerDock, { selectedCountry: getCountry('LT') })
+      await choose(fixture, '.flag-card', 'Latvia')
+
+      // Act
+      await setInputs(fixture, { selectedCountry: getCountry('EE') })
+
+      // Assert
+      expect(query(fixture, '.has-choice')).toBeNull()
    })
 })

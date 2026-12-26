@@ -1,0 +1,35 @@
+h2,
+.guess {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+}
+
+h3 {
+   margin: 18px 0 6px;
+   color: var(--dialog-text);
+   font-size: 0.94rem;
+}
+
+/* Coloured like the labels on the map. */
+.guess {
+   min-height: 44px;
+   margin: 0;
+   padding: 6px 12px;
+   border: 1px solid;
+   border-radius: 8px;
+   font-weight: 700;
+}
+
+.guess.answer-correct {
+   color: var(--correct-text);
+   background: var(--correct-bg);
+   border-color: var(--correct-border);
+}
+
+.guess.answer-wrong {
+   color: var(--wrong-text);
+   background: var(--wrong-bg);
+   border-color: var(--wrong-border);
+   border-style: dashed;
+}

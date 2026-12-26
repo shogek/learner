@@ -1,0 +1,44 @@
+/* What a full-screen picker lists: names or flags. */
+.picker-grid {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   align-content: start;
+   gap: 8px;
+   overflow-y: auto;
+   padding: 4px 3px 8px;
+   overscroll-behavior: contain;
+   scrollbar-gutter: stable;
+}
+
+.picker-choice {
+   display: flex;
+   min-height: 54px;
+   align-items: center;
+   padding: 10px 12px;
+   color: var(--text);
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: 12px;
+   font-size: 1.06rem;
+   text-align: left;
+   cursor: pointer;
+}
+
+.picker-choice:hover {
+   background: var(--choice-bg-hover);
+   border-color: var(--border-green);
+}
+
+.picker-choice.is-selected {
+   background: var(--choice-bg-selected);
+   border-color: var(--accent);
+   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.picker-choice:disabled {
+   color: var(--disabled-text);
+   background: var(--disabled-bg);
+   border-color: var(--disabled-border);
+   box-shadow: none;
+   cursor: not-allowed;
+}

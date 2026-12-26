@@ -75,10 +75,6 @@
    letter-spacing: -0.045em;
 }
 
-.completion-card h1:focus {
-   outline: none;
-}
-
 .completion-copy {
    margin: 9px 0 20px;
    color: var(--muted);

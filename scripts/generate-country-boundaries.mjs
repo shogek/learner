@@ -158,6 +158,8 @@ const scatteredLandArea = 0.5
 const smallestUnlabeledArea = 0.05
 /** How far, in map units, a simplified outline may stray from the real one. */
 const outlineTolerance = 0.18
+/** The outlines are written in units of this many map units. */
+const outlineScale = 0.01
 /** Selecting a country zooms in to a view this many times its size, but never narrower than `minFocusWidth`. */
 const focusMargin = 2.1
 const minFocusWidth = 44
@@ -196,20 +198,30 @@ function formatNumber(number, decimals = 2) {
    return Number(number.toFixed(decimals)).toString()
 }
 
-function toPath(rings) {
-   return rings
-      .map((ring) => {
-         const [first, ...remaining] = ring
-         return `M${formatNumber(first[0])} ${formatNumber(first[1])}${remaining
-            .map((point) => `L${formatNumber(point[0])} ${formatNumber(point[1])}`)
-            .join('')}Z`
-      })
-      .join('')
-}
-
 /** The ring as drawn: its coordinates rounded like the path's. */
 function roundRing(ring) {
    return ring.map((point) => point.map((coordinate) => Number(formatNumber(coordinate))))
+}
+
+/**
+ * The outlines as an SVG path in whole hundredths of a map unit: where each ring starts, then the steps from corner to
+ * corner. That is about half the size of writing where each corner is.
+ * e.g. [[3, 4], [3.5, 3.9], [2.5, 4.2]] => 'M300 400l50-10-100 30z'
+ */
+function toPath(rings) {
+   return rings
+      .map((ring) => {
+         const corners = roundRing(ring).map(([x, y]) => [
+            Math.round(x / outlineScale),
+            Math.round(y / outlineScale),
+         ])
+         const steps = corners
+            .slice(1)
+            .map(([x, y], index) => `${x - corners[index][0]} ${y - corners[index][1]}`)
+         return `M${corners[0].join(' ')}l${steps.join(' ')}z`
+      })
+      .join('')
+      .replaceAll(' -', '-') // A minus sign separates two numbers too.
 }
 
 function labelProperties({ x, y, width, fitScale }) {
@@ -371,6 +383,7 @@ export interface MapLabel {
 }
 
 export interface MapRegionGeometry {
+   /** An SVG path in units of OUTLINE_SCALE: where each ring starts, then the steps from corner to corner. */
    readonly path: string
    readonly label: MapLabel
    readonly focusWidth: number
@@ -408,6 +421,8 @@ export const LABEL_INPUTS = ${JSON.stringify({ names: COUNTRY_NAMES, seaNames: S
 
 // Natural Earth 1:10m Admin-0 Countries 5.1.1, clipped to the active Eurasian map bounds.
 export const COUNTRY_MAP_VIEWBOX = { x: 0, y: 0, width: ${viewBoxWidth}, height: ${viewBoxHeight} } as const
+/** The size of the outlines' units, in map units. */
+export const OUTLINE_SCALE = ${outlineScale}
 export const COUNTRY_MAP_GEOMETRIES: readonly CountryMapGeometry[] = [
 ${countryEntries.join('\n')}
 ]

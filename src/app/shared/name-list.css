@@ -1,0 +1,23 @@
+/* The search field stays above the list, which scrolls on its own. */
+:host {
+   display: grid;
+   min-height: 0;
+   grid-template-rows: auto minmax(0, 1fr);
+   gap: 14px;
+}
+
+.translation {
+   display: block;
+   color: var(--context-name);
+   font-size: 0.75rem;
+}
+
+.picker-choice:disabled .translation {
+   color: inherit;
+}
+
+.picker-empty {
+   margin: 16px 4px;
+   color: var(--muted);
+   font-size: 1.06rem;
+}

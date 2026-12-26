@@ -12,6 +12,9 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 // Nor does it have animations, so nothing in it is ever on the way in or out.
 HTMLDialogElement.prototype.getAnimations ??= () => []
 
+// jsdom rejects pointer ids it did not create itself.
+Element.prototype.setPointerCapture = () => undefined
+
 // The map glides to a place over many frames. As for a player who prefers less motion, tests see it arrive at once.
 const browserMatchMedia = window.matchMedia
 window.matchMedia = (query) =>

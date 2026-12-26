@@ -1,4 +1,5 @@
-import { COUNTRY_MAP_GEOMETRIES } from '../data/country-boundaries'
+import { type MapPoint } from '../atlas-map/map-view-box'
+import { COUNTRY_MAP_GEOMETRIES, OUTLINE_SCALE } from '../data/country-boundaries'
 import { COUNTRY_OPTIONS, type CountryCode, type CountryOption } from '../data/country-options'
 
 /**
@@ -17,22 +18,18 @@ export function nearbyCountries(
    }
 
    const { bounds, path } = targetGeometry
-   const centreX = bounds.x + bounds.width / 2
-   const centreY = bounds.y + bounds.height / 2
-   const targetCorners = new Set(outlineCorners(path))
+   const centreX = (bounds.x + bounds.width / 2) / OUTLINE_SCALE
+   const centreY = (bounds.y + bounds.height / 2) / OUTLINE_SCALE
+   const targetCorners = new Set(outlineCorners(path).map(cornerKey))
 
    /** Zero for the target and its land neighbours: a shared border runs through the same corners. */
    function distanceTo(otherPath: string): number {
       let distance = Infinity
       for (const corner of outlineCorners(otherPath)) {
-         if (targetCorners.has(corner)) {
+         if (targetCorners.has(cornerKey(corner))) {
             return 0
          }
-         // Sliced, not split: this runs for every corner on the map, and split doubles the time a picker takes to open.
-         const gap = corner.indexOf(' ')
-         const x = Number(corner.slice(0, gap))
-         const y = Number(corner.slice(gap + 1))
-         distance = Math.min(distance, Math.hypot(x - centreX, y - centreY))
+         distance = Math.min(distance, Math.hypot(corner.x - centreX, corner.y - centreY))
       }
       return distance
    }
@@ -46,9 +43,25 @@ export function nearbyCountries(
 }
 
 /**
- * The generated outlines hold only absolute M, L and Z commands.
- * e.g. 'M300.5 323.79L299.9 325.95Z' => ['300.5 323.79', '299.9 325.95']
+ * Where the corners of a generated outline are, in units of OUTLINE_SCALE.
+ * e.g. 'M300 400l50-10-100 30z' => 300 400, 350 390 and 250 420
  */
-function outlineCorners(path: string): string[] {
-   return path.split(/[MLZ]+/).filter((corner) => corner !== '')
+function outlineCorners(path: string): MapPoint[] {
+   return path.split('z').flatMap((ring) => {
+      let x = 0
+      let y = 0
+      return Array.from(ring.matchAll(/(-?\d+) ?(-?\d+)/g), ([, stepX, stepY]) => {
+         x += Number(stepX)
+         y += Number(stepY)
+         return { x, y }
+      })
+   })
+}
+
+/**
+ * The corner as one number, which is faster to look up than text: a picker does it for every corner on the map.
+ * e.g. 300 400 => 300000400
+ */
+function cornerKey({ x, y }: MapPoint): number {
+   return x * 1_000_000 + y
 }

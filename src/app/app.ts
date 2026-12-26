@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core'
 import { AnswerDock } from './features/answer-dock/answer-dock'
-import { CompletionModal } from './features/completion-modal/completion-modal'
 import { AtlasMap } from './features/atlas-map/atlas-map'
+import { CompletionModal } from './features/completion-modal/completion-modal'
 import {
    COUNTRY_OPTIONS,
    type CountryAnswers,
@@ -9,21 +9,32 @@ import {
    evaluateAnswers,
    getCountry,
 } from './features/data/country-options'
-import { clearProgress, loadProgress, saveProgress } from './features/data/progress-storage'
+import { loadProgress, type Progress, saveProgress } from './features/data/progress-storage'
 import { SEA_OPTIONS } from './features/data/sea-options'
+import { GuessDialog } from './features/guess-dialog/guess-dialog'
+import { MapProgressPill } from './features/map-progress-pill/map-progress-pill'
+import { RestartPill } from './features/restart-pill/restart-pill'
 import { type SeaGuess, SeaPicker } from './features/sea-picker/sea-picker'
+import { SettingsPill } from './features/settings-pill/settings-pill'
 
 @Component({
-   imports: [AtlasMap, AnswerDock, CompletionModal, SeaPicker],
+   imports: [
+      AnswerDock,
+      AtlasMap,
+      CompletionModal,
+      GuessDialog,
+      MapProgressPill,
+      RestartPill,
+      SeaPicker,
+      SettingsPill,
+   ],
    selector: 'app-root',
    styleUrl: './app.css',
    templateUrl: './app.html',
 })
 export class App {
-   private readonly savedProgress = loadProgress()
+   protected readonly progress = signal(loadProgress())
    protected readonly selectedCountryCode = signal<CountryCode | null>(null)
-   protected readonly completedCountries = signal(this.savedProgress.countries)
-   protected readonly completedSeas = signal(this.savedProgress.seas)
    /** The country guessed last, whose result is revealed step by step; `null` for results saved earlier. */
    protected readonly justGuessed = signal<CountryCode | null>(null)
    protected readonly completionModalVisible = signal(false)
@@ -33,28 +44,37 @@ export class App {
    })
    protected readonly completedResults = computed(() =>
       COUNTRY_OPTIONS.flatMap((country) => {
-         const answers = this.completedCountries()[country.code]
+         const answers = this.progress().countries[country.code]
          return answers ? [evaluateAnswers(country, answers)] : []
       }),
-   )
-   protected readonly allCountriesCompleted = computed(
-      () => this.completedResults().length === COUNTRY_OPTIONS.length,
-   )
-   protected readonly allSeasCompleted = computed(
-      () => Object.keys(this.completedSeas()).length === SEA_OPTIONS.length,
-   )
-   protected readonly allCompleted = computed(
-      () => this.allCountriesCompleted() && this.allSeasCompleted(),
    )
    protected readonly completedCountryCodes = computed(
       () => new Set(this.completedResults().map((result) => result.targetCountry.code)),
    )
-
-   protected selectCountry(countryCode: CountryCode | null): void {
-      if (countryCode === null || !this.completedCountries()[countryCode]) {
-         this.selectedCountryCode.set(countryCode)
-      }
-   }
+   private readonly completedSeaCount = computed(() => Object.keys(this.progress().seas).length)
+   protected readonly allCountriesCompleted = computed(
+      () => this.completedResults().length === COUNTRY_OPTIONS.length,
+   )
+   protected readonly allSeasCompleted = computed(
+      () => this.completedSeaCount() === SEA_OPTIONS.length,
+   )
+   protected readonly allCompleted = computed(
+      () => this.allCountriesCompleted() && this.allSeasCompleted(),
+   )
+   protected readonly nothingCompleted = computed(
+      () => this.completedResults().length + this.completedSeaCount() === 0,
+   )
+   private readonly rightResults = computed(() =>
+      this.completedResults().filter(({ correct }) => Object.values(correct).every(Boolean)),
+   )
+   private readonly rightSeas = computed(() =>
+      Object.entries(this.progress().seas).filter(([sea, answer]) => sea === answer),
+   )
+   protected readonly hasWrongGuesses = computed(
+      () =>
+         this.rightResults().length < this.completedResults().length ||
+         this.rightSeas().length < this.completedSeaCount(),
+   )
 
    protected completeSelectedCountry(answers: CountryAnswers): void {
       const countryCode = this.selectedCountryCode()
@@ -62,32 +82,36 @@ export class App {
          return
       }
 
-      this.completedCountries.update((completed) => ({ ...completed, [countryCode]: answers }))
+      const { countries, seas } = this.progress()
+      this.changeProgress({ countries: { ...countries, [countryCode]: answers }, seas })
       this.justGuessed.set(countryCode)
       this.selectedCountryCode.set(null)
-      this.saveAndCelebrateCompletion()
+      this.completionModalVisible.set(this.allCompleted())
    }
 
    protected completeSea({ sea, answer }: SeaGuess): void {
-      this.completedSeas.update((completed) => ({ ...completed, [sea]: answer }))
-      this.saveAndCelebrateCompletion()
-   }
-
-   protected dismissCompletion(): void {
-      this.completionModalVisible.set(false)
+      const { countries, seas } = this.progress()
+      this.changeProgress({ countries, seas: { ...seas, [sea]: answer } })
+      this.completionModalVisible.set(this.allCompleted())
    }
 
    protected restart(): void {
-      clearProgress()
-      this.completedCountries.set({})
-      this.justGuessed.set(null)
-      this.completedSeas.set({})
+      this.changeProgress({ countries: {}, seas: {} })
       this.selectedCountryCode.set(null)
-      this.completionModalVisible.set(false)
    }
 
-   private saveAndCelebrateCompletion(): void {
-      saveProgress({ countries: this.completedCountries(), seas: this.completedSeas() })
-      this.completionModalVisible.set(this.allCompleted())
+   /** Makes every country and sea with a wrong guess incomplete again. */
+   protected retryWrongGuesses(): void {
+      this.changeProgress({
+         countries: Object.fromEntries(
+            this.rightResults().map(({ targetCountry, answers }) => [targetCountry.code, answers]),
+         ),
+         seas: Object.fromEntries(this.rightSeas()),
+      })
+   }
+
+   private changeProgress(progress: Progress): void {
+      this.progress.set(progress)
+      saveProgress(progress)
    }
 }

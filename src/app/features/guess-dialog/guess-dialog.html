@@ -1,0 +1,24 @@
+<dialog appModalDialog closeOnBackdrop class="small-dialog">
+   @if (result(); as result) {
+      @let flagCorrect = result.correct[LearningFact.Flag];
+      @let nameCorrect = result.correct[LearningFact.Name];
+      <div class="dialog-card">
+         <h2>
+            <app-country-flag class="plain" [countryCode]="result.targetCountry.code" />
+            {{ result.targetCountry.name }}
+         </h2>
+         <h3>The flag you chose</h3>
+         <p class="guess" [class.answer-correct]="flagCorrect" [class.answer-wrong]="!flagCorrect">
+            <!-- Not named, because the player may still have to guess that country. -->
+            <app-country-flag
+               class="plain"
+               [countryCode]="result.answers[LearningFact.Flag].code"
+            />
+         </p>
+         <h3>The name you chose</h3>
+         <p class="guess" [class.answer-correct]="nameCorrect" [class.answer-wrong]="!nameCorrect">
+            {{ result.answers[LearningFact.Name].name }}
+         </p>
+      </div>
+   }
+</dialog>

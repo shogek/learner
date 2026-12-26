@@ -28,16 +28,16 @@ class TestHost {
 
 /** jsdom has no PointerEvent; a MouseEvent with the pointer fields is enough for the directive. */
 function dispatchPointer(target: Element, type: string, x: number, y: number, pointerId = 1): void {
-   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })
+   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
    Object.assign(event, { pointerId, pointerType: 'touch' })
    target.dispatchEvent(event)
 }
 
-/** Clicks at this time, in milliseconds, and this far from the left. */
-function clickAt(target: Element, time: number, x = 100): void {
-   const click = new MouseEvent('click', { bubbles: true, clientX: x, clientY: 100 })
-   Object.defineProperty(click, 'timeStamp', { value: time })
-   target.dispatchEvent(click)
+function tapCountry(fixture: ComponentFixture<TestHost>): void {
+   const country = getCountryShape(fixture)
+   dispatchPointer(country, 'pointerdown', 100, 100)
+   dispatchPointer(country, 'pointerup', 100, 100)
+   country.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 }
 
 /** How much of the view's width is left after zooming in by one mouse wheel notch. */
@@ -66,11 +66,6 @@ async function renderHost(viewBox: MapViewBox = COUNTRY_MAP_VIEWBOX) {
 }
 
 describe('MapPanZoom', () => {
-   beforeEach(() => {
-      // jsdom rejects pointer ids it did not create itself.
-      vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => undefined)
-   })
-
    it('should write the view box to the svg', async () => {
       // Act
       const fixture = await renderHost()
@@ -128,6 +123,18 @@ describe('MapPanZoom', () => {
       )
    })
 
+   it('should keep the page from scrolling while the map zooms', async () => {
+      // Arrange
+      const fixture = await renderHost()
+      const event = new WheelEvent('wheel', { deltaY: -100, cancelable: true })
+
+      // Act
+      getSvg(fixture).dispatchEvent(event)
+
+      // Assert
+      expect(event.defaultPrevented).toBe(true)
+   })
+
    it('should not zoom when scrolled sideways', async () => {
       // Arrange
       const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
@@ -168,18 +175,93 @@ describe('MapPanZoom', () => {
       expect(fixture.componentInstance.viewBox()).toEqual(start)
    })
 
-   it('should zoom when pinched', async () => {
+   it('should not pan with the right mouse button', async () => {
       // Arrange
-      const fixture = await renderHost()
+      const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
+      const fixture = await renderHost(start)
+      const svg = getSvg(fixture)
+      const press = new MouseEvent('pointerdown', { clientX: 100, clientY: 100, button: 2 })
+      Object.assign(press, { pointerId: 1, pointerType: 'mouse' })
+
+      // Act
+      svg.dispatchEvent(press)
+      dispatchPointer(svg, 'pointermove', 200, 100)
+
+      // Assert
+      expect(fixture.componentInstance.viewBox()).toEqual(start)
+   })
+
+   it('should zoom when pinched, keeping the map under the fingers', async () => {
+      // Arrange
+      const start = clampViewBox({ x: 200, y: 100, width: 400, height: 0 })
+      const fixture = await renderHost(start)
       const svg = getSvg(fixture)
       dispatchPointer(svg, 'pointerdown', 300, 200, 1)
       dispatchPointer(svg, 'pointerdown', 400, 200, 2)
+      const betweenFingers = clientPointToMap(RECT, 350, 200, start)
 
       // Act
       dispatchPointer(svg, 'pointermove', 500, 200, 2)
 
       // Assert
-      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(COUNTRY_MAP_VIEWBOX.width / 2)
+      const viewBox = fixture.componentInstance.viewBox()
+      const nowBetweenFingers = clientPointToMap(RECT, 400, 200, viewBox)
+      expect(viewBox.width).toBeCloseTo(200)
+      expect(nowBetweenFingers.x).toBeCloseTo(betweenFingers.x)
+      expect(nowBetweenFingers.y).toBeCloseTo(betweenFingers.y)
+   })
+
+   it('should pan when two fingers move together', async () => {
+      // Arrange
+      const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
+      const fixture = await renderHost(start)
+      const svg = getSvg(fixture)
+      dispatchPointer(svg, 'pointerdown', 300, 200, 1)
+      dispatchPointer(svg, 'pointerdown', 400, 200, 2)
+
+      // Act: in small steps, as real fingers do, so the distance between them hardly changes.
+      const step = COUNTRY_MAP_VIEWBOX.width / 200
+      for (let moved = 1; moved <= 20; moved += 1) {
+         dispatchPointer(svg, 'pointermove', 300 + moved * step, 200, 1)
+         dispatchPointer(svg, 'pointermove', 400 + moved * step, 200, 2)
+      }
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(start.width)
+      expect(fixture.componentInstance.viewBox().x).toBeCloseTo(start.x - 20)
+   })
+
+   it('should go on panning with the finger that stays down after a pinch', async () => {
+      // Arrange
+      const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
+      const fixture = await renderHost(start)
+      const svg = getSvg(fixture)
+      dispatchPointer(svg, 'pointerdown', 300, 200, 1)
+      dispatchPointer(svg, 'pointerdown', 400, 200, 2)
+      dispatchPointer(svg, 'pointerup', 400, 200, 2)
+
+      // Act
+      dispatchPointer(svg, 'pointermove', 300 + COUNTRY_MAP_VIEWBOX.width / 10, 200, 1)
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().x).toBeCloseTo(start.x - 20)
+   })
+
+   it('should forget a finger whose touch the browser cancels', async () => {
+      // Arrange
+      const start = clampViewBox({ x: 200, y: 100, width: 200, height: 0 })
+      const fixture = await renderHost(start)
+      const svg = getSvg(fixture)
+      dispatchPointer(svg, 'pointerdown', 300, 200, 1)
+      dispatchPointer(svg, 'pointercancel', 300, 200, 1)
+
+      // Act
+      dispatchPointer(svg, 'pointerdown', 100, 100, 2)
+      dispatchPointer(svg, 'pointermove', 100 + COUNTRY_MAP_VIEWBOX.width / 10, 100, 2)
+
+      // Assert
+      expect(fixture.componentInstance.viewBox().width).toBeCloseTo(start.width)
+      expect(fixture.componentInstance.viewBox().x).toBeCloseTo(start.x - 20)
    })
 
    it('should stop the click that ends a drag before it counts as a tap', async () => {
@@ -197,47 +279,6 @@ describe('MapPanZoom', () => {
       expect(fixture.componentInstance.countryTaps).toBe(0)
    })
 
-   it.each([
-      ['ignore a second tap at the same place within half a second', 1400, 110, 1],
-      ['let a tap at the same place through after half a second', 1500, 110, 2],
-      ['let a quick tap elsewhere through', 1200, 200, 2],
-   ])('should %s', async (_, time, x, expectedTaps) => {
-      // Arrange
-      const fixture = await renderHost()
-      clickAt(getCountryShape(fixture), 1000)
-
-      // Act
-      clickAt(getCountryShape(fixture), time, x)
-
-      // Assert
-      expect(fixture.componentInstance.countryTaps).toBe(expectedTaps)
-   })
-
-   it('should not wait longer for the next tap after ignoring one', async () => {
-      // Arrange
-      const fixture = await renderHost()
-      clickAt(getCountryShape(fixture), 1000)
-      clickAt(getCountryShape(fixture), 1400)
-
-      // Act
-      clickAt(getCountryShape(fixture), 1800)
-
-      // Assert
-      expect(fixture.componentInstance.countryTaps).toBe(2)
-   })
-
-   it('should ignore the second tap of a double-tap that closed a dialog above the map', async () => {
-      // Arrange
-      const fixture = await renderHost()
-      clickAt(document.body, 1000)
-
-      // Act
-      clickAt(getCountryShape(fixture), 1200)
-
-      // Assert
-      expect(fixture.componentInstance.countryTaps).toBe(0)
-   })
-
    it('should let a tap through after a drag', async () => {
       // Arrange
       const fixture = await renderHost()
@@ -248,9 +289,22 @@ describe('MapPanZoom', () => {
       country.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
       // Act
+      tapCountry(fixture)
+
+      // Assert
+      expect(fixture.componentInstance.countryTaps).toBe(1)
+   })
+
+   it('should let the first tap through after a drag on a touch screen, which sends no click for the drag', async () => {
+      // Arrange
+      const fixture = await renderHost()
+      const country = getCountryShape(fixture)
       dispatchPointer(country, 'pointerdown', 100, 100)
-      dispatchPointer(country, 'pointerup', 100, 100)
-      country.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      dispatchPointer(country, 'pointermove', 150, 100)
+      dispatchPointer(country, 'pointerup', 150, 100)
+
+      // Act
+      tapCountry(fixture)
 
       // Assert
       expect(fixture.componentInstance.countryTaps).toBe(1)
@@ -348,7 +402,7 @@ describe('MapPanZoom', () => {
          expect(viewBox().width).toBe(width)
       })
 
-      it('should go on through a tap, so a double-tap does not stop it halfway', async () => {
+      it('should go on through a tap', async () => {
          // Arrange
          const { fixture, viewBox } = await glidePartway()
 

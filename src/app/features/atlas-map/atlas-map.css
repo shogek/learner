@@ -1,14 +1,6 @@
 :host {
-   display: block;
-   height: 100%;
-   min-height: 0;
-}
-
-.map-stage {
    position: relative;
-   display: flex;
-   height: 100%;
-   min-height: 230px;
+   display: block;
    overflow: hidden;
    background: var(--sea);
    border: 1px solid var(--sea-border);
@@ -18,39 +10,46 @@
       inset 0 1px var(--map-highlight);
 }
 
-.map-pills {
-   position: absolute;
-   z-index: 2;
-   inset: 16px 16px auto;
-   display: flex;
-   width: fit-content;
-   /* Only enlarged text needs a second row; without it the map would cut off the last pill. */
-   flex-wrap: wrap;
-   align-items: center;
-   justify-content: center;
-   gap: 8px;
-   margin: auto;
-}
-
-.map-canvas {
-   position: relative;
-   flex: 1;
-   min-height: 0;
-   touch-action: none;
-}
-
-.map-texture {
+.map {
    position: absolute;
    inset: 0;
    width: 100%;
    height: 100%;
+   touch-action: none;
 }
 
-.country-target,
-.sea-marker {
+.country-target {
+   --fill: var(--land);
+   --stroke: var(--land-stroke);
    cursor: pointer;
-   outline: none;
    -webkit-tap-highlight-color: transparent;
+}
+
+/* Not on touch screens, where the last thing tapped stays hovered. */
+@media (hover: hover) {
+   .country-target:hover {
+      --fill: var(--land-hover);
+   }
+}
+
+.country-target.selected {
+   --fill: var(--selected-fill);
+   --stroke: var(--selected-stroke);
+}
+
+.country-target.completed {
+   --fill: var(--done-fill);
+   --stroke: var(--done-stroke);
+}
+
+.country-target.completed-partial {
+   --fill: var(--done-partial-fill);
+   --stroke: var(--done-partial-stroke);
+}
+
+.country-target.completed-incorrect {
+   --fill: var(--done-wrong-fill);
+   --stroke: var(--done-wrong-stroke);
 }
 
 .country-shape,
@@ -63,61 +62,29 @@
 }
 
 .country-shape {
-   fill: var(--land);
+   fill: var(--fill);
+   stroke: var(--stroke);
    transition:
       fill 180ms ease,
       stroke 180ms ease,
       stroke-width 180ms ease;
 }
 
+.selected .country-shape {
+   stroke-width: 2;
+}
+
 /* Shows where to tap a country whose islands are too small to hit. */
 .scattered-area {
    vector-effect: non-scaling-stroke;
    fill: transparent;
-   stroke: var(--done-stroke);
+   stroke: var(--stroke);
    stroke-dasharray: 3 4;
 }
 
-.country-target:hover .country-shape {
-   fill: var(--land-hover);
-}
-
-.country-target.selected .country-shape {
-   fill: var(--selected-fill);
-   stroke: var(--selected-stroke);
-   stroke-width: 2;
-}
-
-.country-target.selected .scattered-area {
-   fill: var(--selected-fill);
+.selected .scattered-area {
+   fill: var(--fill);
    fill-opacity: 0.45;
-   stroke: var(--selected-stroke);
-}
-
-.country-target.completed .country-shape {
-   fill: var(--done-fill);
-   stroke: var(--done-stroke);
-}
-
-.country-target.completed-partial .country-shape {
-   fill: var(--done-partial-fill);
-   stroke: var(--done-partial-stroke);
-}
-
-.country-target.completed-incorrect .country-shape {
-   fill: var(--done-wrong-fill);
-   stroke: var(--done-wrong-stroke);
-}
-
-.country-target.completed {
-   cursor: default;
-}
-
-.country-target:focus-visible .country-shape {
-   stroke: var(--ink);
-   /* Neighbours paint over shared borders, so only the inner half of this stroke shows. */
-   stroke-width: 4;
-   stroke-dasharray: 8 5;
 }
 
 .country-answer-label,
@@ -211,84 +178,6 @@
 
 .country-label-value {
    white-space: nowrap;
-}
-
-.sea-marker {
-   color: var(--sea-ink);
-}
-
-.sea-marker.guessed,
-.sea-marker.too-small {
-   pointer-events: none;
-}
-
-/* Still focusable, which zooms in to it. */
-.sea-marker.too-small {
-   opacity: 0;
-}
-
-.marker-shadow {
-   fill: var(--pill-shadow-lg);
-}
-
-.marker-disc {
-   fill: var(--surface);
-   stroke: currentcolor;
-   stroke-width: 1.5;
-}
-
-.marker-icon {
-   fill: none;
-   stroke: currentcolor;
-   stroke-linecap: round;
-   stroke-width: 2;
-}
-
-.sea-marker:hover .marker-disc {
-   fill: var(--empty-bg-hover);
-}
-
-/* After a tap too, so the player sees which sea a random pick landed on. */
-.sea-marker:focus .marker-disc {
-   stroke: var(--ink);
-   stroke-width: 4;
-}
-
-.sea-marker.answer-correct {
-   color: var(--correct-text);
-}
-
-.sea-marker.answer-wrong {
-   color: var(--wrong-text);
-}
-
-/* Lettered straight onto the water; the outline keeps it readable over islands. */
-.sea-name {
-   fill: var(--sea-ink);
-   stroke: var(--sea);
-   stroke-linejoin: round;
-   stroke-width: 2.5px;
-   paint-order: stroke;
-   font:
-      italic var(--sea-name-font-size) var(--sea-name-font-family),
-      'Times New Roman',
-      serif;
-   letter-spacing: var(--sea-name-letter-spacing);
-   text-anchor: middle;
-   /* As in .country-label-stack: the fits add up plain glyph widths. */
-   font-kerning: none;
-   font-variant-ligatures: none;
-}
-
-.answer-wrong .sea-name {
-   fill: currentcolor;
-}
-
-.sea-cross {
-   font:
-      var(--label-font-weight) var(--sea-cross-font-size) var(--label-font-family),
-      Arial,
-      sans-serif;
 }
 
 @media (prefers-reduced-motion: reduce) {

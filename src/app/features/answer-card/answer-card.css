@@ -2,15 +2,8 @@
    min-width: 0;
 }
 
-.card-label-row {
-   display: flex;
-   align-items: center;
-   margin-bottom: 8px;
-   padding-inline: 8px;
-}
-
-.card-label-row h2 {
-   margin: 0;
+h2 {
+   margin: 0 8px 8px;
    color: var(--text);
    font-size: 0.93rem;
    font-weight: 740;
@@ -34,11 +27,6 @@
       border-color 160ms ease,
       background-color 160ms ease,
       box-shadow 160ms ease;
-}
-
-.empty-answer:focus-visible {
-   outline: 3px solid var(--focus-ring);
-   outline-offset: 3px;
 }
 
 .empty-answer.has-choice {
@@ -66,21 +54,15 @@
    gap: 10px;
 }
 
-.chosen-flag {
-   display: flex;
-   flex: 0 0 auto;
-}
-
 .name-placeholder.has-choice svg {
    fill: var(--correct-chip-bg);
    stroke: var(--accent);
 }
 
 .answer-value {
-   overflow: hidden;
    font-weight: 650;
-   text-overflow: ellipsis;
-   white-space: nowrap;
+   /* Only enlarged text needs it, for names of one long word. */
+   overflow-wrap: anywhere;
 }
 
 @media (max-width: 420px) {
@@ -89,5 +71,12 @@
       gap: 7px;
       padding-inline: 8px;
       font-size: 0.74rem;
+   }
+}
+
+/* Without the titles both cards and Submit still fit on a small phone held sideways. */
+@media (orientation: landscape) and (max-height: 300px) {
+   h2 {
+      display: none;
    }
 }

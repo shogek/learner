@@ -1,22 +1,10 @@
-<button
-   class="icon-pill progress-pill"
-   type="button"
-   aria-haspopup="dialog"
-   [attr.aria-label]="percentage() + '% complete. Show progress.'"
-   (click)="dialog.open()"
->
+<button class="icon-pill progress-pill" type="button" (click)="dialog.open()">
    {{ percentage() }}% COMPLETE
 </button>
 
-<dialog
-   appModalDialog
-   #dialog="modalDialog"
-   closeOnBackdrop
-   class="small-dialog"
-   aria-labelledby="progress-title"
->
+<dialog appModalDialog #dialog="modalDialog" closeOnBackdrop class="small-dialog">
    <div class="dialog-card">
-      <h2 id="progress-title">Progress</h2>
+      <h2>Progress</h2>
       @for (count of counts(); track count.label) {
          <label class="progress-count">
             <span>{{ count.label }}</span>

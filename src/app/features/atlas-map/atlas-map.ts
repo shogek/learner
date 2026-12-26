@@ -6,34 +6,28 @@ import {
    DOCUMENT,
    inject,
    input,
+   linkedSignal,
    output,
    signal,
    viewChild,
 } from '@angular/core'
-import {
-   COUNTRY_OPTIONS,
-   type CountryAnswerResult,
-   type CountryCode,
-   getCountry,
-   LearningFact,
-} from '../data/country-options'
+import { type CountryAnswerResult, type CountryCode, LearningFact } from '../data/country-options'
 import {
    CONTEXT_REGION_GEOMETRIES,
    COUNTRY_MAP_GEOMETRIES,
    COUNTRY_MAP_VIEWBOX,
+   type CountryMapGeometry,
    type MapRegionGeometry,
+   OUTLINE_SCALE,
    SEA_MAP_GEOMETRIES,
    type SeaMapGeometry,
    UNLABELED_LAND_PATH,
 } from '../data/country-boundaries'
-import { SEA_NAMES } from '../data/sea-names'
 import { type CompletedSeas, type SeaCode } from '../data/sea-options'
 import { CountryFlag } from '../country-flag/country-flag'
-import { MapProgressPill } from '../map-progress-pill/map-progress-pill'
-import { RestartPill } from '../restart-pill/restart-pill'
-import { SettingsPill } from '../settings-pill/settings-pill'
+import { SeaMarker } from '../sea-marker/sea-marker'
 import { LABEL_LAYOUT } from './label-layout'
-import { labelScale, seaMarkerScale, seaNameScale } from './label-scale'
+import { labelScale, labelTransform, selectionWidth } from './label-scale'
 import { MapPanZoom } from './map-pan-zoom'
 import { type MapViewBox, viewBoxPixelWidth, viewBoxShowing } from './map-view-box'
 
@@ -47,25 +41,6 @@ const LABEL_CSS_VARIABLES = {
    '--label-card-padding-x': `${LABEL_LAYOUT.cardPaddingX}px`,
    '--label-card-border-width': `${LABEL_LAYOUT.cardBorderWidth}px`,
    '--label-flag-card-width': `${LABEL_LAYOUT.flagCardWidth}px`,
-   '--sea-name-font-family': LABEL_LAYOUT.seaNameFontFamily,
-   '--sea-name-font-size': `${LABEL_LAYOUT.seaNameFontSize}px`,
-   '--sea-name-letter-spacing': `${LABEL_LAYOUT.seaNameLetterSpacing}px`,
-   '--sea-cross-font-size': `${LABEL_LAYOUT.seaCrossFontSize}px`,
-}
-
-/** How far below a line's centre its text's baseline sits, so capitals and descenders both fit the line. */
-const SEA_NAME_BASELINE = 4.7
-
-/** A sea name's lines with the baseline of each, so that together they are centred on 0. */
-function centredLines(lines: readonly string[]) {
-   return lines.map((text, index) => ({
-      text,
-      y: SEA_NAME_BASELINE + (index - (lines.length - 1) / 2) * LABEL_LAYOUT.seaNameLineHeight,
-   }))
-}
-
-function labelTransform(x: number, y: number, scale: number): string {
-   return `translate(${x} ${y}) scale(${scale})`
 }
 
 /** Moving to a sea zooms in this much further than where its marker first shows. */
@@ -75,8 +50,9 @@ const SEA_ZOOM_MARGIN = 1.2
 const SEA_OVERFLOW = 2000
 const SEA_PATH = `M${-SEA_OVERFLOW} ${-SEA_OVERFLOW}H${COUNTRY_MAP_VIEWBOX.width + SEA_OVERFLOW}V${COUNTRY_MAP_VIEWBOX.height + SEA_OVERFLOW}H${-SEA_OVERFLOW}Z`
 
+/** The map of every country and sea, with the results so far. */
 @Component({
-   imports: [CountryFlag, MapPanZoom, MapProgressPill, RestartPill, SettingsPill],
+   imports: [CountryFlag, MapPanZoom, SeaMarker],
    selector: 'app-atlas-map',
    templateUrl: './atlas-map.html',
    styleUrl: './atlas-map.css',
@@ -90,19 +66,19 @@ export class AtlasMap {
    readonly completedSeas = input<CompletedSeas>({})
    /** `null` when the selected country is unselected. */
    readonly countrySelected = output<CountryCode | null>()
+   /** A completed country was tapped. */
+   readonly resultRequested = output<CountryAnswerResult>()
    readonly seaRequested = output<SeaCode>()
-   readonly restartRequested = output<void>()
    private readonly panZoom = viewChild.required(MapPanZoom)
    protected readonly LearningFact = LearningFact
-   protected readonly completedCount = computed(
-      () => this.completedResults().length + Object.keys(this.completedSeas()).length,
-   )
    private readonly resultsByCode = computed(
       () => new Map(this.completedResults().map((result) => [result.targetCountry.code, result])),
    )
    protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
+   protected readonly mapSeas = SEA_MAP_GEOMETRIES
    protected readonly contextRegions = CONTEXT_REGION_GEOMETRIES
    protected readonly unlabeledLandPath = UNLABELED_LAND_PATH
+   protected readonly outlineTransform = `scale(${OUTLINE_SCALE})`
    /** Stretches the sea's light, defined in a 1 × 1 box, over the map. */
    protected readonly seaLightTransform = `scale(${COUNTRY_MAP_VIEWBOX.width} ${COUNTRY_MAP_VIEWBOX.height})`
    protected readonly seaPath = SEA_PATH
@@ -111,36 +87,15 @@ export class AtlasMap {
    protected readonly flagCardWidth = LABEL_LAYOUT.flagCardWidth
    /** How far right of the flag card's left edge the name card starts. */
    protected readonly nameCardOffset = LABEL_LAYOUT.flagCardWidth + LABEL_LAYOUT.gap
-   protected readonly seaMarkerRadius = LABEL_LAYOUT.seaMarkerSize / 2
-   protected readonly seaCrossGap = LABEL_LAYOUT.seaCrossGap
-   /** Labels are fitted to the label font's widths, so they wait for it instead of showing in a fallback font. */
-   private readonly labelFontLoaded = signal(false)
+   /** Labels are fitted to the label fonts' widths, so they wait for them instead of showing in a fallback font. */
+   protected readonly labelFontsLoaded = signal(false)
    /** The view box's width on screen, in CSS pixels: a phone's until the map is measured. */
    private readonly mapPixelWidth = signal(366)
-   /** Every sea's round marker or, once guessed and large enough to read at this zoom, its name. */
-   protected readonly seaMarkers = computed(() => {
-      const pixelsPerUnit = this.mapPixelWidth() / this.viewBox().width
-      return SEA_MAP_GEOMETRIES.map((geometry) => {
-         const { code, marker } = geometry
-         const answer = this.completedSeas()[code]
-         const guessed = answer !== undefined
-         const correct = answer === code
-         const label = correct ? geometry.label : geometry.wrongLabel
-         const nameScale = guessed ? seaNameScale(pixelsPerUnit, label.fitScale) : null
-         const scale = nameScale ?? seaMarkerScale(pixelsPerUnit, marker.fitScale)
-         const { x, y } = nameScale === null ? marker : label
-         return {
-            geometry,
-            accessibleName: guessed
-               ? `${SEA_NAMES[code]} completed. Your guess was ${correct ? 'correct' : 'incorrect'}.`
-               : `Guess sea: ${SEA_NAMES[code]}`,
-            guessed,
-            correct,
-            shown: scale !== null && this.labelFontLoaded(),
-            transform: labelTransform(x, y, scale ?? marker.fitScale),
-            nameLines: nameScale === null ? null : centredLines(label.lines),
-         }
-      })
+   protected readonly pixelsPerUnit = computed(() => this.mapPixelWidth() / this.viewBox().width)
+   /** The sea tapped or picked at random last, until a sea is guessed or a country is selected. */
+   protected readonly activeSea = linkedSignal<unknown, SeaCode | null>({
+      source: () => [this.completedSeas(), this.selectedCountryCode()],
+      computation: () => null,
    })
 
    constructor() {
@@ -148,16 +103,33 @@ export class AtlasMap {
       this.measureMap()
    }
 
+   /** Selects a random incomplete country, or moves to a random unguessed sea. */
+   pickRandomIncomplete(): void {
+      const targets = [
+         ...this.mapCountries.filter(({ code }) => !this.resultFor(code)),
+         ...this.mapSeas.filter(({ code }) => !this.completedSeas()[code]),
+      ]
+      const target = targets.at(Math.floor(Math.random() * targets.length))
+      if (!target) {
+         return
+      }
+
+      if ('marker' in target) {
+         this.showSea(target)
+      } else {
+         this.selectCountry(target)
+      }
+   }
+
    protected resultFor(countryCode: CountryCode): CountryAnswerResult | undefined {
       return this.resultsByCode().get(countryCode)
    }
 
-   /** Places and scales a region's label, or `null` while it is hidden. */
+   /** Places and scales a region's label, or `null` while it is too small to read. */
    protected regionLabelTransform({ label, focusWidth }: MapRegionGeometry): string | null {
-      const scale = this.labelFontLoaded()
-         ? labelScale(this.viewBox().width, focusWidth, label.fitScale)
-         : null
-      return scale === null ? null : labelTransform(label.x, label.y, scale)
+      const { width } = this.viewBox()
+      const scale = labelScale(width, focusWidth, label.fitScale, this.mapPixelWidth())
+      return scale === null ? null : labelTransform(label, scale)
    }
 
    /** Room for the whole label, plus a pixel each side so subpixel layout never clips its border. */
@@ -165,89 +137,47 @@ export class AtlasMap {
       return Math.ceil(region.label.width) + 2
    }
 
-   protected accessibleCountryName(countryCode: CountryCode): string {
-      const countryName = getCountry(countryCode).name
-      const result = this.resultFor(countryCode)
-      if (!result) {
-         return this.selectedCountryCode() === countryCode
-            ? `${countryName} selected`
-            : `Select ${countryName}`
-      }
-
-      const flagResult = result.correct[LearningFact.Flag] ? 'correct' : 'incorrect'
-      const nameResult = result.correct[LearningFact.Name] ? 'correct' : 'incorrect'
-      return `${countryName} completed. Flag identification was ${flagResult}. Country name identification was ${nameResult}.`
-   }
-
-   private selectCountry(countryCode: CountryCode): void {
-      const country = this.mapCountries.find((candidate) => candidate.code === countryCode)
-      if (!country || this.resultFor(countryCode)) {
-         return
-      }
-
-      this.moveTo(country.bounds, country.focusWidth)
-      this.focusTarget(`[data-country-code="${countryCode}"]`)
-      this.countrySelected.emit(countryCode)
-   }
-
-   protected toggleCountry(countryCode: CountryCode): void {
-      if (this.selectedCountryCode() === countryCode) {
+   /** Selects the country, unselects it when it already is, or asks to show its result once it is complete. */
+   protected tapCountry(country: CountryMapGeometry): void {
+      const result = this.resultFor(country.code)
+      if (result) {
+         this.resultRequested.emit(result)
+      } else if (this.selectedCountryCode() === country.code) {
          this.countrySelected.emit(null)
       } else {
-         this.selectCountry(countryCode)
+         this.selectCountry(country)
       }
    }
 
-   protected toggleCountryFromKeyboard(event: Event, countryCode: CountryCode): void {
-      event.preventDefault()
-      if (!(event as KeyboardEvent).repeat) {
-         this.toggleCountry(countryCode)
-      }
+   protected requestSea(sea: SeaCode): void {
+      this.activeSea.set(sea)
+      this.seaRequested.emit(sea)
    }
 
-   protected requestSea(sea: SeaMapGeometry): void {
-      if (!this.completedSeas()[sea.code]) {
-         this.seaRequested.emit(sea.code)
-      }
+   private selectCountry({ code, bounds, focusWidth, label }: CountryMapGeometry): void {
+      this.moveTo(bounds, selectionWidth(focusWidth, label.fitScale, this.mapPixelWidth()))
+      this.countrySelected.emit(code)
    }
 
-   protected requestSeaFromKeyboard(event: Event, sea: SeaMapGeometry): void {
-      event.preventDefault()
-      this.requestSea(sea)
+   private showSea({ code, marker }: SeaMapGeometry): void {
+      this.activeSea.set(code)
+      this.moveTo(
+         { x: marker.x, y: marker.y, width: 0, height: 0 },
+         (this.mapPixelWidth() * marker.fitScale) / SEA_ZOOM_MARGIN,
+      )
    }
 
-   /** Keyboard focus can land on a sea that is off screen or too small to show: zooms or pans to it. */
-   protected revealFocusedSea(sea: SeaMapGeometry): void {
-      const { x, y, width, height } = this.panZoom().destination()
-      const shown = seaMarkerScale(this.mapPixelWidth() / width, sea.marker.fitScale) !== null
-      const { x: seaX, y: seaY } = sea.marker
-      if (!shown || seaX < x || seaX > x + width || seaY < y || seaY > y + height) {
-         this.showSea(sea)
-      }
-   }
-
-   /** Selects a random incomplete country or moves to a random unguessed sea. */
-   focusRandomIncomplete(): void {
-      const countries = COUNTRY_OPTIONS.filter(({ code }) => !this.resultFor(code))
-      const seas = SEA_MAP_GEOMETRIES.filter(({ code }) => !this.completedSeas()[code])
-      const index = Math.floor(Math.random() * (countries.length + seas.length))
-      const country = countries.at(index)
-      if (country) {
-         this.selectCountry(country.code)
-         return
-      }
-
-      const sea = seas.at(index - countries.length)
-      if (sea) {
-         this.showSea(sea)
-         this.focusTarget(`[data-sea-code="${sea.code}"]`)
-      }
+   /** Centres the area, zooming in to `focusWidth` from further out. */
+   private moveTo(area: MapViewBox, focusWidth: number): void {
+      const panZoom = this.panZoom()
+      const rect = panZoom.svg.getBoundingClientRect()
+      panZoom.glideTo(viewBoxShowing(rect, panZoom.destination(), area, focusWidth))
    }
 
    private showLabelsOnceFontsLoad(): void {
       // jsdom has no FontFaceSet.
       const fonts = inject(DOCUMENT).fonts as FontFaceSet | undefined
-      const showLabels = () => this.labelFontLoaded.set(true)
+      const showLabels = () => this.labelFontsLoaded.set(true)
       if (fonts) {
          const { fontWeight, fontSize, fontFamily, seaNameFontSize, seaNameFontFamily } =
             LABEL_LAYOUT
@@ -273,23 +203,5 @@ export class AtlasMap {
          observer.observe(this.panZoom().svg)
          destroyRef.onDestroy(() => observer.disconnect())
       })
-   }
-
-   private showSea({ marker }: SeaMapGeometry): void {
-      this.moveTo(
-         { x: marker.x, y: marker.y, width: 0, height: 0 },
-         (this.mapPixelWidth() * marker.fitScale) / SEA_ZOOM_MARGIN,
-      )
-   }
-
-   /** Centres the area, zooming in to `focusWidth` from further out. */
-   private moveTo(area: MapViewBox, focusWidth: number): void {
-      const panZoom = this.panZoom()
-      const rect = panZoom.svg.getBoundingClientRect()
-      panZoom.glideTo(viewBoxShowing(rect, panZoom.destination(), area, focusWidth))
-   }
-
-   private focusTarget(selector: string): void {
-      this.panZoom().svg.querySelector<SVGGElement>(selector)?.focus()
    }
 }

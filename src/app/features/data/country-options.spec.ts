@@ -40,18 +40,19 @@ describe('country catalog', () => {
 })
 
 describe('evaluateAnswers', () => {
-   it('should score each learning fact independently', () => {
+   it('should score each learning fact independently, and keep the answers', () => {
       // Arrange
       const lithuania = getCountry('LT')
-      const latvia = getCountry('LV')
+      const answers = { [LearningFact.Flag]: getCountry('LV'), [LearningFact.Name]: lithuania }
 
       // Act
-      const result = evaluateAnswers(lithuania, {
-         [LearningFact.Flag]: latvia,
-         [LearningFact.Name]: lithuania,
-      })
+      const result = evaluateAnswers(lithuania, answers)
 
       // Assert
-      expect(result.correct).toEqual({ [LearningFact.Flag]: false, [LearningFact.Name]: true })
+      expect(result).toEqual({
+         targetCountry: lithuania,
+         answers,
+         correct: { [LearningFact.Flag]: false, [LearningFact.Name]: true },
+      })
    })
 })

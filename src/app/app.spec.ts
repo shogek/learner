@@ -1,277 +1,310 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import { choice, choiceNames, get, getAll, query, render, resultOf, tap } from '../test-helpers'
 import { App } from './app'
-import { COUNTRY_OPTIONS } from './features/data/country-options'
-import { SEA_OPTIONS } from './features/data/sea-options'
+import {
+   type CompletedCountries,
+   type CountryCode,
+   COUNTRY_OPTIONS,
+} from './features/data/country-options'
+import { loadProgress, saveProgress } from './features/data/progress-storage'
+import { type CompletedSeas, SEA_OPTIONS } from './features/data/sea-options'
+import { Settings } from './shared/settings'
 
-const STORAGE_KEY = 'country-atlas.progress.v1'
+type Fixture = ComponentFixture<App>
 
-async function renderApp(): Promise<ComponentFixture<App>> {
-   const fixture = TestBed.createComponent(App)
-   await fixture.whenStable()
-   return fixture
+const country = (code: CountryCode) => `[data-country-code="${code}"]`
+
+function progressText(fixture: Fixture): string | undefined {
+   return get(fixture, '.progress-pill').textContent?.trim()
 }
 
-let clickTime = 0
-
-/** Clicks this many milliseconds after the last click: by default too late to count as a double-click. */
-async function click(
-   fixture: ComponentFixture<App>,
-   selector: string,
-   delay = 1000,
-): Promise<void> {
-   const element = fixture.nativeElement.querySelector(selector)
-   if (!element) {
-      throw new Error(`No element matches ${selector}`)
-   }
-   const event = new MouseEvent('click', { bubbles: true })
-   Object.defineProperty(event, 'timeStamp', { value: (clickTime += delay) })
-   element.dispatchEvent(event)
-   await fixture.whenStable()
+/** Selects the country, picks the flag and the name of these countries, and submits. */
+async function guess(fixture: Fixture, code: CountryCode, flag: string, name: string) {
+   await tap(fixture, country(code))
+   await tap(fixture, '.flag-card button')
+   await tap(fixture, choice(fixture, flag))
+   await tap(fixture, '.name-card button')
+   await tap(fixture, choice(fixture, name))
+   await tap(fixture, '.submit-button')
 }
 
-function query(fixture: ComponentFixture<App>, selector: string): HTMLElement | null {
-   return fixture.nativeElement.querySelector(selector)
+async function guessSea(fixture: Fixture, code: string, name: string) {
+   await tap(fixture, `[data-sea-code="${code}"]`)
+   await tap(fixture, choice(fixture, name))
 }
 
-async function answer(fixture: ComponentFixture<App>, target: string, flag: string, name: string) {
-   await click(fixture, `[data-country-code="${target}"]`)
-   await click(fixture, 'button[aria-label="Choose flag"]')
-   await click(fixture, `.picker-choice[aria-label="${flag}"]`)
-   await click(fixture, 'button[aria-label="Choose country"]')
-   const names = [...fixture.nativeElement.querySelectorAll('.picker-choice')]
-   const index = names.findIndex((choice) => choice.textContent.includes(name))
-   await click(fixture, `.picker-choice:nth-child(${index + 1})`)
-   await click(fixture, '.submit-button')
-}
+/** Every country and sea guessed right. */
+const EVERY_COUNTRY: CompletedCountries = Object.fromEntries(
+   COUNTRY_OPTIONS.map(({ code }) => [code, resultOf(code).answers]),
+)
+const EVERY_SEA: CompletedSeas = Object.fromEntries(SEA_OPTIONS.map(({ code }) => [code, code]))
 
 describe('App', () => {
-   beforeEach(async () => {
-      await TestBed.configureTestingModule({ imports: [App] }).compileComponents()
-   })
-
-   afterEach(() => {
-      vi.restoreAllMocks()
-   })
-
-   it('should start with every country unanswered', async () => {
+   it('should start with every country and sea unanswered', async () => {
       // Act
-      const fixture = await renderApp()
+      const fixture = await render(App)
 
       // Assert
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
-      expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY OR SEA TO BEGIN')
+      expect(progressText(fixture)).toBe('0% COMPLETE')
+      expect(get(fixture, '.empty-dock').textContent).toContain('TAP A COUNTRY OR SEA')
+      expect(get<HTMLButtonElement>(fixture, '.restart-pill').disabled).toBe(true)
    })
 
-   it('should open a random country when the prompt is clicked', async () => {
+   it.each([
+      ['the countries', { countries: {}, seas: EVERY_SEA }, 'TAP A COUNTRY'],
+      ['the seas', { countries: EVERY_COUNTRY, seas: {} }, 'TAP A SEA TO FINISH'],
+   ])('should ask only for %s when nothing else is left', async (_, saved, prompt) => {
       // Arrange
-      const fixture = await renderApp()
-      vi.spyOn(Math, 'random').mockReturnValue(0)
+      saveProgress(saved)
 
       // Act
-      await click(fixture, 'button.empty-dock')
+      const fixture = await render(App)
 
       // Assert
-      expect(query(fixture, '[data-country-code="AF"]')?.classList).toContain('selected')
+      expect(get(fixture, '.empty-dock span').textContent).toBe(prompt)
+      expect(query(fixture, '.restart-button')).toBeNull()
+   })
+
+   it('should select a random country from the prompt', async () => {
+      // Arrange
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+      onTestFinished(() => random.mockRestore())
+      const fixture = await render(App)
+
+      // Act
+      await tap(fixture, '.empty-dock')
+
+      // Assert
+      expect(getAll(fixture, '.country-target.selected')).toHaveLength(1)
       expect(query(fixture, '.answer-cards')).not.toBeNull()
    })
 
-   it('should bring the prompt back when the open country is clicked again', async () => {
+   it('should bring the prompt back when the open country is tapped again', async () => {
       // Arrange
-      const fixture = await renderApp()
-      await click(fixture, '[data-country-code="LT"]')
+      const fixture = await render(App)
+      await tap(fixture, country('LT'))
 
       // Act
-      await click(fixture, '[data-country-code="LT"]')
+      await tap(fixture, country('LT'))
 
       // Assert
       expect(query(fixture, '.answer-cards')).toBeNull()
-      expect(query(fixture, 'button.empty-dock')).not.toBeNull()
+      expect(query(fixture, '.empty-dock')).not.toBeNull()
    })
 
-   it('should keep the chosen flag when a double-tap on it also hits the open country', async () => {
+   it('should close the cards after Submit and keep the result after a reload', async () => {
       // Arrange
-      const fixture = await renderApp()
-      await click(fixture, '[data-country-code="LT"]')
-      await click(fixture, 'button[aria-label="Choose flag"]')
-      await click(fixture, '.picker-choice[aria-label="Latvia"]')
+      const fixture = await render(App)
 
       // Act
-      await click(fixture, '[data-country-code="LT"]', 200)
+      await guess(fixture, 'LT', 'Latvia', 'Lithuania')
+      const reloaded = await render(App)
 
       // Assert
-      expect(query(fixture, '.answer-cards')).not.toBeNull()
-      expect(query(fixture, 'button[aria-label="Choose flag"]')).toBeNull()
-   })
-
-   it('should keep the open country when the progress pill opens its dialog', async () => {
-      // Arrange
-      const fixture = await renderApp()
-      await click(fixture, '[data-country-code="LT"]')
-
-      // Act
-      await click(fixture, '.progress-pill')
-
-      // Assert
-      expect(query(fixture, 'app-map-progress-pill dialog')?.hasAttribute('open')).toBe(true)
-      expect(query(fixture, '.answer-cards')).not.toBeNull()
-   })
-
-   it('should save a submitted country and show its result on the map', async () => {
-      // Arrange
-      const fixture = await renderApp()
-
-      // Act
-      await answer(fixture, 'LT', 'Latvia', 'Lithuania')
-
-      // Assert
-      expect(query(fixture, '[data-country-code="LT"]')?.getAttribute('aria-label')).toBe(
-         'Lithuania completed. Flag identification was incorrect. Country name identification was correct.',
-      )
-      expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')).toEqual({
-         version: 1,
-         completedCountries: { LT: { flagCode: 'LV', countryCode: 'LT' } },
-         completedSeas: {},
+      expect(query(fixture, '.answer-cards')).toBeNull()
+      expect(loadProgress()).toEqual({
+         countries: { LT: resultOf('LT', { flag: 'LV' }).answers },
+         seas: {},
       })
+      for (const page of [fixture, reloaded]) {
+         expect(get(page, '.country-answer-label').textContent).toContain('Lithuania')
+         expect(progressText(page)).toBe('1% COMPLETE')
+      }
    })
 
    it('should reveal the result of a new guess, not the ones saved earlier', async () => {
       // Arrange
-      await answer(await renderApp(), 'LT', 'Latvia', 'Lithuania')
-      const fixture = await renderApp()
+      saveProgress({ countries: { LT: resultOf('LT').answers }, seas: {} })
+      const fixture = await render(App)
       const revealedOnLoad = query(fixture, '.just-guessed')
 
       // Act
-      await answer(fixture, 'EE', 'Estonia', 'Estonia')
+      await guess(fixture, 'EE', 'Estonia', 'Estonia')
 
       // Assert
-      const revealed = fixture.nativeElement.querySelectorAll('.just-guessed')
       expect(revealedOnLoad).toBeNull()
-      expect(revealed).toHaveLength(1)
-      expect(revealed[0].textContent).toContain('Estonia')
+      expect(getAll(fixture, '.just-guessed')).toHaveLength(1)
+      expect(get(fixture, '.just-guessed').textContent).toContain('Estonia')
+   })
+
+   it('should show the guesses for a completed country that is tapped', async () => {
+      // Arrange
+      saveProgress({ countries: { LT: resultOf('LT', { name: 'EE' }).answers }, seas: {} })
+      const fixture = await render(App)
+
+      // Act
+      await tap(fixture, country('LT'))
+
+      // Assert
+      expect(get<HTMLDialogElement>(fixture, 'app-guess-dialog dialog').open).toBe(true)
+      expect(get(fixture, 'app-guess-dialog .answer-wrong').textContent?.trim()).toBe('Estonia')
    })
 
    it('should leave only the completed country out of the pickers', async () => {
       // Arrange
-      const fixture = await renderApp()
-      await answer(fixture, 'LT', 'Latvia', 'Latvia')
+      saveProgress({
+         countries: { LT: resultOf('LT', { flag: 'LV', name: 'LV' }).answers },
+         seas: {},
+      })
+      const fixture = await render(App)
+      await tap(fixture, country('EE'))
 
       // Act
-      await click(fixture, '[data-country-code="EE"]')
-      await click(fixture, 'button[aria-label="Choose flag"]')
+      await tap(fixture, '.flag-card button')
 
       // Assert
-      expect(query(fixture, '.picker-choice[aria-label="Lithuania"]')).toBeNull()
-      expect(query(fixture, '.picker-choice[aria-label="Latvia"]')).not.toBeNull()
+      expect(choiceNames(fixture)).not.toContain('Lithuania')
+      expect(choiceNames(fixture)).toContain('Latvia')
    })
 
-   it('should switch the pickers to every country in hard mode, and keep it after a restart', async () => {
+   it('should not offer the name of a guessed sea for another one', async () => {
       // Arrange
-      const fixture = await renderApp()
-      const countChoices = async () => {
-         await click(fixture, '[data-country-code="EE"]')
-         await click(fixture, 'button[aria-label="Choose flag"]')
-         const count = fixture.nativeElement.querySelectorAll('.picker-choice').length
-         await click(fixture, '.close-picker')
-         await click(fixture, '[data-country-code="EE"]')
-         return count
-      }
-      const before = await countChoices()
+      saveProgress({ countries: {}, seas: { baltic: 'north' } })
+      const fixture = await render(App)
 
       // Act
-      await click(fixture, 'app-settings-pill input[type="checkbox"]')
-      const inHardMode = await countChoices()
-      await answer(fixture, 'LT', 'Lithuania', 'Lithuania')
-      await click(fixture, '.restart-pill')
-      await click(fixture, '.confirm-button')
+      await tap(fixture, '[data-sea-code="black"]')
 
       // Assert
-      expect(before).toBeLessThan(COUNTRY_OPTIONS.length)
-      expect(inHardMode).toBe(COUNTRY_OPTIONS.length)
-      expect(await countChoices()).toBe(COUNTRY_OPTIONS.length)
+      expect(choice(fixture, 'Baltic Sea').disabled).toBe(true)
+      expect(choice(fixture, 'North Sea').disabled).toBe(false)
    })
 
-   it('should disable the restart pill while nothing is complete', async () => {
-      // Act
-      const fixture = await renderApp()
-
-      // Assert
-      expect(query(fixture, '.restart-pill')?.hasAttribute('disabled')).toBe(true)
-   })
-
-   it('should wipe progress when a restart is confirmed', async () => {
+   it('should apply a changed setting to the open country at once', async () => {
       // Arrange
-      const fixture = await renderApp()
-      await answer(fixture, 'LT', 'Lithuania', 'Lithuania')
-      await click(fixture, '.restart-pill')
+      const fixture = await render(App)
+      await tap(fixture, country('LT'))
 
       // Act
-      await click(fixture, '.confirm-button')
+      TestBed.inject(Settings).hardMode.set(true)
+      await tap(fixture, '.flag-card button')
 
       // Assert
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
+      expect(choiceNames(fixture)).toHaveLength(COUNTRY_OPTIONS.length)
    })
 
-   it('should keep progress when a restart is cancelled', async () => {
-      // Arrange
-      const fixture = await renderApp()
-      await answer(fixture, 'LT', 'Lithuania', 'Lithuania')
-      await click(fixture, '.restart-pill')
+   describe('restart', () => {
+      it('should be possible once only a sea is guessed', async () => {
+         // Act
+         saveProgress({ countries: {}, seas: { baltic: 'north' } })
+         const fixture = await render(App)
 
-      // Act
-      await click(fixture, '.cancel-button')
+         // Assert
+         expect(get<HTMLButtonElement>(fixture, '.restart-pill').disabled).toBe(false)
+      })
 
-      // Assert
-      expect(query(fixture, 'app-restart-pill dialog')?.hasAttribute('open')).toBe(false)
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('1% COMPLETE')
+      it('should wipe the progress and close the open country', async () => {
+         // Arrange
+         saveProgress({ countries: { EE: resultOf('EE').answers }, seas: { baltic: 'north' } })
+         const fixture = await render(App)
+         await tap(fixture, country('LT'))
+         await tap(fixture, '.restart-pill')
+
+         // Act
+         await tap(fixture, '.confirm-button')
+
+         // Assert
+         expect(progressText(fixture)).toBe('0% COMPLETE')
+         expect(loadProgress()).toEqual({ countries: {}, seas: {} })
+         expect(query(fixture, '.answer-cards')).toBeNull()
+      })
+
+      it('should retry only what was guessed wrong', async () => {
+         // Arrange
+         saveProgress({
+            countries: {
+               LT: resultOf('LT').answers,
+               LV: resultOf('LV', { flag: 'EE' }).answers,
+               EE: resultOf('EE', { name: 'LV' }).answers,
+            },
+            seas: { black: 'black', red: 'black' },
+         })
+         const fixture = await render(App)
+         await tap(fixture, '.restart-pill')
+
+         // Act
+         await tap(fixture, '.retry-button')
+
+         // Assert
+         const rightGuesses = {
+            countries: { LT: resultOf('LT').answers },
+            seas: { black: 'black' },
+         }
+         expect(loadProgress()).toEqual(rightGuesses)
+         expect(getAll(fixture, '.completed')).toEqual([get(fixture, country('LT'))])
+         expect(getAll(fixture, '.guessed')).toEqual([get(fixture, '[data-sea-code="black"]')])
+      })
+
+      it.each([
+         ['a sea', { countries: {}, seas: { baltic: 'north' } }],
+         ['a flag', { countries: { LT: resultOf('LT', { flag: 'LV' }).answers }, seas: {} }],
+         ['a name', { countries: { LT: resultOf('LT', { name: 'LV' }).answers }, seas: {} }],
+      ] as const)('should offer a retry after %s was guessed wrong', async (_, saved) => {
+         // Arrange
+         saveProgress(saved)
+
+         // Act
+         const fixture = await render(App)
+
+         // Assert
+         expect(query(fixture, '.retry-button')).not.toBeNull()
+      })
+
+      it('should not offer a retry while every guess is right', async () => {
+         // Arrange
+         saveProgress({ countries: { LT: resultOf('LT').answers }, seas: { baltic: 'baltic' } })
+
+         // Act
+         const fixture = await render(App)
+
+         // Assert
+         expect(query(fixture, '.retry-button')).toBeNull()
+      })
    })
 
-   it('should show only the flag on the flag card after choosing it', async () => {
-      // Arrange
-      const fixture = await renderApp()
-      await click(fixture, '[data-country-code="LT"]')
-      await click(fixture, 'button[aria-label="Choose flag"]')
+   describe('finishing the game', () => {
+      it('should celebrate when the last guess is a sea', async () => {
+         // Arrange
+         saveProgress({ countries: EVERY_COUNTRY, seas: { ...EVERY_SEA, baltic: undefined } })
+         const fixture = await render(App)
+         const celebratedBefore = query(fixture, '.completion-dialog')
 
-      // Act
-      await click(fixture, '.picker-choice[aria-label="Latvia"]')
+         // Act
+         await guessSea(fixture, 'baltic', 'Baltic Sea')
 
-      // Assert
-      expect(query(fixture, '.flag-card')?.textContent).not.toContain('Latvia')
-   })
+         // Assert
+         expect(celebratedBefore).toBeNull()
+         expect(get(fixture, '.completion-copy').textContent).toContain('89 countries and 29 seas')
+         expect(loadProgress().seas).toEqual(EVERY_SEA)
+      })
 
-   it('should finish the game with the last sea, and clear everything on restart', async () => {
-      // Arrange
-      const completedCountries = Object.fromEntries(
-         COUNTRY_OPTIONS.map((country) => [
-            country.code,
-            { flagCode: country.code, countryCode: country.code },
-         ]),
-      )
-      const completedSeas = Object.fromEntries(
-         SEA_OPTIONS.filter((sea) => sea.code !== 'baltic').map((sea) => [sea.code, sea.code]),
-      )
-      localStorage.setItem(
-         STORAGE_KEY,
-         JSON.stringify({ version: 1, completedCountries, completedSeas }),
-      )
-      const fixture = await renderApp()
-      const messageBefore = query(fixture, '.empty-dock')?.textContent
-      const restartBefore = query(fixture, '.restart-button')
+      it('should celebrate when the last guess is a country, until the card is closed', async () => {
+         // Arrange
+         saveProgress({ countries: { ...EVERY_COUNTRY, LT: undefined }, seas: EVERY_SEA })
+         const fixture = await render(App)
 
-      // Act
-      await click(fixture, '[data-sea-code="baltic"]')
-      await click(fixture, 'app-sea-picker .picker-choice:not(:disabled)')
-      const completionShown = query(fixture, '.completion-dialog')?.hasAttribute('open')
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-      await click(fixture, '.restart-button')
+         // Act
+         await guess(fixture, 'LT', 'Lithuania', 'Lithuania')
+         const celebrated = query(fixture, '.completion-dialog') !== null
+         await tap(fixture, '.completion-dialog')
 
-      // Assert
-      expect(messageBefore).toContain('GUESS THE SEAS TO FINISH')
-      expect(restartBefore).toBeNull()
-      expect(completionShown).toBe(true)
-      expect(saved.completedSeas.baltic).toBe('baltic')
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
-      expect(query(fixture, '.restart-button')).toBeNull()
+         // Assert
+         expect(celebrated).toBe(true)
+         expect(query(fixture, '.completion-dialog')).toBeNull()
+      })
+
+      it('should not celebrate again after a reload, but ask before the Restart button wipes it', async () => {
+         // Arrange
+         saveProgress({ countries: EVERY_COUNTRY, seas: EVERY_SEA })
+         const fixture = await render(App)
+
+         // Act
+         await tap(fixture, '.restart-button')
+
+         // Assert
+         expect(query(fixture, '.completion-dialog')).toBeNull()
+         expect(get<HTMLDialogElement>(fixture, 'app-restart-pill dialog').open).toBe(true)
+         expect(progressText(fixture)).toBe('100% COMPLETE')
+      })
    })
 })

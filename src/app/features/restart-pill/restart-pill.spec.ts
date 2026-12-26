@@ -1,110 +1,88 @@
-import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import { type ComponentFixture } from '@angular/core/testing'
+import { collect, get, query, render, tap } from '../../../test-helpers'
 import { RestartPill } from './restart-pill'
 
-async function renderPill(disabled = false) {
-   const fixture = TestBed.createComponent(RestartPill)
-   let confirmations = 0
-   fixture.componentInstance.confirmed.subscribe(() => confirmations++)
-   fixture.componentRef.setInput('disabled', disabled)
-   await fixture.whenStable()
-   return { fixture, confirmations: () => confirmations }
+/** The pill with its dialog open, and what it has asked for so far. */
+async function renderOpenDialog(inputs: Readonly<Record<string, unknown>> = {}) {
+   const fixture = await render(RestartPill, inputs)
+   await tap(fixture, '.restart-pill')
+   return {
+      fixture,
+      restarts: collect(fixture.componentInstance.confirmed),
+      retries: collect(fixture.componentInstance.retryRequested),
+   }
 }
 
-function query(fixture: ComponentFixture<RestartPill>, selector: string) {
-   return fixture.nativeElement.querySelector(selector) as HTMLElement
-}
-
-function getDialog(fixture: ComponentFixture<RestartPill>): HTMLDialogElement {
-   return query(fixture, 'dialog') as HTMLDialogElement
-}
-
-async function openDialog(fixture: ComponentFixture<RestartPill>) {
-   query(fixture, '.restart-pill').click()
-   await fixture.whenStable()
+function isOpen(fixture: ComponentFixture<RestartPill>): boolean {
+   return get<HTMLDialogElement>(fixture, 'dialog').open
 }
 
 describe('RestartPill', () => {
-   it('should disable the button when disabled', async () => {
+   it('should not open its dialog while disabled', async () => {
       // Act
-      const { fixture } = await renderPill(true)
+      const { fixture } = await renderOpenDialog({ disabled: true })
 
       // Assert
-      expect((query(fixture, '.restart-pill') as HTMLButtonElement).disabled).toBe(true)
+      expect(isOpen(fixture)).toBe(false)
    })
 
-   it('should open the confirm dialog on click', async () => {
-      // Arrange
-      const { fixture } = await renderPill()
-
+   it('should ask before starting over', async () => {
       // Act
-      await openDialog(fixture)
+      const { fixture, restarts } = await renderOpenDialog()
 
       // Assert
-      expect(getDialog(fixture).open).toBe(true)
-      expect(query(fixture, 'h2').textContent).toBe('Start over?')
+      expect(isOpen(fixture)).toBe(true)
+      expect(get(fixture, 'h2').textContent).toBe('Start over?')
+      expect(restarts).toHaveLength(0)
    })
 
-   it('should close without confirming on Cancel', async () => {
+   it('should start over and close when confirmed', async () => {
       // Arrange
-      const { fixture, confirmations } = await renderPill()
-      await openDialog(fixture)
+      const { fixture, restarts, retries } = await renderOpenDialog({ hasWrongGuesses: true })
 
       // Act
-      query(fixture, '.cancel-button').click()
+      await tap(fixture, '.confirm-button')
 
       // Assert
-      expect(getDialog(fixture).open).toBe(false)
-      expect(confirmations()).toBe(0)
+      expect(isOpen(fixture)).toBe(false)
+      expect(restarts).toHaveLength(1)
+      expect(retries).toHaveLength(0)
    })
 
-   it('should confirm and close on Start over', async () => {
+   it('should ask for a retry of the wrong guesses and close', async () => {
       // Arrange
-      const { fixture, confirmations } = await renderPill()
-      await openDialog(fixture)
+      const { fixture, restarts, retries } = await renderOpenDialog({ hasWrongGuesses: true })
 
       // Act
-      query(fixture, '.confirm-button').click()
+      await tap(fixture, '.retry-button')
 
       // Assert
-      expect(getDialog(fixture).open).toBe(false)
-      expect(confirmations()).toBe(1)
+      expect(isOpen(fixture)).toBe(false)
+      expect(restarts).toHaveLength(0)
+      expect(retries).toHaveLength(1)
    })
 
-   it('should close without confirming on Escape', async () => {
-      // Arrange
-      const { fixture, confirmations } = await renderPill()
-      await openDialog(fixture)
-
+   it('should not offer a retry without wrong guesses', async () => {
       // Act
-      getDialog(fixture).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      const { fixture } = await renderOpenDialog()
 
       // Assert
-      expect(getDialog(fixture).open).toBe(false)
-      expect(confirmations()).toBe(0)
+      expect(query(fixture, '.retry-button')).toBeNull()
    })
 
-   it('should close when the backdrop is clicked', async () => {
+   it.each([
+      ['Cancel', '.cancel-button'],
+      ['the area outside the dialog', 'dialog'],
+   ])('should close without changes on a tap on %s', async (_, target) => {
       // Arrange
-      const { fixture, confirmations } = await renderPill()
-      await openDialog(fixture)
+      const { fixture, restarts, retries } = await renderOpenDialog({ hasWrongGuesses: true })
 
       // Act
-      getDialog(fixture).click()
+      await tap(fixture, target)
 
       // Assert
-      expect(getDialog(fixture).open).toBe(false)
-      expect(confirmations()).toBe(0)
-   })
-
-   it('should stay open when the dialog content is clicked', async () => {
-      // Arrange
-      const { fixture } = await renderPill()
-      await openDialog(fixture)
-
-      // Act
-      query(fixture, '.dialog-card').click()
-
-      // Assert
-      expect(getDialog(fixture).open).toBe(true)
+      expect(isOpen(fixture)).toBe(false)
+      expect(restarts).toHaveLength(0)
+      expect(retries).toHaveLength(0)
    })
 })

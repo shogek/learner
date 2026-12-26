@@ -14,7 +14,9 @@
 
 .flag-emoji {
    display: block;
-   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+   /* The first one exists only where main.ts adds it. */
+   font-family:
+      'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
    font-size: 22px;
    line-height: 1;
    white-space: nowrap;

@@ -1,35 +1,15 @@
-import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import {
-   COUNTRY_OPTIONS,
-   type CountryOption,
-   evaluateAnswers,
-   LearningFact,
-} from '../data/country-options'
-import { SEA_OPTIONS, type SeaOption } from '../data/sea-options'
+import { get, getAll, render, resultOf, tap } from '../../../test-helpers'
+import { COUNTRY_OPTIONS } from '../data/country-options'
+import { SEA_OPTIONS } from '../data/sea-options'
 import { MapProgressPill } from './map-progress-pill'
 
-async function renderPill(countries: readonly CountryOption[], seas: readonly SeaOption[]) {
-   const fixture = TestBed.createComponent(MapProgressPill)
-   fixture.componentRef.setInput(
-      'results',
-      countries.map((country) =>
-         evaluateAnswers(country, { [LearningFact.Flag]: country, [LearningFact.Name]: country }),
+function renderPill(countryCount: number, seaCount: number) {
+   return render(MapProgressPill, {
+      results: COUNTRY_OPTIONS.slice(0, countryCount).map(({ code }) => resultOf(code)),
+      completedSeas: Object.fromEntries(
+         SEA_OPTIONS.slice(0, seaCount).map(({ code }) => [code, code]),
       ),
-   )
-   fixture.componentRef.setInput(
-      'completedSeas',
-      Object.fromEntries(seas.map(({ code }) => [code, code])),
-   )
-   await fixture.whenStable()
-   return fixture
-}
-
-function getPill(fixture: ComponentFixture<MapProgressPill>): HTMLButtonElement {
-   return fixture.nativeElement.querySelector('.progress-pill')
-}
-
-function getDialog(fixture: ComponentFixture<MapProgressPill>): HTMLDialogElement {
-   return fixture.nativeElement.querySelector('dialog')
+   })
 }
 
 describe('MapProgressPill', () => {
@@ -43,58 +23,43 @@ describe('MapProgressPill', () => {
       'should show $percentage% for $countries countries and $seas seas',
       async ({ countries, seas, percentage }) => {
          // Act
-         const fixture = await renderPill(
-            COUNTRY_OPTIONS.slice(0, countries),
-            SEA_OPTIONS.slice(0, seas),
-         )
+         const fixture = await renderPill(countries, seas)
 
          // Assert
-         expect(getPill(fixture).textContent?.trim()).toBe(`${percentage}% COMPLETE`)
-         expect(getPill(fixture).getAttribute('aria-label')).toBe(
-            `${percentage}% complete. Show progress.`,
-         )
+         expect(get(fixture, '.progress-pill').textContent?.trim()).toBe(`${percentage}% COMPLETE`)
       },
    )
 
-   it('should open a dialog with the progress so far on click', async () => {
+   it('should open a dialog with the progress so far', async () => {
       // Arrange
-      const fixture = await renderPill(COUNTRY_OPTIONS.slice(0, 12), SEA_OPTIONS.slice(0, 3))
+      const fixture = await renderPill(12, 3)
 
       // Act
-      getPill(fixture).click()
+      await tap(fixture, '.progress-pill')
 
       // Assert
-      const bars = [...getDialog(fixture).querySelectorAll('progress')]
-      expect(getDialog(fixture).open).toBe(true)
+      const bars = getAll<HTMLProgressElement>(fixture, 'progress')
+      expect(get<HTMLDialogElement>(fixture, 'dialog').open).toBe(true)
       expect(bars.map(({ value, max }) => [value, max])).toEqual([
          [12, 89],
          [3, 29],
       ])
-      expect(getDialog(fixture).textContent).toContain('12 / 89')
-      expect(getDialog(fixture).textContent).toContain('3 / 29')
-      expect(getDialog(fixture).querySelector('app-score-grid')).not.toBeNull()
+      expect(getAll(fixture, '.progress-count').map((count) => count.textContent)).toEqual([
+         'Countries12 / 89',
+         'Seas3 / 29',
+      ])
+      expect(get(fixture, 'app-score-grid').textContent).toContain('Flags12right0wrong')
    })
 
-   it('should still open once everything is complete', async () => {
+   it('should close the dialog on a tap outside it', async () => {
       // Arrange
-      const fixture = await renderPill(COUNTRY_OPTIONS, SEA_OPTIONS)
+      const fixture = await renderPill(0, 0)
+      await tap(fixture, '.progress-pill')
 
       // Act
-      getPill(fixture).click()
+      await tap(fixture, 'dialog')
 
       // Assert
-      expect(getDialog(fixture).open).toBe(true)
-   })
-
-   it('should close when the backdrop is clicked', async () => {
-      // Arrange
-      const fixture = await renderPill([], [])
-      getPill(fixture).click()
-
-      // Act
-      getDialog(fixture).click()
-
-      // Assert
-      expect(getDialog(fixture).open).toBe(false)
+      expect(get<HTMLDialogElement>(fixture, 'dialog').open).toBe(false)
    })
 })

@@ -1,4 +1,4 @@
-<section class="answer-dock" aria-label="Country answers">
+<section class="answer-dock">
    @if (selectedCountry()) {
       <div class="answer-cards">
          <app-answer-card
@@ -23,14 +23,11 @@
       >
          Submit
       </button>
-   } @else if (prompt()) {
-      <button
-         class="empty-dock"
-         type="button"
-         title="Pick a random one"
-         [textContent]="prompt()"
-         (click)="randomPickRequested.emit()"
-      ></button>
+   } @else if (prompt(); as prompt) {
+      <button class="empty-dock" type="button" (click)="randomPickRequested.emit()">
+         <span>{{ prompt }}</span>
+         <span class="random-hint">or tap here for a random one</span>
+      </button>
    }
 </section>
 
@@ -38,6 +35,6 @@
    #picker
    [selectedCountry]="selectedCountry()"
    [choices]="choices()"
-   [unavailableCountryCodes]="unavailableCountryCodes()"
+   [completedCountryCodes]="completedCountryCodes()"
    (chosen)="choose($event)"
 />

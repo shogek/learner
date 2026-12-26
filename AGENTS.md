@@ -36,8 +36,9 @@ Use the conventions below when writing or changing code in this Angular project.
 
 ## Accessibility
 
-- Build to WCAG 2.2 AA requirements, including keyboard access, focus management, sufficient color contrast, and appropriate accessible names and ARIA attributes.
-- Aim for zero axe accessibility violations in the affected UI.
+- The game is played by touch or with a mouse. Do not add code for keyboards or screen readers, such as key handlers, focus management or ARIA roles.
+- Keep WCAG 2.2 AA color contrast, and do not rely on color alone.
+- Buttons that show only an icon or a flag keep an `aria-label` that says what they are. The tests find the flags by it.
 
 ## Tests
 

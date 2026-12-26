@@ -1,5 +1,6 @@
 import { COUNTRY_NAMES } from './country-names'
 import { LITHUANIAN_COUNTRY_NAMES } from './lithuanian-names'
+import { OTHER_COUNTRY_NAMES } from './other-country-names'
 
 // shortcut: a literal union, not an enum, so the generated country-boundaries.ts can keep plain 'AL' strings.
 export type CountryCode = keyof typeof COUNTRY_NAMES
@@ -13,6 +14,7 @@ export interface CountryOption {
    readonly code: CountryCode
    readonly name: string
    readonly lithuanianName: string
+   readonly otherNames?: readonly string[]
 }
 
 export type CountryAnswers = Readonly<Record<LearningFact, CountryOption>>
@@ -25,6 +27,7 @@ export type CompletedCountries = Readonly<Partial<Record<CountryCode, CountryAns
 
 export interface CountryAnswerResult {
    readonly targetCountry: CountryOption
+   readonly answers: CountryAnswers
    readonly correct: Readonly<Record<LearningFact, boolean>>
 }
 
@@ -33,6 +36,7 @@ export const COUNTRY_OPTIONS: readonly CountryOption[] = Object.entries(COUNTRY_
       code: code as CountryCode,
       name,
       lithuanianName: LITHUANIAN_COUNTRY_NAMES[code as CountryCode],
+      otherNames: OTHER_COUNTRY_NAMES[code as CountryCode],
    }),
 )
 
@@ -57,6 +61,7 @@ export function evaluateAnswers(
 ): CountryAnswerResult {
    return {
       targetCountry,
+      answers,
       correct: {
          [LearningFact.Flag]: answers[LearningFact.Flag].code === targetCountry.code,
          [LearningFact.Name]: answers[LearningFact.Name].code === targetCountry.code,

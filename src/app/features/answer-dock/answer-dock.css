@@ -11,7 +11,8 @@
 
 .empty-dock {
    display: grid;
-   place-items: center;
+   place-content: center;
+   gap: 6px;
    color: var(--text-soft);
    background: var(--surface-muted);
    border: 1px solid var(--border);
@@ -28,9 +29,10 @@
    border-color: var(--border-green);
 }
 
-.empty-dock:focus-visible {
-   outline: 3px solid var(--focus-accent);
-   outline-offset: 3px;
+.random-hint {
+   font-size: 0.88rem;
+   font-weight: 500;
+   letter-spacing: normal;
 }
 
 .answer-cards {
@@ -42,5 +44,17 @@
 @media (max-width: 420px) {
    .answer-cards {
       gap: 8px;
+   }
+}
+
+/* On a phone held sideways the dock is a narrow column beside the map (see app.css). */
+@media (orientation: landscape) and (max-height: 500px) {
+   .answer-dock {
+      height: 100%;
+   }
+
+   .answer-cards {
+      grid-template-columns: none;
+      align-content: start;
    }
 }

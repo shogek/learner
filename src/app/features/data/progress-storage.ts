@@ -1,3 +1,4 @@
+import { readStorage, writeStorage } from '../../shared/storage'
 import {
    type CompletedCountries,
    type CountryAnswers,
@@ -31,13 +32,7 @@ const NO_PROGRESS: Progress = { countries: {}, seas: {} }
 
 export function loadProgress(): Progress {
    try {
-      // Even reading `localStorage` throws while the browser blocks site data.
-      const serialized = localStorage.getItem(STORAGE_KEY)
-      if (!serialized) {
-         return NO_PROGRESS
-      }
-
-      const parsed: unknown = JSON.parse(serialized)
+      const parsed: unknown = JSON.parse(readStorage(STORAGE_KEY) ?? 'null')
       if (!isRecord(parsed) || parsed['version'] !== 1 || !isRecord(parsed['completedCountries'])) {
          return NO_PROGRESS
       }
@@ -47,6 +42,7 @@ export function loadProgress(): Progress {
          seas: readSeas(parsed['completedSeas']),
       }
    } catch {
+      // The saved text is damaged.
       return NO_PROGRESS
    }
 }
@@ -62,24 +58,8 @@ export function saveProgress({ countries, seas }: Progress): void {
       }
    }
 
-   try {
-      const storedProgress: StoredProgress = {
-         version: 1,
-         completedCountries,
-         completedSeas: seas,
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(storedProgress))
-   } catch {
-      // The completed state remains available in memory when browser storage is unavailable.
-   }
-}
-
-export function clearProgress(): void {
-   try {
-      localStorage.removeItem(STORAGE_KEY)
-   } catch {
-      // The visible state can still restart when browser storage is unavailable.
-   }
+   const storedProgress: StoredProgress = { version: 1, completedCountries, completedSeas: seas }
+   writeStorage(STORAGE_KEY, JSON.stringify(storedProgress))
 }
 
 function readCountries(value: Record<string, unknown>): CompletedCountries {

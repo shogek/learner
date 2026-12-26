@@ -16,9 +16,45 @@
       max(14px, env(safe-area-inset-bottom));
 }
 
+.map-area {
+   position: relative;
+   display: grid;
+}
+
+.map-pills {
+   position: absolute;
+   z-index: 2;
+   inset: 16px 16px auto;
+   display: flex;
+   width: fit-content;
+   /* Only enlarged text needs a second row; without it the last pill would stick out of the map. */
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+   margin: auto;
+}
+
 @media (max-width: 420px) {
    .experience {
       gap: 11px;
       padding-inline: 12px;
+   }
+}
+
+/* A phone held sideways is too low for the cards under the map, so they go beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+   .experience {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(200px, 32%, 300px);
+      row-gap: 0;
+      padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+   }
+
+   .map-area {
+      grid-row: 1 / -1;
+   }
+
+   .restart-button {
+      grid-column: 2;
    }
 }

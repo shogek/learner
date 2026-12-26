@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core'
+import { Component, model } from '@angular/core'
 
 /** A pill-shaped search box with a magnifying glass. */
 @Component({
@@ -7,6 +7,5 @@ import { Component, input, model } from '@angular/core'
    styleUrl: './search-field.css',
 })
 export class SearchField {
-   readonly label = input.required<string>()
    readonly query = model.required<string>()
 }

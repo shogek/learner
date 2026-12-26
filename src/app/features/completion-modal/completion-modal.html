@@ -1,12 +1,5 @@
-<dialog
-   appModalDialog
-   closeOnBackdrop
-   class="completion-dialog"
-   aria-labelledby="completion-title"
-   aria-modal="true"
-   (closed)="dismissed.emit()"
->
-   <div class="confetti-layer" aria-hidden="true">
+<dialog appModalDialog closeOnBackdrop class="completion-dialog" (closed)="dismissed.emit()">
+   <div class="confetti-layer">
       @for (piece of confettiPieces; track $index) {
          <span
             class="confetti-piece"
@@ -22,8 +15,8 @@
    </div>
 
    <section class="completion-card">
-      <div class="completion-emblem" aria-hidden="true">✓</div>
-      <h1 id="completion-title" tabindex="-1" autofocus>Map complete!</h1>
+      <div class="completion-emblem">✓</div>
+      <h1>Map complete!</h1>
       <p class="completion-copy">
          You finished all {{ results().length }} countries and {{ seaCount() }} seas.
       </p>

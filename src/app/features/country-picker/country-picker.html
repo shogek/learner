@@ -1,21 +1,15 @@
-<dialog
-   appModalDialog
-   #dialog="modalDialog"
-   class="picker-dialog"
-   aria-labelledby="picker-title"
-   (closed)="openFact.set(null)"
->
+<dialog appModalDialog #dialog="modalDialog" class="picker-dialog" (closed)="openFact.set(null)">
    @if (openFact(); as fact) {
       <section class="picker-panel">
          <header class="picker-heading">
             <div>
                @switch (fact) {
                   @case (LearningFact.Flag) {
-                     <h2 id="picker-title">Choose a flag</h2>
+                     <h2>Choose a flag</h2>
                      <p class="picker-description">Pick this country's flag.</p>
                   }
                   @case (LearningFact.Name) {
-                     <h2 id="picker-title">Choose a country</h2>
+                     <h2>Choose a country</h2>
                      <p class="picker-description">Names are in alphabetical order.</p>
                   }
                   @default never;
@@ -27,53 +21,39 @@
                aria-label="Close picker"
                (click)="dialog.close()"
             >
-               <span aria-hidden="true">×</span>
+               <span>×</span>
             </button>
-            @if (fact === LearningFact.Name) {
-               <app-search-field label="Search countries" [(query)]="query" />
-            }
          </header>
 
-         <div class="picker-grid" [class.flag-grid]="fact === LearningFact.Flag">
-            @for (
-               country of fact === LearningFact.Flag ? flagOrder() : matchingCountries();
-               track country.code
-            ) {
-               <!-- Only hard mode still lists the completed countries. -->
-               @let unavailable = unavailableCountryCodes().has(country.code);
-               @let selected = choices()[fact]?.code === country.code;
-               <button
-                  class="picker-choice"
-                  [class.flag-choice]="fact === LearningFact.Flag"
-                  [class.is-selected]="selected"
-                  [attr.aria-pressed]="selected"
-                  [disabled]="unavailable"
-                  [attr.aria-label]="fact === LearningFact.Flag ? country.name : null"
-                  [attr.aria-description]="
-                     unavailable ? 'Unavailable because this country is complete' : null
-                  "
-                  type="button"
-                  (click)="choose(country)"
-               >
-                  @switch (fact) {
-                     @case (LearningFact.Flag) {
-                        <span class="choice-flag" aria-hidden="true">
-                           <app-country-flag class="plain large" [countryCode]="country.code" />
-                        </span>
-                     }
-                     @case (LearningFact.Name) {
-                        <span>
-                           {{ country.name }}
-                           <span class="translation" lang="lt">{{ country.lithuanianName }}</span>
-                        </span>
-                     }
-                     @default never;
+         @switch (fact) {
+            @case (LearningFact.Flag) {
+               <div class="picker-grid flag-grid">
+                  @for (country of flagOrder(); track country.code) {
+                     <button
+                        class="picker-choice flag-choice"
+                        [class.is-selected]="choices()[fact]?.code === country.code"
+                        [disabled]="unavailableCodes().has(country.code)"
+                        [attr.aria-label]="country.name"
+                        type="button"
+                        (click)="choose(country)"
+                     >
+                        <app-country-flag class="plain large" [countryCode]="country.code" />
+                     </button>
                   }
-               </button>
-            } @empty {
-               <p class="picker-empty">No country in this list matches “{{ query().trim() }}”.</p>
+               </div>
             }
-         </div>
+            @case (LearningFact.Name) {
+               <app-name-list
+                  noMatchText="No country in this list matches"
+                  [options]="offeredCountries()"
+                  [unavailable]="unavailableCodes()"
+                  [selected]="choices()[fact] ?? null"
+                  [(query)]="query"
+                  (chosen)="choose($event)"
+               />
+            }
+            @default never;
+         }
       </section>
    }
 </dialog>

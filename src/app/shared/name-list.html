@@ -1,0 +1,19 @@
+<app-search-field [(query)]="query" (input)="list.scrollTop = 0" />
+<div #list class="picker-grid">
+   @for (option of matches(); track option.code) {
+      <button
+         class="picker-choice"
+         [class.is-selected]="selected()?.code === option.code"
+         [disabled]="unavailable().has(option.code)"
+         type="button"
+         (click)="chosen.emit(option)"
+      >
+         <span>
+            {{ option.name }}
+            <span class="translation" lang="lt">{{ option.lithuanianName }}</span>
+         </span>
+      </button>
+   } @empty {
+      <p class="picker-empty">{{ noMatchText() }} “{{ query().trim() }}”.</p>
+   }
+</div>

@@ -1,5 +1,6 @@
+import { blockStorage } from '../../../test-helpers'
 import { getCountry, LearningFact } from './country-options'
-import { clearProgress, loadProgress, saveProgress } from './progress-storage'
+import { loadProgress, saveProgress } from './progress-storage'
 
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
@@ -78,10 +79,7 @@ describe('progress storage', () => {
 
    it('should start without progress, and not fail to save, when the browser blocks storage', () => {
       // Arrange
-      const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
-         throw new DOMException('Access is denied for this document.', 'SecurityError')
-      })
-      onTestFinished(() => storage.mockRestore())
+      blockStorage()
 
       // Act
       const progress = loadProgress()
@@ -89,19 +87,5 @@ describe('progress storage', () => {
       // Assert
       expect(progress).toEqual({ countries: {}, seas: {} })
       expect(() => saveProgress({ countries: {}, seas: { baltic: 'baltic' } })).not.toThrow()
-      expect(() => clearProgress()).not.toThrow()
-   })
-
-   it('should clear only the game progress', () => {
-      // Arrange
-      localStorage.setItem('other-app', 'keep')
-      saveProgress({ countries: {}, seas: { baltic: 'baltic' } })
-
-      // Act
-      clearProgress()
-
-      // Assert
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(localStorage.getItem('other-app')).toBe('keep')
    })
 })

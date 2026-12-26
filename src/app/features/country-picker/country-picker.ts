@@ -1,8 +1,7 @@
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
-import { SearchField } from '../../shared/search-field'
+import { NameList } from '../../shared/name-list'
 import { Settings } from '../../shared/settings'
-import { filterByName } from '../../shared/filter-by-name'
 import { CountryFlag } from '../country-flag/country-flag'
 import {
    COUNTRY_OPTIONS,
@@ -23,15 +22,19 @@ export interface CountryChoice {
  * shuffled grid, or names in a searchable list.
  */
 @Component({
-   imports: [CountryFlag, ModalDialog, SearchField],
+   imports: [CountryFlag, ModalDialog, NameList],
    selector: 'app-country-picker',
    templateUrl: './country-picker.html',
-   styleUrls: ['../../shared/picker.css', './country-picker.css'],
+   styleUrls: [
+      '../../shared/picker.css',
+      '../../shared/picker-choices.css',
+      './country-picker.css',
+   ],
 })
 export class CountryPicker {
    readonly selectedCountry = input<CountryOption | null>(null)
    readonly choices = input<CountryChoices>({})
-   readonly unavailableCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
+   readonly completedCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
    readonly chosen = output<CountryChoice>()
    private readonly dialog = viewChild.required(ModalDialog)
    private readonly settings = inject(Settings)
@@ -41,25 +44,19 @@ export class CountryPicker {
    protected readonly query = signal('')
    /** Measured once, so both pickers keep offering the same countries when the window changes size. */
    private readonly nearbyCount = flagsThatFit(window.innerHeight)
-   private readonly offeredCountries = computed(() => {
+   protected readonly unavailableCodes = computed((): ReadonlySet<CountryCode> =>
+      this.settings.keepGuessed() ? new Set() : this.completedCountryCodes(),
+   )
+   protected readonly offeredCountries = computed(() => {
       if (this.settings.hardMode()) {
          return COUNTRY_OPTIONS
       }
 
       const country = this.selectedCountry()
-      return country
-         ? nearbyCountries(country.code, this.unavailableCountryCodes(), this.nearbyCount)
-         : []
+      return country ? nearbyCountries(country.code, this.unavailableCodes(), this.nearbyCount) : []
    })
-   protected readonly matchingCountries = computed(() =>
-      filterByName(this.offeredCountries(), this.query()),
-   )
 
    open(fact: LearningFact): void {
-      if (this.dialog().isOpen()) {
-         return
-      }
-
       this.flagOrder.set(shuffled(this.offeredCountries()))
       this.query.set('')
       this.openFact.set(fact)

@@ -14,3 +14,7 @@
    background: var(--danger);
    border: 1px solid var(--danger-dark);
 }
+
+.retry-button {
+   width: 100%;
+}

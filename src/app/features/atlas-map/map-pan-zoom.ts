@@ -1,5 +1,4 @@
 import { computed, DestroyRef, Directive, ElementRef, inject, model } from '@angular/core'
-import { DOUBLE_CLICK_MS } from '../../shared/modal-dialog'
 import {
    clientPointToMap,
    type MapPoint,
@@ -38,8 +37,6 @@ const DRAG_THRESHOLD_PX = 6
 const MIN_GLIDE_MS = 250
 /** e.g. from the full map to Lithuania, a flight of length 1.96 => 250 + 1.96 * 130 = 505 ms */
 const GLIDE_MS_PER_LENGTH = 130
-/** How far apart the two taps of a double-tap can land. */
-const DOUBLE_TAP_DISTANCE_PX = 40
 
 /** What a wheel event multiplies the view's width by, so a trackpad's many small events zoom smoothly. */
 function wheelZoomFactor({ deltaMode, deltaY, ctrlKey }: WheelEvent): number {
@@ -58,7 +55,6 @@ function wheelZoomFactor({ deltaMode, deltaY, ctrlKey }: WheelEvent): number {
       '(pointermove)': 'moveGesture($event)',
       '(pointerup)': 'releasePointer($event)',
       '(pointercancel)': 'releasePointer($event)',
-      '(document:click)': 'lastClick = $event',
    },
 })
 export class MapPanZoom {
@@ -74,8 +70,6 @@ export class MapPanZoom {
    private glide: { readonly target: MapViewBox; readonly frame: number } | null = null
    /** The browser fires a click at the end of a drag; the next one is not a tap. */
    private clickEndsDrag = false
-   /** Anywhere on the page: a double-tap that closes a dialog lands its second tap on the map behind it. */
-   protected lastClick: MouseEvent | null = null
 
    constructor() {
       // In the capture phase, so the click is stopped before it reaches any tap handler inside the map.
@@ -211,20 +205,10 @@ export class MapPanZoom {
    }
 
    private stopUnlessTap(event: MouseEvent): void {
-      if (this.clickEndsDrag || this.isSecondTap(event)) {
+      if (this.clickEndsDrag) {
          event.stopPropagation()
          this.clickEndsDrag = false
       }
-   }
-
-   /** Compares the taps itself, because iPhones do not count them in a click's `detail`. */
-   private isSecondTap({ timeStamp, clientX, clientY }: MouseEvent): boolean {
-      const first = this.lastClick
-      return (
-         first !== null &&
-         timeStamp - first.timeStamp < DOUBLE_CLICK_MS &&
-         Math.hypot(clientX - first.clientX, clientY - first.clientY) < DOUBLE_TAP_DISTANCE_PX
-      )
    }
 
    private startPanGesture(startX: number, startY: number): void {

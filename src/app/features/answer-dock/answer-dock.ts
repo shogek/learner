@@ -19,7 +19,7 @@ export class AnswerDock {
    readonly selectedCountry = input<CountryOption | null>(null)
    readonly allCountriesCompleted = input(false)
    readonly allSeasCompleted = input(false)
-   readonly unavailableCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
+   readonly completedCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
    readonly submitted = output<CountryAnswers>()
    readonly randomPickRequested = output<void>()
    protected readonly LearningFact = LearningFact
@@ -36,9 +36,9 @@ export class AnswerDock {
    /** Shown while no country is selected; `null` once everything is complete. */
    protected readonly prompt = computed(() => {
       if (!this.allCountriesCompleted()) {
-         return `TAP A COUNTRY${this.allSeasCompleted() ? '' : ' OR SEA'} TO BEGIN`
+         return this.allSeasCompleted() ? 'TAP A COUNTRY' : 'TAP A COUNTRY OR SEA'
       }
-      return this.allSeasCompleted() ? null : 'GUESS THE SEAS TO FINISH'
+      return this.allSeasCompleted() ? null : 'TAP A SEA TO FINISH'
    })
 
    protected choose({ fact, country }: CountryChoice): void {

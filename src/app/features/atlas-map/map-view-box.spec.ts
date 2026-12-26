@@ -40,6 +40,21 @@ describe('map view box', () => {
       expect(point.y).toBeCloseTo(50)
    })
 
+   it.each([
+      ['taller', { left: 0, top: 0, width: 390, height: 844 }],
+      ['wider', { left: 0, top: 0, width: 1200, height: 300 }],
+   ])('should allow for the strips around the map on a screen %s than it', (_, rect) => {
+      // Arrange
+      const view = clampViewBox({ x: 300, y: 200, width: 100, height: 0 })
+
+      // Act
+      const point = clientPointToMap(rect, rect.width / 2, rect.height / 2, view)
+
+      // Assert
+      expect(point.x).toBeCloseTo(view.x + view.width / 2)
+      expect(point.y).toBeCloseTo(view.y + view.height / 2)
+   })
+
    it('should keep the zoom anchor under the pointer', () => {
       // Arrange
       const anchor = clientPointToMap(RECT, 300, 200, COUNTRY_MAP_VIEWBOX)

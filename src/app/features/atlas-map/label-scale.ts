@@ -1,9 +1,14 @@
 import { LABEL_LAYOUT } from './label-layout'
-import { MIN_MAP_WIDTH } from './map-view-box'
+import { type MapPoint, MIN_MAP_WIDTH } from './map-view-box'
 
-/** Label scale per map unit of view width: about 9 px text on a 390 px wide phone, at any zoom. */
+/** Label scale per map unit of view width: about 8 px text on a phone, at any zoom. */
 export const SCREEN_LABEL_SCALE = 0.001528
-/** Below this share of the usual on-screen size, label text is too small to read (about 6 px on a phone). */
+/**
+ * In screen pixels per layout pixel: the usual text stops growing with the map at 12 px, so a large screen shows more
+ * labels instead of larger ones.
+ */
+const MAX_USUAL_SCREEN_SCALE = 12 / LABEL_LAYOUT.fontSize
+/** Below this share of the usual on-screen size, label text is too small to read (6 px on a phone, 9 on a desktop). */
 const MIN_LEGIBLE_RATIO = 0.75
 /** Labels stop growing at this multiple of the usual on-screen size, so they stay on screen when zoomed in far. */
 const MAX_SCREEN_RATIO = 3
@@ -14,30 +19,52 @@ const MAX_SEA_NAME_SCREEN_SCALE = 21 / LABEL_LAYOUT.seaNameFontSize
 /**
  * The label's scale: as large as the country has room for (`fitScale`), so it grows on screen as you zoom in,
  * up to three times its usual on-screen size, or `null` to hide it while that is too small to read. Countries
- * too small for a label of the usual size even at maximum zoom show a floating label once zoomed in as far as
+ * too small for a label of a phone's usual size even at maximum zoom show a floating label once zoomed in as far as
  * tapping them zooms: the usual on-screen size there, growing as the player zooms in further.
  */
 export function labelScale(
    viewBoxWidth: number,
    focusWidth: number,
    fitScale: number,
+   mapPixelWidth: number,
 ): number | null {
-   if (fitScale < screenLabelScale(MIN_MAP_WIDTH)) {
+   const usualScale = usualLabelScale(mapPixelWidth)
+   if (isFloating(fitScale)) {
       // Fixed on the map from the selection zoom inward, so it grows on screen as the player zooms in.
       return viewBoxWidth <= focusWidth
-         ? Math.min(screenLabelScale(focusWidth), MAX_SCREEN_RATIO * screenLabelScale(viewBoxWidth))
+         ? usualScale * Math.min(focusWidth, MAX_SCREEN_RATIO * viewBoxWidth)
          : null
    }
-   const screenScale = screenLabelScale(viewBoxWidth)
+   const screenScale = usualScale * viewBoxWidth
    if (fitScale < MIN_LEGIBLE_RATIO * screenScale) {
       return null
    }
    return Math.min(fitScale, MAX_SCREEN_RATIO * screenScale)
 }
 
-/** The scale that keeps a label at its usual on-screen size at this zoom. */
-function screenLabelScale(viewBoxWidth: number): number {
-   return SCREEN_LABEL_SCALE * viewBoxWidth
+/**
+ * The view width that selecting a country zooms in to: `focusWidth`, or closer where its label would be smaller than
+ * usual there, so the label is easy to read right after the guess.
+ * e.g. a label with half its usual size at a focus width of 44 => 22
+ */
+export function selectionWidth(
+   focusWidth: number,
+   fitScale: number,
+   mapPixelWidth: number,
+): number {
+   return isFloating(fitScale)
+      ? focusWidth
+      : Math.min(focusWidth, fitScale / usualLabelScale(mapPixelWidth))
+}
+
+/** Whether the country is too small for a label of a phone's usual size even at maximum zoom. */
+function isFloating(fitScale: number): boolean {
+   return fitScale < SCREEN_LABEL_SCALE * MIN_MAP_WIDTH
+}
+
+/** The scale of a label at its usual on-screen size, per map unit of view width. */
+function usualLabelScale(mapPixelWidth: number): number {
+   return Math.min(SCREEN_LABEL_SCALE, MAX_USUAL_SCREEN_SCALE / mapPixelWidth)
 }
 
 /**
@@ -54,4 +81,9 @@ export function seaNameScale(pixelsPerUnit: number, fitScale: number): number | 
    return fitScale * pixelsPerUnit < MIN_SEA_NAME_SCREEN_SCALE
       ? null
       : Math.min(fitScale, MAX_SEA_NAME_SCREEN_SCALE / pixelsPerUnit)
+}
+
+/** Draws a label centred on its spot on the map, at this scale. */
+export function labelTransform({ x, y }: MapPoint, scale: number): string {
+   return `translate(${x} ${y}) scale(${scale})`
 }

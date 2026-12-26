@@ -1,7 +1,7 @@
-import { Component, computed, input, output, signal, viewChild } from '@angular/core'
+import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core'
 import { ModalDialog } from '../../shared/modal-dialog'
-import { SearchField } from '../../shared/search-field'
-import { filterByName } from '../../shared/filter-by-name'
+import { NameList } from '../../shared/name-list'
+import { Settings } from '../../shared/settings'
 import { type CompletedSeas, SEA_OPTIONS, type SeaCode } from '../data/sea-options'
 
 export interface SeaGuess {
@@ -11,7 +11,7 @@ export interface SeaGuess {
 
 /** Full-screen picker of every sea, in a searchable list. Choosing a name is the guess: there is no submit step. */
 @Component({
-   imports: [ModalDialog, SearchField],
+   imports: [ModalDialog, NameList],
    selector: 'app-sea-picker',
    templateUrl: './sea-picker.html',
    styleUrl: '../../shared/picker.css',
@@ -20,9 +20,13 @@ export class SeaPicker {
    readonly completedSeas = input<CompletedSeas>({})
    readonly guessed = output<SeaGuess>()
    private readonly dialog = viewChild.required(ModalDialog)
+   private readonly settings = inject(Settings)
+   protected readonly seas = SEA_OPTIONS
    protected readonly openSea = signal<SeaCode | null>(null)
    protected readonly query = signal('')
-   protected readonly matchingSeas = computed(() => filterByName(SEA_OPTIONS, this.query()))
+   protected readonly unavailableCodes = computed(
+      () => new Set(this.settings.keepGuessed() ? [] : Object.keys(this.completedSeas())),
+   )
 
    open(sea: SeaCode): void {
       this.query.set('')

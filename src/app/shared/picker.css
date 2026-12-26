@@ -1,4 +1,4 @@
-/* The look of both full-screen pickers: countries and seas. */
+/* The look of both full-screen pickers: countries and seas. picker-choices.css styles what they list. */
 .picker-dialog {
    position: fixed;
    inset: 0;
@@ -50,15 +50,9 @@
 
 .picker-heading {
    display: flex;
-   flex-wrap: wrap;
    align-items: flex-start;
    justify-content: space-between;
    gap: 16px;
-}
-
-/* Grows from zero, so the description wraps beside the close button instead of pushing it to the next row. */
-.picker-heading > div {
-   flex: 1 1 0;
 }
 
 .picker-heading h2 {
@@ -74,10 +68,6 @@
    margin: 7px 0 0;
    color: var(--muted);
    font-size: 1.06rem;
-}
-
-.picker-heading app-search-field {
-   flex: 1 0 100%;
 }
 
 .close-picker {
@@ -97,72 +87,6 @@
    margin-top: -3px;
    font-size: 2.25rem;
    line-height: 1;
-}
-
-.close-picker:focus-visible,
-.picker-choice:focus-visible {
-   outline: 3px solid var(--focus-ring);
-   outline-offset: 3px;
-}
-
-.picker-grid {
-   display: grid;
-   grid-template-columns: minmax(0, 1fr);
-   align-content: start;
-   gap: 8px;
-   overflow-y: auto;
-   padding: 4px 3px 8px;
-   overscroll-behavior: contain;
-   scrollbar-gutter: stable;
-}
-
-.picker-choice {
-   display: flex;
-   min-height: 54px;
-   align-items: center;
-   padding: 10px 12px;
-   color: var(--text);
-   background: var(--surface);
-   border: 1px solid var(--border);
-   border-radius: 12px;
-   font-size: 1.06rem;
-   text-align: left;
-   cursor: pointer;
-}
-
-.picker-choice:hover {
-   background: var(--choice-bg-hover);
-   border-color: var(--border-green);
-}
-
-.picker-choice.is-selected {
-   background: var(--choice-bg-selected);
-   border-color: var(--accent);
-   box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.picker-choice:disabled {
-   color: var(--disabled-text);
-   background: var(--disabled-bg);
-   border-color: var(--disabled-border);
-   box-shadow: none;
-   cursor: not-allowed;
-}
-
-.translation {
-   display: block;
-   color: var(--context-name);
-   font-size: 0.75rem;
-}
-
-.picker-choice:disabled .translation {
-   color: inherit;
-}
-
-.picker-empty {
-   margin: 16px 4px;
-   color: var(--muted);
-   font-size: 1.06rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

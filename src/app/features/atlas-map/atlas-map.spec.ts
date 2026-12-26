@@ -1,553 +1,521 @@
-import { type ComponentFixture, TestBed } from '@angular/core/testing'
+import { type ComponentFixture } from '@angular/core/testing'
 import {
-   type CountryAnswerResult,
-   type CountryCode,
-   COUNTRY_OPTIONS,
-   evaluateAnswers,
-   getCountry,
-   LearningFact,
-} from '../data/country-options'
-import { COUNTRY_MAP_GEOMETRIES } from '../data/country-boundaries'
-import { SEA_OPTIONS, type SeaCode } from '../data/sea-options'
+   collect,
+   get,
+   getAll,
+   query,
+   render,
+   resultOf,
+   setInputs,
+   tap,
+} from '../../../test-helpers'
+import {
+   COUNTRY_MAP_GEOMETRIES,
+   COUNTRY_MAP_VIEWBOX,
+   SEA_MAP_GEOMETRIES,
+} from '../data/country-boundaries'
+import { type CountryCode, COUNTRY_OPTIONS } from '../data/country-options'
+import { type SeaCode } from '../data/sea-options'
 import { AtlasMap } from './atlas-map'
 import { AREA_PADDING_PX, clientPointToMap, type MapViewBox } from './map-view-box'
 
+type Fixture = ComponentFixture<AtlasMap>
+
 const PHONE = { left: 0, top: 0, width: 390, height: 844 } as DOMRect
-const LT = getCountry('LT')
-const LV = getCountry('LV')
+const EVERY_COUNTRY = COUNTRY_OPTIONS.map(({ code }) => resultOf(code))
 
-const BOTH_CORRECT = evaluateAnswers(LT, { [LearningFact.Flag]: LT, [LearningFact.Name]: LT })
-const NAME_WRONG = evaluateAnswers(LV, { [LearningFact.Flag]: LV, [LearningFact.Name]: LT })
+const country = (code: CountryCode) => `[data-country-code="${code}"]`
+const sea = (code: SeaCode) => `[data-sea-code="${code}"]`
 
-async function renderMap(completedResults: readonly CountryAnswerResult[] = []) {
-   const fixture = TestBed.createComponent(AtlasMap)
-   const selected: (CountryCode | null)[] = []
-   let restarts = 0
-   fixture.componentInstance.countrySelected.subscribe((code) => selected.push(code))
-   fixture.componentInstance.restartRequested.subscribe(() => restarts++)
-   fixture.componentRef.setInput('completedResults', completedResults)
-   await fixture.whenStable()
-   return { fixture, selected, restarts: () => restarts }
+/** The map at a phone's size; jsdom lays nothing out. */
+async function renderOnPhone(inputs: Readonly<Record<string, unknown>> = {}): Promise<Fixture> {
+   const fixture = await render(AtlasMap, inputs)
+   vi.spyOn(get<Element>(fixture, 'svg'), 'getBoundingClientRect').mockReturnValue(PHONE)
+   return fixture
 }
 
-function getTarget(fixture: ComponentFixture<AtlasMap>, code: CountryCode): SVGGElement {
-   return fixture.nativeElement.querySelector(`g.country-target[data-country-code="${code}"]`)
+/** Returns a function that gives the map a size on screen, as a browser does; jsdom has no ResizeObserver. */
+function fakeMapSize(): (size: Partial<DOMRectReadOnly>) => void {
+   let resize: (size: Partial<DOMRectReadOnly>) => void = () => undefined
+   class FakeResizeObserver {
+      constructor(callback: (entries: { contentRect: Partial<DOMRectReadOnly> }[]) => void) {
+         resize = (contentRect) => callback([{ contentRect }])
+      }
+      observe = () => undefined
+      disconnect = () => undefined
+   }
+   vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+   onTestFinished(() => void vi.unstubAllGlobals())
+   return (size) => resize(size)
 }
 
-function query(fixture: ComponentFixture<AtlasMap>, selector: string) {
-   return fixture.nativeElement.querySelector(selector) as HTMLElement
-}
-
-/** Gives the map a phone's on-screen size; jsdom lays nothing out. */
-function renderOnPhone(fixture: ComponentFixture<AtlasMap>): HTMLElement {
-   const svg = query(fixture, 'svg.map-texture')
-   vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(PHONE)
-   return svg
-}
-
-function getViewBox(svg: HTMLElement): MapViewBox {
-   const [x, y, width, height] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number)
+function getViewBox(fixture: Fixture): MapViewBox {
+   const attribute = get(fixture, 'svg').getAttribute('viewBox') ?? ''
+   const [x, y, width, height] = attribute.split(' ').map(Number)
    return { x, y, width, height }
 }
 
-/** Makes the next random pick land on this position in the incomplete countries followed by the unguessed seas. */
-function pickPosition(position: number, incompleteCount: number): void {
-   vi.spyOn(Math, 'random').mockReturnValue((position + 0.5) / incompleteCount)
+async function scrollAllTheWay(fixture: Fixture, direction: 'in' | 'out'): Promise<void> {
+   const deltaY = direction === 'in' ? -100 : 100
+   for (let notch = 0; notch < 25; notch++) {
+      get(fixture, 'svg').dispatchEvent(
+         new WheelEvent('wheel', { deltaY, clientX: 195, clientY: 400 }),
+      )
+   }
+   await fixture.whenStable()
 }
 
 function getGeometry(code: CountryCode) {
-   const geometry = COUNTRY_MAP_GEOMETRIES.find((country) => country.code === code)
+   const geometry = COUNTRY_MAP_GEOMETRIES.find((candidate) => candidate.code === code)
    if (!geometry) {
       throw new Error(`No map geometry for ${code}.`)
    }
    return geometry
 }
 
-describe('AtlasMap', () => {
-   beforeEach(() => {
-      // jsdom rejects pointer ids it did not create itself.
-      vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => undefined)
-   })
+/** Picks at random, landing on this position in the incomplete countries followed by the unguessed seas. */
+async function pickRandom(fixture: Fixture, position: number, incomplete: number): Promise<void> {
+   vi.spyOn(Math, 'random').mockReturnValue((position + 0.5) / incomplete)
+   fixture.componentInstance.pickRandomIncomplete()
+   await fixture.whenStable()
+}
 
+describe('AtlasMap', () => {
    afterEach(() => {
       vi.restoreAllMocks()
    })
 
-   it('should render one target per country', async () => {
+   it('should draw every country inside its bounds, and the land around them at the same scale', async () => {
       // Act
-      const { fixture } = await renderMap()
+      const fixture = await render(AtlasMap)
 
       // Assert
-      expect(fixture.nativeElement.querySelectorAll('g.country-target')).toHaveLength(
-         COUNTRY_OPTIONS.length,
+      const transforms = getAll(fixture, '.country-shape, .context-shape').map((shape) =>
+         shape.getAttribute('transform'),
       )
-      expect(COUNTRY_OPTIONS).toHaveLength(89)
-   })
-
-   it('should zoom out only until a selected country fits when zoomed in further', async () => {
-      // Arrange
-      const { fixture } = await renderMap()
-      const svg = renderOnPhone(fixture)
-      for (let step = 0; step < 25; step++) {
-         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 195, clientY: 400 }))
+      const scale = Number(/^scale\((.+)\)$/.exec(transforms[0] ?? '')?.[1])
+      expect(new Set(transforms).size).toBe(1)
+      expect(getAll(fixture, '.country-shape')).toHaveLength(COUNTRY_OPTIONS.length)
+      for (const { code, path, bounds } of COUNTRY_MAP_GEOMETRIES) {
+         const [x, y] = path
+            .slice(1)
+            .split(/[ l]/)
+            .map((step) => Number(step) * scale)
+         expect(x - bounds.x, code).toBeGreaterThan(-0.01)
+         expect(y - bounds.y, code).toBeGreaterThan(-0.01)
+         expect(x - bounds.x - bounds.width, code).toBeLessThan(0.01)
+         expect(y - bounds.y - bounds.height, code).toBeLessThan(0.01)
       }
-      await fixture.whenStable()
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await fixture.whenStable()
-
-      // Assert
-      const lithuania = getGeometry('LT').bounds
-      expect(clientPointToMap(PHONE, AREA_PADDING_PX, 0, getViewBox(svg)).x).toBeCloseTo(
-         lithuania.x,
-      )
-      expect(
-         clientPointToMap(PHONE, PHONE.width - AREA_PADDING_PX, 0, getViewBox(svg)).x,
-      ).toBeCloseTo(lithuania.x + lithuania.width)
    })
 
-   it('should keep the zoom when a selected country already fits', async () => {
-      // Arrange
-      const { fixture } = await renderMap()
-      const svg = renderOnPhone(fixture)
-      getTarget(fixture, 'AD').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await fixture.whenStable()
-      const andorraWidth = getViewBox(svg).width
+   describe('selecting a country', () => {
+      it('should select an incomplete country that is tapped', async () => {
+         // Arrange
+         const fixture = await render(AtlasMap)
+         const selected = collect(fixture.componentInstance.countrySelected)
 
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(
-         new MouseEvent('click', { bubbles: true, clientX: 100 }),
-      )
-      await fixture.whenStable()
+         // Act
+         await tap(fixture, country('LT'))
 
-      // Assert
-      const lithuania = getGeometry('LT').bounds
-      const viewBox = getViewBox(svg)
-      expect(viewBox.width).toBeCloseTo(andorraWidth)
-      expect(viewBox.x + viewBox.width / 2).toBeCloseTo(lithuania.x + lithuania.width / 2)
-      expect(viewBox.y + viewBox.height / 2).toBeCloseTo(lithuania.y + lithuania.height / 2)
-   })
-
-   it('should draw San Marino as land that cannot be selected', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-      const sanMarino = query(fixture, 'g.context-region[aria-label="San Marino, not in the game"]')
-
-      // Act
-      sanMarino.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-
-      // Assert
-      const contextNames = [...fixture.nativeElement.querySelectorAll('.context-name')].map(
-         (name) => name.textContent?.trim(),
-      )
-      expect(contextNames).toContain('San Marino')
-      expect(sanMarino.hasAttribute('tabindex')).toBe(false)
-      expect(selected).toEqual([])
-   })
-
-   it('should select the Maldives from the sea between its islands', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-
-      // Act
-      query(fixture, '.scattered-area').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-
-      // Assert
-      expect(fixture.nativeElement.querySelectorAll('.scattered-area')).toHaveLength(1)
-      expect(selected).toEqual(['MV'])
-   })
-
-   it('should emit the country when an incomplete country is clicked', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-
-      // Assert
-      expect(selected).toEqual(['LT'])
-   })
-
-   it('should expose an incomplete country as a button', async () => {
-      // Act
-      const { fixture } = await renderMap()
-
-      // Assert
-      expect(getTarget(fixture, 'LT').getAttribute('role')).toBe('button')
-      expect(getTarget(fixture, 'LT').getAttribute('tabindex')).toBe('0')
-      expect(getTarget(fixture, 'LT').getAttribute('aria-label')).toBe('Select Lithuania')
-   })
-
-   it('should emit nothing when a completed country is clicked', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap([BOTH_CORRECT])
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-
-      // Assert
-      expect(selected).toEqual([])
-      expect(getTarget(fixture, 'LT').getAttribute('role')).toBe('img')
-      expect(getTarget(fixture, 'LT').getAttribute('tabindex')).toBe('-1')
-   })
-
-   it.each(['Enter', ' '])('should emit the country on the %j key', async (key) => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(
-         new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-      )
-
-      // Assert
-      expect(selected).toEqual(['LT'])
-   })
-
-   it('should unselect the selected country when it is tapped, without moving the map', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-      const svg = renderOnPhone(fixture)
-      fixture.componentRef.setInput('selectedCountryCode', 'LT')
-      await fixture.whenStable()
-      const viewBox = getViewBox(svg)
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await fixture.whenStable()
-
-      // Assert
-      expect(selected).toEqual([null])
-      expect(getViewBox(svg)).toEqual(viewBox)
-   })
-
-   it.each(['Enter', ' '])('should unselect the selected country on the %j key', async (key) => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-      fixture.componentRef.setInput('selectedCountryCode', 'LT')
-      await fixture.whenStable()
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(
-         new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-      )
-
-      // Assert
-      expect(selected).toEqual([null])
-   })
-
-   it('should not unselect a country while the key that selected it is held', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap()
-      fixture.componentRef.setInput('selectedCountryCode', 'LT')
-      await fixture.whenStable()
-
-      // Act
-      getTarget(fixture, 'LT').dispatchEvent(
-         new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }),
-      )
-
-      // Assert
-      expect(selected).toEqual([])
-   })
-
-   it.each([
-      ['both guesses are correct', LV, LV, ['completed']],
-      ['only the flag is wrong', LT, LV, ['completed', 'completed-partial']],
-      ['only the name is wrong', LV, LT, ['completed', 'completed-partial']],
-      ['both guesses are wrong', LT, LT, ['completed', 'completed-incorrect']],
-   ])('should mark the country shape when %s', async (_, flag, name, expected) => {
-      // Arrange
-      const result = evaluateAnswers(LV, { [LearningFact.Flag]: flag, [LearningFact.Name]: name })
-
-      // Act
-      const { fixture } = await renderMap([result])
-
-      // Assert
-      const classes = [...getTarget(fixture, 'LV').classList]
-      expect(classes.filter((name) => name.startsWith('completed'))).toEqual(expected)
-      expect(getTarget(fixture, 'LT').classList.value).toBe('country-target')
-   })
-
-   it('should draw answer labels after every country, so neighbours do not paint over them', async () => {
-      // Act
-      const { fixture } = await renderMap([BOTH_CORRECT])
-
-      // Assert
-      const countries = fixture.nativeElement.querySelectorAll('g.country-target')
-      const lastCountry = countries[countries.length - 1] as Element
-      const label = query(fixture, '.country-answer-label')
-      expect(
-         lastCountry.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy()
-   })
-
-   it('should fit the flag and name boxes around the label, so a long name is not cut off', async () => {
-      // Arrange
-      const labelWidth = getGeometry('LT').label.width
-
-      // Act
-      const { fixture } = await renderMap([BOTH_CORRECT])
-
-      // Assert
-      const boxes = fixture.nativeElement.querySelectorAll('.country-answer-label foreignObject')
-      const [flag, name] = [...boxes].map((box: Element) => {
-         const x = Number(box.getAttribute('x'))
-         return { left: x, right: x + Number(box.getAttribute('width')) }
+         // Assert
+         expect(selected).toEqual(['LT'])
       })
-      expect(flag.left).toBeCloseTo(labelWidth / -2 - 1)
-      expect(flag.right).toBeLessThan(name.left)
-      expect(name.right).toBeCloseTo(labelWidth / 2 + 1)
+
+      it('should highlight only the selected country', async () => {
+         // Act
+         const fixture = await render(AtlasMap, { selectedCountryCode: 'LT' })
+
+         // Assert
+         expect(getAll(fixture, '.selected')).toEqual([get(fixture, country('LT'))])
+      })
+
+      it('should zoom in far enough that the label shows once the country is guessed', async () => {
+         // Arrange
+         const fixture = await renderOnPhone()
+
+         // Act
+         await tap(fixture, country('NO'))
+         await setInputs(fixture, { completedResults: [resultOf('NO')] })
+
+         // Assert
+         expect(get(fixture, '.country-answer-label').style.visibility).toBe('')
+      })
+
+      it('should zoom in less when the map has more room on screen', async () => {
+         // Arrange
+         const resize = fakeMapSize()
+         const fixture = await render(AtlasMap)
+         await tap(fixture, country('GB'))
+         const onPhone = getViewBox(fixture).width
+         await scrollAllTheWay(fixture, 'out')
+
+         // Act
+         resize({ width: 1920, height: 1080 })
+         await tap(fixture, country('GB'))
+
+         // Assert
+         expect(onPhone).toBeLessThan(getGeometry('GB').focusWidth)
+         expect(getViewBox(fixture).width).toBeCloseTo(getGeometry('GB').focusWidth)
+      })
+
+      it('should zoom out only until a selected country fits when zoomed in further', async () => {
+         // Arrange
+         const fixture = await renderOnPhone()
+         await scrollAllTheWay(fixture, 'in')
+
+         // Act
+         await tap(fixture, country('LT'))
+
+         // Assert
+         const { x, width } = getGeometry('LT').bounds
+         const mapX = (clientX: number) =>
+            clientPointToMap(PHONE, clientX, 0, getViewBox(fixture)).x
+         expect(mapX(AREA_PADDING_PX)).toBeCloseTo(x)
+         expect(mapX(PHONE.width - AREA_PADDING_PX)).toBeCloseTo(x + width)
+      })
+
+      it('should keep the zoom when a selected country already fits', async () => {
+         // Arrange
+         const fixture = await renderOnPhone()
+         await tap(fixture, country('AD'))
+         const andorraWidth = getViewBox(fixture).width
+
+         // Act
+         await tap(fixture, country('LT'))
+
+         // Assert
+         const { bounds } = getGeometry('LT')
+         const viewBox = getViewBox(fixture)
+         expect(viewBox.width).toBeCloseTo(andorraWidth)
+         expect(viewBox.x + viewBox.width / 2).toBeCloseTo(bounds.x + bounds.width / 2)
+         expect(viewBox.y + viewBox.height / 2).toBeCloseTo(bounds.y + bounds.height / 2)
+      })
+
+      it('should keep the zoom it is gliding to when another country is selected on the way', async () => {
+         // Arrange
+         const fixture = await renderOnPhone()
+         await tap(fixture, country('AD'))
+         const andorraWidth = getViewBox(fixture).width
+         await scrollAllTheWay(fixture, 'out')
+
+         // Act
+         const media = vi.spyOn(window, 'matchMedia')
+         media.mockReturnValue({ matches: false } as MediaQueryList)
+         get(fixture, country('AD')).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+         media.mockRestore()
+         await tap(fixture, country('LT'))
+
+         // Assert
+         expect(getViewBox(fixture).width).toBeCloseTo(andorraWidth)
+      })
+
+      it('should unselect the selected country when it is tapped, without moving the map', async () => {
+         // Arrange
+         const fixture = await renderOnPhone({ selectedCountryCode: 'LT' })
+         const selected = collect(fixture.componentInstance.countrySelected)
+
+         // Act
+         await tap(fixture, country('LT'))
+
+         // Assert
+         expect(selected).toEqual([null])
+         expect(getViewBox(fixture)).toEqual(COUNTRY_MAP_VIEWBOX)
+      })
+
+      it('should select the Maldives from the sea between its islands', async () => {
+         // Arrange
+         const fixture = await render(AtlasMap)
+         const selected = collect(fixture.componentInstance.countrySelected)
+
+         // Act
+         await tap(fixture, '.scattered-area')
+
+         // Assert
+         expect(getAll(fixture, '.scattered-area')).toHaveLength(1)
+         expect(selected).toEqual(['MV'])
+      })
+
+      it('should draw San Marino as land that cannot be selected', async () => {
+         // Arrange
+         const fixture = await render(AtlasMap)
+         const selected = collect(fixture.componentInstance.countrySelected)
+
+         // Act
+         for (const land of getAll(fixture, '.context-shape')) {
+            await tap(fixture, land)
+         }
+
+         // Assert
+         const names = getAll(fixture, '.context-name').map((name) => name.textContent?.trim())
+         expect(names).toContain('San Marino')
+         expect(getAll(fixture, '.context-shape')).toHaveLength(names.length + 1)
+         expect(selected).toEqual([])
+      })
    })
 
-   it('should reveal only the result of the country guessed last', async () => {
-      // Arrange
-      const { fixture } = await renderMap([NAME_WRONG, BOTH_CORRECT])
+   describe('results', () => {
+      it('should ask to show the result of a completed country that is tapped', async () => {
+         // Arrange
+         const latvia = resultOf('LV', { name: 'LT' })
+         const fixture = await renderOnPhone({ completedResults: [resultOf('LT'), latvia] })
+         const selected = collect(fixture.componentInstance.countrySelected)
+         const requested = collect(fixture.componentInstance.resultRequested)
 
-      // Act
-      fixture.componentRef.setInput('justGuessed', 'LV')
-      await fixture.whenStable()
+         // Act
+         await tap(fixture, country('LV'))
 
-      // Assert
-      const revealed = fixture.nativeElement.querySelectorAll('.just-guessed')
-      expect(revealed).toHaveLength(1)
-      expect(revealed[0].textContent).toContain('Latvia')
-   })
+         // Assert
+         expect(requested).toEqual([latvia])
+         expect(selected).toEqual([])
+         expect(getViewBox(fixture)).toEqual(COUNTRY_MAP_VIEWBOX)
+      })
 
-   it('should keep the zoom it is gliding to when another country is selected on the way', async () => {
-      // Arrange
-      const { fixture } = await renderMap()
-      const svg = renderOnPhone(fixture)
-      const select = (code: CountryCode, clientX: number) =>
-         getTarget(fixture, code).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX }))
-      select('AD', 0)
-      await fixture.whenStable()
-      const andorraWidth = getViewBox(svg).width
-      for (let step = 0; step < 25; step++) {
-         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, clientX: 195, clientY: 400 }))
-      }
+      it.each([
+         ['both guesses are correct', {}, ['completed']],
+         ['only the flag is wrong', { flag: 'LT' }, ['completed', 'completed-partial']],
+         ['only the name is wrong', { name: 'LT' }, ['completed', 'completed-partial']],
+         ['both are wrong', { flag: 'LT', name: 'EE' }, ['completed', 'completed-incorrect']],
+      ] as const)('should mark the country shape when %s', async (_, guesses, expected) => {
+         // Act
+         const fixture = await render(AtlasMap, { completedResults: [resultOf('LV', guesses)] })
 
-      // Act
-      const media = vi.spyOn(window, 'matchMedia')
-      media.mockReturnValue({ matches: false } as MediaQueryList)
-      select('AD', 100)
-      media.mockRestore()
-      select('LT', 200)
-      await fixture.whenStable()
+         // Assert
+         const classes = [...get(fixture, country('LV')).classList]
+         expect(classes.filter((name) => name.startsWith('completed'))).toEqual(expected)
+         expect(get(fixture, country('LT')).classList.value).toBe('country-target')
+      })
 
-      // Assert
-      expect(getViewBox(svg).width).toBeCloseTo(andorraWidth)
-   })
+      it.each([
+         ['flag', { flag: 'EE' }, [false, true]],
+         ['name', { name: 'EE' }, [true, false]],
+      ] as const)(
+         'should show the correct flag and name, each marked by its own guess, after a wrong %s',
+         async (_, guesses, correct) => {
+            // Act
+            const fixture = await render(AtlasMap, { completedResults: [resultOf('LV', guesses)] })
 
-   it('should say in the aria-label whether each guess was correct', async () => {
-      // Act
-      const { fixture } = await renderMap([BOTH_CORRECT, NAME_WRONG])
-
-      // Assert
-      expect(getTarget(fixture, 'LT').getAttribute('aria-label')).toBe(
-         'Lithuania completed. Flag identification was correct. Country name identification was correct.',
+            // Assert
+            const cards = getAll(fixture, '.country-label-card')
+            const withClass = (elements: readonly Element[], name: string) =>
+               elements.map(({ classList }) => classList.contains(name))
+            expect(cards.map((card) => card.textContent?.trim())).toEqual(['🇱🇻', 'Latvia'])
+            expect(withClass(cards, 'answer-correct')).toEqual(correct)
+            expect(withClass(cards, 'answer-wrong')).toEqual(correct.map((right) => !right))
+            expect(withClass(getAll(fixture, '.answer-reveal'), 'reveal-correct')).toEqual(correct)
+         },
       )
-      expect(getTarget(fixture, 'LV').getAttribute('aria-label')).toBe(
-         'Latvia completed. Flag identification was correct. Country name identification was incorrect.',
-      )
-   })
 
-   it('should mark the selected country as pressed', async () => {
-      // Arrange
-      const { fixture } = await renderMap()
+      it('should show a label at its spot in the country, once zoomed in far enough to read it', async () => {
+         // Arrange
+         const fixture = await renderOnPhone({ completedResults: [resultOf('LV')] })
+         const label = get(fixture, '.country-answer-label')
+         const visibilityAtFirst = label.style.visibility
 
-      // Act
-      fixture.componentRef.setInput('selectedCountryCode', 'LV')
-      await fixture.whenStable()
+         // Act
+         await tap(fixture, country('LT'))
 
-      // Assert
-      expect(getTarget(fixture, 'LV').getAttribute('aria-pressed')).toBe('true')
-      expect(getTarget(fixture, 'LV').getAttribute('aria-label')).toBe('Latvia selected')
-      expect(getTarget(fixture, 'LT').getAttribute('aria-pressed')).toBe('false')
-   })
+         // Assert
+         const { x, y } = getGeometry('LV').label
+         expect(visibilityAtFirst).toBe('hidden')
+         expect(label.style.visibility).toBe('')
+         expect(label.getAttribute('transform')).toContain(`translate(${x} ${y}) scale(`)
+      })
 
-   it('should show the completed percentage in the progress pill', async () => {
-      // Act
-      const { fixture } = await renderMap([BOTH_CORRECT, NAME_WRONG])
+      it('should show more labels when the map gets more room on screen', async () => {
+         // Arrange
+         const resize = fakeMapSize()
+         const fixture = await render(AtlasMap, { completedResults: EVERY_COUNTRY })
+         const countShown = () =>
+            getAll(fixture, '.country-answer-label').filter(({ style }) => !style.visibility).length
+         const atFirst = countShown()
 
-      // Assert
-      expect(query(fixture, 'app-map-progress-pill button').textContent).toContain('2% COMPLETE')
-   })
+         // Act
+         resize({ width: 1920, height: 1080 })
+         await fixture.whenStable()
 
-   it('should select a random incomplete country on a random pick', async () => {
-      // Arrange
-      const { fixture, selected } = await renderMap([
-         evaluateAnswers(COUNTRY_OPTIONS[0], {
-            [LearningFact.Flag]: COUNTRY_OPTIONS[0],
-            [LearningFact.Name]: COUNTRY_OPTIONS[0],
-         }),
-      ])
-      pickPosition(4, 117)
+         // Assert
+         expect(countShown()).toBeGreaterThan(atFirst)
+      })
 
-      // Act
-      fixture.componentInstance.focusRandomIncomplete()
+      it('should draw labels after every country, so neighbours do not paint over them', async () => {
+         // Act
+         const fixture = await render(AtlasMap, { completedResults: [resultOf('LT')] })
 
-      // Assert
-      expect(selected).toEqual([COUNTRY_OPTIONS[5].code])
-   })
+         // Assert
+         const lastCountry = getAll(fixture, '.country-target').at(-1)
+         const label = get(fixture, '.country-answer-label')
+         expect(lastCountry && lastCountry.compareDocumentPosition(label)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+         )
+      })
 
-   it('should disable the restart pill while there are no results', async () => {
-      // Act
-      const { fixture } = await renderMap()
+      it('should fit the flag and name boxes around the label, so a long name is not cut off', async () => {
+         // Arrange
+         const labelWidth = getGeometry('LT').label.width
 
-      // Assert
-      expect((query(fixture, '.restart-pill') as HTMLButtonElement).disabled).toBe(true)
-   })
+         // Act
+         const fixture = await render(AtlasMap, { completedResults: [resultOf('LT')] })
 
-   it('should enable the restart pill once there are results', async () => {
-      // Act
-      const { fixture } = await renderMap([BOTH_CORRECT])
+         // Assert
+         const [flag, name] = getAll(fixture, '.country-answer-label foreignObject').map((box) => {
+            const left = Number(box.getAttribute('x'))
+            return { left, right: left + Number(box.getAttribute('width')) }
+         })
+         expect(flag.left).toBeCloseTo(labelWidth / -2 - 1)
+         expect(flag.right).toBeLessThan(name.left)
+         expect(name.right).toBeCloseTo(labelWidth / 2 + 1)
+      })
 
-      // Assert
-      expect((query(fixture, '.restart-pill') as HTMLButtonElement).disabled).toBe(false)
-   })
+      it('should reveal only the result of the country guessed last', async () => {
+         // Act
+         const fixture = await render(AtlasMap, {
+            completedResults: [resultOf('LV'), resultOf('LT')],
+            justGuessed: 'LV',
+         })
 
-   it('should emit restartRequested when the restart dialog is confirmed', async () => {
-      // Arrange
-      const { fixture, restarts } = await renderMap([BOTH_CORRECT])
-      query(fixture, '.restart-pill').click()
+         // Assert
+         const revealed = getAll(fixture, '.just-guessed')
+         expect(revealed).toHaveLength(1)
+         expect(revealed[0].textContent).toContain('Latvia')
+      })
 
-      // Act
-      query(fixture, '.confirm-button').click()
+      it('should wait for the label fonts, whose widths the labels are fitted to', async () => {
+         // Arrange
+         let finishLoading: () => void = () => undefined
+         const loading = new Promise<void>((resolve) => (finishLoading = resolve))
+         const load = vi.fn<(font: string) => Promise<void>>(() => loading)
+         Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
+         onTestFinished(() => void Reflect.deleteProperty(document, 'fonts'))
+         const labels = '.country-answer-label, .context-label, [data-sea-code]'
+         const fixture = await render(AtlasMap, { completedResults: [resultOf('LV')] })
+         const labelBefore = query(fixture, labels)
 
-      // Assert
-      expect(restarts()).toBe(1)
+         // Act
+         finishLoading()
+         await vi.waitFor(() => get(fixture, labels))
+
+         // Assert
+         expect(load.mock.calls.flat().sort()).toEqual(['700 15px Arimo', 'italic 15px Tinos'])
+         expect(labelBefore).toBeNull()
+         expect(getAll(fixture, labels)).toHaveLength(1 + 5 + SEA_MAP_GEOMETRIES.length)
+      })
+
+      it('should show the labels in another font when the label fonts do not load', async () => {
+         // Arrange
+         const load = () => Promise.reject(new DOMException('No network', 'NetworkError'))
+         Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
+         onTestFinished(() => void Reflect.deleteProperty(document, 'fonts'))
+
+         // Act
+         const fixture = await render(AtlasMap, { completedResults: [resultOf('LV')] })
+
+         // Assert
+         await vi.waitFor(() => get(fixture, '.country-answer-label'))
+      })
    })
 
    describe('seas', () => {
-      const seaTarget = (fixture: ComponentFixture<AtlasMap>, code: SeaCode) =>
-         query(fixture, `g.sea-marker[data-sea-code="${code}"]`)
-      const ALL_COUNTRIES = COUNTRY_OPTIONS.map((country) =>
-         evaluateAnswers(country, { [LearningFact.Flag]: country, [LearningFact.Name]: country }),
-      )
-
-      it('should show an unguessed sea as an unnamed marker that asks to guess it', async () => {
+      it('should ask to guess the sea whose marker is tapped, and mark it as the active one', async () => {
          // Arrange
-         const { fixture } = await renderMap()
-         const requested: SeaCode[] = []
-         fixture.componentInstance.seaRequested.subscribe((code) => requested.push(code))
+         const fixture = await render(AtlasMap)
+         const requested = collect(fixture.componentInstance.seaRequested)
 
          // Act
-         seaTarget(fixture, 'black').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+         await tap(fixture, sea('black'))
 
          // Assert
-         expect(seaTarget(fixture, 'black').querySelector('.marker-icon')).not.toBeNull()
-         expect(seaTarget(fixture, 'black').textContent).toBe('')
-         expect(seaTarget(fixture, 'black').getAttribute('aria-label')).toBe('Guess sea: Black Sea')
-         expect(seaTarget(fixture, 'black').getAttribute('role')).toBe('button')
          expect(requested).toEqual(['black'])
+         expect(getAll(fixture, '.active')).toEqual([get(fixture, sea('black'))])
       })
 
-      it('should show a marker for a guessed sea until its name is large enough to read', async () => {
+      it.each([
+         ['a sea is guessed', { completedSeas: { black: 'black' } }],
+         ['a country is selected', { selectedCountryCode: 'LT' }],
+      ])('should have no active sea once %s', async (_, inputs) => {
          // Arrange
-         const { fixture } = await renderMap()
+         const fixture = await render(AtlasMap)
+         await tap(fixture, sea('red'))
 
          // Act
-         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
+         await setInputs(fixture, inputs)
+
+         // Assert
+         expect(query(fixture, '.active')).toBeNull()
+      })
+
+      it('should pass on what each sea was taken for', async () => {
+         // Act
+         const fixture = await render(AtlasMap, {
+            completedSeas: { black: 'red', baltic: 'baltic' },
+         })
+
+         // Assert
+         expect(getAll(fixture, '.answer-wrong')).toEqual([get(fixture, sea('black'))])
+         expect(getAll(fixture, '.answer-correct')).toEqual([get(fixture, sea('baltic'))])
+      })
+
+      it('should show more markers when the map gets more room on screen', async () => {
+         // Arrange
+         const resize = fakeMapSize()
+         const fixture = await render(AtlasMap)
+         const atFirst = getAll(fixture, '.marker-disc').length
+
+         // Act
+         resize({ width: 1920, height: 1080 })
          await fixture.whenStable()
 
          // Assert
-         for (const code of ['black', 'red'] as const) {
-            expect(seaTarget(fixture, code).textContent).toBe('')
-            expect(seaTarget(fixture, code).querySelector('.marker-icon')).not.toBeNull()
-         }
+         expect(getAll(fixture, '.marker-disc').length).toBeGreaterThan(atFirst)
       })
+   })
 
-      it('should show the name of a guessed sea once zoomed in, with a cross after a wrong guess', async () => {
+   describe('a random pick', () => {
+      it('should select an incomplete country', async () => {
          // Arrange
-         const { fixture } = await renderMap()
-         renderOnPhone(fixture)
-         const nameLines = async (code: SeaCode) => {
-            seaTarget(fixture, code).dispatchEvent(new FocusEvent('focus'))
-            await fixture.whenStable()
-            const lines = seaTarget(fixture, code).querySelectorAll('.sea-name')
-            return [...lines].map((line) => line.textContent)
-         }
+         const [first] = COUNTRY_MAP_GEOMETRIES
+         const fixture = await renderOnPhone({ completedResults: [resultOf(first.code)] })
+         const selected = collect(fixture.componentInstance.countrySelected)
 
          // Act
-         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
-         await fixture.whenStable()
-         const black = await nameLines('black')
-         const red = await nameLines('red')
+         await pickRandom(fixture, 4, 88 + 29)
 
          // Assert
-         expect(black.join(' ')).toBe('Black Sea')
-         expect(red.join(' ')).toBe('×Red Sea')
+         expect(selected).toEqual([COUNTRY_MAP_GEOMETRIES[5].code])
+         expect(getViewBox(fixture).width).toBeLessThan(COUNTRY_MAP_VIEWBOX.width)
       })
 
-      it('should stop offering a guessed sea and say whether the guess was correct', async () => {
+      it('should zoom in to an unguessed sea and mark it as the active one', async () => {
          // Arrange
-         const { fixture } = await renderMap()
-         const requested: SeaCode[] = []
-         fixture.componentInstance.seaRequested.subscribe((code) => requested.push(code))
+         const [, aegean] = SEA_MAP_GEOMETRIES
+         const fixture = await renderOnPhone()
+         const selected = collect(fixture.componentInstance.countrySelected)
+         const shownAtFirst = query(fixture, `${sea(aegean.code)} .marker-disc`)
 
          // Act
-         fixture.componentRef.setInput('completedSeas', { black: 'black', red: 'black' })
-         await fixture.whenStable()
-         seaTarget(fixture, 'black').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+         await pickRandom(fixture, 89 + 1, 89 + 29)
 
          // Assert
-         expect(seaTarget(fixture, 'black').getAttribute('aria-label')).toBe(
-            'Black Sea completed. Your guess was correct.',
-         )
-         expect(seaTarget(fixture, 'red').getAttribute('aria-label')).toBe(
-            'Red Sea completed. Your guess was incorrect.',
-         )
-         expect(requested).toEqual([])
-      })
-
-      it('should zoom in to a sea too small to show when it gets keyboard focus', async () => {
-         // Arrange
-         const { fixture } = await renderMap()
-         const svg = renderOnPhone(fixture)
-         const wasHidden = seaTarget(fixture, 'aegean').classList.contains('too-small')
-
-         // Act
-         seaTarget(fixture, 'aegean').dispatchEvent(new FocusEvent('focus'))
-         await fixture.whenStable()
-
-         // Assert
-         expect(wasHidden).toBe(true)
-         expect(seaTarget(fixture, 'aegean').classList).not.toContain('too-small')
-         expect(getViewBox(svg).width).toBeLessThan(100)
-      })
-
-      it('should show the sea when a random pick lands on a sea', async () => {
-         // Arrange
-         const { fixture, selected } = await renderMap()
-         renderOnPhone(fixture)
-         pickPosition(89 + 1, 118)
-
-         // Act
-         fixture.componentInstance.focusRandomIncomplete()
-         await fixture.whenStable()
-
-         // Assert
+         const { x, y, width, height } = getViewBox(fixture)
          expect(selected).toEqual([])
-         expect(document.activeElement).toBe(seaTarget(fixture, SEA_OPTIONS[1].code))
-         expect(seaTarget(fixture, SEA_OPTIONS[1].code).classList).not.toContain('too-small')
+         expect(shownAtFirst).toBeNull()
+         expect(query(fixture, `${sea(aegean.code)}.active .marker-disc`)).not.toBeNull()
+         expect(x + width / 2).toBeCloseTo(aegean.marker.x)
+         expect(y + height / 2).toBeCloseTo(aegean.marker.y)
       })
 
       it('should pick only unguessed seas once every country is complete', async () => {
          // Arrange
-         const { fixture } = await renderMap(ALL_COUNTRIES)
-         renderOnPhone(fixture)
-         fixture.componentRef.setInput('completedSeas', { [SEA_OPTIONS[0].code]: 'black' })
-         await fixture.whenStable()
-         pickPosition(2, 28)
+         const [first, , , fourth] = SEA_MAP_GEOMETRIES
+         const fixture = await renderOnPhone({
+            completedResults: EVERY_COUNTRY,
+            completedSeas: { [first.code]: 'black' },
+         })
 
          // Act
-         fixture.componentInstance.focusRandomIncomplete()
-         await fixture.whenStable()
+         await pickRandom(fixture, 2, 28)
 
          // Assert
-         expect(document.activeElement).toBe(seaTarget(fixture, SEA_OPTIONS[3].code))
+         expect(getAll(fixture, '.active')).toEqual([get(fixture, sea(fourth.code))])
       })
    })
 })

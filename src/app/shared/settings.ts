@@ -1,28 +1,47 @@
-import { Service, signal } from '@angular/core'
+import { effect, Service, signal, type WritableSignal } from '@angular/core'
+import { readStorage, writeStorage } from './storage'
 
-const HARD_MODE_KEY = 'country-atlas.hard-mode'
+export const THEMES = ['light', 'dark', 'system'] as const
+export type Theme = (typeof THEMES)[number]
 
-/** The player's choices about how to play. Saved apart from the progress, so a restart keeps them. */
+/** `index.html` reads this key too, to show the right theme before the app has loaded. */
+const THEME_KEY = 'country-atlas.theme'
+
+/** The player's choices, saved apart from the progress, so a restart keeps them. Keeps the page in the chosen theme. */
 @Service()
 export class Settings {
-   private readonly isHardMode = signal(loadHardMode())
    /** Whether the country pickers offer every country instead of only the nearby ones. */
-   readonly hardMode = this.isHardMode.asReadonly()
+   readonly hardMode = savedSwitch('country-atlas.hard-mode')
+   /** Whether guessed countries and seas stay in the pickers, as wrong answers. */
+   readonly keepGuessed = savedSwitch('country-atlas.keep-guessed')
+   readonly theme = signal(loadTheme())
 
-   setHardMode(on: boolean): void {
-      this.isHardMode.set(on)
-      try {
-         localStorage.setItem(HARD_MODE_KEY, String(on))
-      } catch {
-         // The choice still applies until the page is closed.
-      }
+   constructor() {
+      const systemDark = matchMedia('(prefers-color-scheme: dark)')
+      const isSystemDark = signal(systemDark.matches)
+      systemDark.addEventListener('change', () => isSystemDark.set(systemDark.matches))
+
+      effect(() => {
+         const theme = this.theme()
+         const isDark = theme === 'system' ? isSystemDark() : theme === 'dark'
+         writeStorage(THEME_KEY, theme)
+         document.documentElement.dataset['theme'] = isDark ? 'dark' : 'light'
+         // Phone browsers tint their address bar with this.
+         document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute('content', getComputedStyle(document.body).backgroundColor)
+      })
    }
 }
 
-function loadHardMode(): boolean {
-   try {
-      return localStorage.getItem(HARD_MODE_KEY) === 'true'
-   } catch {
-      return false
-   }
+/** A setting that is off until the player turns it on, and is saved whenever it changes. */
+function savedSwitch(key: string): WritableSignal<boolean> {
+   const on = signal(readStorage(key) === 'true')
+   effect(() => writeStorage(key, String(on())))
+   return on
+}
+
+function loadTheme(): Theme {
+   const saved = readStorage(THEME_KEY)
+   return THEMES.find((theme) => theme === saved) ?? 'system'
 }

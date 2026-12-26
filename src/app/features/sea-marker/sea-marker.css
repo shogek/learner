@@ -1,0 +1,73 @@
+:host {
+   color: var(--sea-ink);
+   cursor: pointer;
+   -webkit-tap-highlight-color: transparent;
+}
+
+/* A tap on the name of a guessed sea is for the country behind it. */
+:host(.guessed) {
+   pointer-events: none;
+}
+
+:host(.answer-correct) {
+   color: var(--correct-text);
+}
+
+:host(.answer-wrong) {
+   color: var(--wrong-text);
+}
+
+.marker-shadow {
+   fill: var(--pill-shadow-lg);
+}
+
+.marker-disc {
+   fill: var(--surface);
+   stroke: currentcolor;
+   stroke-width: 1.5;
+}
+
+/* Not on touch screens, where the last thing tapped stays hovered. */
+@media (hover: hover) {
+   :host(:hover) .marker-disc {
+      fill: var(--empty-bg-hover);
+   }
+}
+
+:host(.active) .marker-disc {
+   stroke: var(--ink);
+   stroke-width: 4;
+}
+
+.marker-icon {
+   fill: none;
+   stroke: currentcolor;
+   stroke-linecap: round;
+   stroke-width: 2;
+}
+
+/* Lettered straight onto the water; the outline keeps it readable over islands. */
+.sea-name {
+   fill: var(--sea-ink);
+   stroke: var(--sea);
+   stroke-linejoin: round;
+   stroke-width: 2.5px;
+   paint-order: stroke;
+   font:
+      italic var(--sea-name-font-size) var(--sea-name-font-family),
+      'Times New Roman',
+      serif;
+   letter-spacing: var(--sea-name-letter-spacing);
+   text-anchor: middle;
+   /* The fits add up plain glyph widths, so the browser must not kern or join letters. */
+   font-kerning: none;
+   font-variant-ligatures: none;
+}
+
+:host(.answer-wrong) .sea-name {
+   fill: currentcolor;
+}
+
+.sea-cross {
+   font: var(--sea-cross-font), Arial, sans-serif;
+}
