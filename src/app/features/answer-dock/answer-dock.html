@@ -33,6 +33,7 @@
 
 <app-country-picker
    #picker
+   [selectedCountry]="selectedCountry()"
    [choices]="choices()"
    [unavailableCountryCodes]="unavailableCountryCodes()"
    (chosen)="choose($event)"

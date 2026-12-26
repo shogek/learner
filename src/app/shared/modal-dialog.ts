@@ -52,7 +52,7 @@ export class ModalDialog {
 }
 
 /** The longest that browsers wait for the second click of a double-click. */
-const DOUBLE_CLICK_MS = 500
+export const DOUBLE_CLICK_MS = 500
 
 /**
  * When a click opens or closes a dialog, the second click of a double-click lands on whatever is then under the

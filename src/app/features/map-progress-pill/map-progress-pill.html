@@ -1,9 +1,29 @@
 <button
-   class="progress-pill"
+   class="icon-pill progress-pill"
    type="button"
-   [disabled]="completedCount() >= totalCount()"
-   [attr.aria-label]="accessibleLabel()"
-   (click)="activate.emit()"
+   aria-haspopup="dialog"
+   [attr.aria-label]="percentage() + '% complete. Show progress.'"
+   (click)="dialog.open()"
 >
-   {{ completedCount() }} / {{ totalCount() }} COMPLETE
+   {{ percentage() }}% COMPLETE
 </button>
+
+<dialog
+   appModalDialog
+   #dialog="modalDialog"
+   closeOnBackdrop
+   class="small-dialog"
+   aria-labelledby="progress-title"
+>
+   <div class="dialog-card">
+      <h2 id="progress-title">Progress</h2>
+      @for (count of counts(); track count.label) {
+         <label class="progress-count">
+            <span>{{ count.label }}</span>
+            <span>{{ count.completed }} / {{ count.total }}</span>
+            <progress [value]="count.completed" [max]="count.total"></progress>
+         </label>
+      }
+      <app-score-grid [results]="results()" [completedSeas]="completedSeas()" />
+   </div>
+</dialog>

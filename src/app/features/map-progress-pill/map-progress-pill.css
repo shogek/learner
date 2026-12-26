@@ -1,42 +1,39 @@
-:host {
-   display: block;
-}
-
+/* On top of .icon-pill, for a pill that holds text. */
 .progress-pill {
    display: block;
+   width: auto;
+   height: auto;
    min-height: 28px;
    padding: 0 10px;
-   color: var(--text-soft);
-   background: var(--pill-bg);
-   border: 1px solid var(--pill-border);
-   border-radius: 999px;
-   box-shadow: 0 3px 12px var(--pill-shadow);
-   font: inherit;
    font-size: 0.72rem;
    font-weight: 760;
    letter-spacing: 0.07em;
    white-space: nowrap;
-   cursor: pointer;
-   backdrop-filter: blur(7px);
    transition:
       background-color 160ms ease,
       box-shadow 160ms ease,
       transform 160ms ease;
 }
 
-.progress-pill:hover:not(:disabled) {
-   background: var(--surface);
-   box-shadow: 0 5px 16px var(--pill-shadow-lg);
+.progress-pill:hover {
    transform: translateY(-1px);
 }
 
-.progress-pill:focus-visible {
-   outline: 3px solid var(--focus-accent);
-   outline-offset: 3px;
+.dialog-card h2 {
+   margin-bottom: 14px;
 }
 
-.progress-pill:disabled {
-   cursor: default;
+.progress-count {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: space-between;
+   margin-bottom: 14px;
+   color: var(--text);
+}
+
+.progress-count progress {
+   width: 100%;
+   accent-color: var(--primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -32,6 +32,13 @@ function dispatchPointer(target: Element, type: string, x: number, y: number, po
    target.dispatchEvent(event)
 }
 
+/** Clicks at this time, in milliseconds, and this far from the left. */
+function clickAt(target: Element, time: number, x = 100): void {
+   const click = new MouseEvent('click', { bubbles: true, clientX: x, clientY: 100 })
+   Object.defineProperty(click, 'timeStamp', { value: time })
+   target.dispatchEvent(click)
+}
+
 /** How much of the view's width is left after zooming in by one mouse wheel notch. */
 const NOTCH_ZOOM_IN = Math.exp(-0.2)
 
@@ -184,6 +191,47 @@ describe('MapPanZoom', () => {
 
       // Act
       country.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+      // Assert
+      expect(fixture.componentInstance.countryTaps).toBe(0)
+   })
+
+   it.each([
+      ['ignore a second tap at the same place within half a second', 1400, 110, 1],
+      ['let a tap at the same place through after half a second', 1500, 110, 2],
+      ['let a quick tap elsewhere through', 1200, 200, 2],
+   ])('should %s', async (_, time, x, expectedTaps) => {
+      // Arrange
+      const fixture = await renderHost()
+      clickAt(getCountryShape(fixture), 1000)
+
+      // Act
+      clickAt(getCountryShape(fixture), time, x)
+
+      // Assert
+      expect(fixture.componentInstance.countryTaps).toBe(expectedTaps)
+   })
+
+   it('should not wait longer for the next tap after ignoring one', async () => {
+      // Arrange
+      const fixture = await renderHost()
+      clickAt(getCountryShape(fixture), 1000)
+      clickAt(getCountryShape(fixture), 1400)
+
+      // Act
+      clickAt(getCountryShape(fixture), 1800)
+
+      // Assert
+      expect(fixture.componentInstance.countryTaps).toBe(2)
+   })
+
+   it('should ignore the second tap of a double-tap that closed a dialog above the map', async () => {
+      // Arrange
+      const fixture = await renderHost()
+      clickAt(document.body, 1000)
+
+      // Act
+      clickAt(getCountryShape(fixture), 1200)
 
       // Assert
       expect(fixture.componentInstance.countryTaps).toBe(0)

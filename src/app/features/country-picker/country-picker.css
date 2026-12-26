@@ -1,8 +1,3 @@
-.picker-choice:disabled .choice-flag {
-   filter: grayscale(1);
-   opacity: 0.58;
-}
-
 .picker-grid.flag-grid {
    grid-template-columns: repeat(4, minmax(0, 1fr));
 }

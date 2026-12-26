@@ -1,0 +1,13 @@
+@for (score of scores(); track score.title) {
+   <section class="score-category" [attr.aria-label]="score.title">
+      <h2>{{ score.title }}</h2>
+      <div class="score-line is-right">
+         <span class="score-number">{{ score.right }}</span>
+         <span>right</span>
+      </div>
+      <div class="score-line is-wrong">
+         <span class="score-number">{{ score.wrong }}</span>
+         <span>wrong</span>
+      </div>
+   </section>
+}

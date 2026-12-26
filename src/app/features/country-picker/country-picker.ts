@@ -4,19 +4,19 @@ import { SearchField } from '../../shared/search-field'
 import { filterByName } from '../../shared/filter-by-name'
 import { CountryFlag } from '../country-flag/country-flag'
 import {
-   COUNTRY_OPTIONS,
    type CountryChoices,
    type CountryCode,
    type CountryOption,
    LearningFact,
 } from '../data/country-options'
+import { nearbyCountries } from './nearby-countries'
 
 export interface CountryChoice {
    readonly fact: LearningFact
    readonly country: CountryOption
 }
 
-/** Full-screen picker of every catalog country: flags in a shuffled grid, or names in a searchable list. */
+/** Full-screen picker of the countries near the selected one: flags in a shuffled grid, or names in a searchable list. */
 @Component({
    imports: [CountryFlag, ModalDialog, SearchField],
    selector: 'app-country-picker',
@@ -24,16 +24,21 @@ export interface CountryChoice {
    styleUrls: ['../../shared/picker.css', './country-picker.css'],
 })
 export class CountryPicker {
+   readonly selectedCountry = input<CountryOption | null>(null)
    readonly choices = input<CountryChoices>({})
    readonly unavailableCountryCodes = input<ReadonlySet<CountryCode>>(new Set())
    readonly chosen = output<CountryChoice>()
    private readonly dialog = viewChild.required(ModalDialog)
    protected readonly LearningFact = LearningFact
    protected readonly openFact = signal<LearningFact | null>(null)
-   protected readonly flagOrder = signal<readonly CountryOption[]>(COUNTRY_OPTIONS)
+   protected readonly flagOrder = signal<readonly CountryOption[]>([])
    protected readonly query = signal('')
+   private readonly offeredCountries = computed(() => {
+      const country = this.selectedCountry()
+      return country ? nearbyCountries(country.code, this.unavailableCountryCodes()) : []
+   })
    protected readonly matchingCountries = computed(() =>
-      filterByName(COUNTRY_OPTIONS, this.query()),
+      filterByName(this.offeredCountries(), this.query()),
    )
 
    open(fact: LearningFact): void {
@@ -41,7 +46,7 @@ export class CountryPicker {
          return
       }
 
-      this.flagOrder.set(shuffled(COUNTRY_OPTIONS))
+      this.flagOrder.set(shuffled(this.offeredCountries()))
       this.query.set('')
       this.openFact.set(fact)
       this.dialog().open()

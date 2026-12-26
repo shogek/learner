@@ -3,7 +3,6 @@ import { App } from './app'
 import { COUNTRY_OPTIONS } from './features/data/country-options'
 import { SEA_OPTIONS } from './features/data/sea-options'
 
-const NAMES_IN_PICKER_ORDER = COUNTRY_OPTIONS.map((country) => country.name)
 const STORAGE_KEY = 'country-atlas.progress.v1'
 
 async function renderApp(): Promise<ComponentFixture<App>> {
@@ -12,12 +11,21 @@ async function renderApp(): Promise<ComponentFixture<App>> {
    return fixture
 }
 
-async function click(fixture: ComponentFixture<App>, selector: string): Promise<void> {
+let clickTime = 0
+
+/** Clicks this many milliseconds after the last click: by default too late to count as a double-click. */
+async function click(
+   fixture: ComponentFixture<App>,
+   selector: string,
+   delay = 1000,
+): Promise<void> {
    const element = fixture.nativeElement.querySelector(selector)
    if (!element) {
       throw new Error(`No element matches ${selector}`)
    }
-   element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+   const event = new MouseEvent('click', { bubbles: true })
+   Object.defineProperty(event, 'timeStamp', { value: (clickTime += delay) })
+   element.dispatchEvent(event)
    await fixture.whenStable()
 }
 
@@ -30,7 +38,9 @@ async function answer(fixture: ComponentFixture<App>, target: string, flag: stri
    await click(fixture, 'button[aria-label="Choose flag"]')
    await click(fixture, `.picker-choice[aria-label="${flag}"]`)
    await click(fixture, 'button[aria-label="Choose country"]')
-   await click(fixture, `.picker-choice:nth-child(${NAMES_IN_PICKER_ORDER.indexOf(name) + 1})`)
+   const names = [...fixture.nativeElement.querySelectorAll('.picker-choice')]
+   const index = names.findIndex((choice) => choice.textContent.includes(name))
+   await click(fixture, `.picker-choice:nth-child(${index + 1})`)
    await click(fixture, '.submit-button')
 }
 
@@ -49,7 +59,7 @@ describe('App', () => {
       const fixture = await renderApp()
 
       // Assert
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
       expect(query(fixture, '.empty-dock')?.textContent).toContain('TAP A COUNTRY OR SEA TO BEGIN')
    })
 
@@ -66,18 +76,45 @@ describe('App', () => {
       expect(query(fixture, '.answer-cards')).not.toBeNull()
    })
 
-   it('should close the open country when the progress pill picks a sea', async () => {
+   it('should bring the prompt back when the open country is clicked again', async () => {
       // Arrange
       const fixture = await renderApp()
       await click(fixture, '[data-country-code="LT"]')
-      vi.spyOn(Math, 'random').mockReturnValue(0.999)
+
+      // Act
+      await click(fixture, '[data-country-code="LT"]')
+
+      // Assert
+      expect(query(fixture, '.answer-cards')).toBeNull()
+      expect(query(fixture, 'button.empty-dock')).not.toBeNull()
+   })
+
+   it('should keep the chosen flag when a double-tap on it also hits the open country', async () => {
+      // Arrange
+      const fixture = await renderApp()
+      await click(fixture, '[data-country-code="LT"]')
+      await click(fixture, 'button[aria-label="Choose flag"]')
+      await click(fixture, '.picker-choice[aria-label="Latvia"]')
+
+      // Act
+      await click(fixture, '[data-country-code="LT"]', 200)
+
+      // Assert
+      expect(query(fixture, '.answer-cards')).not.toBeNull()
+      expect(query(fixture, 'button[aria-label="Choose flag"]')).toBeNull()
+   })
+
+   it('should keep the open country when the progress pill opens its dialog', async () => {
+      // Arrange
+      const fixture = await renderApp()
+      await click(fixture, '[data-country-code="LT"]')
 
       // Act
       await click(fixture, '.progress-pill')
 
       // Assert
-      expect(query(fixture, '.answer-cards')).toBeNull()
-      expect(query(fixture, '.empty-dock')).not.toBeNull()
+      expect(query(fixture, 'app-map-progress-pill dialog')?.hasAttribute('open')).toBe(true)
+      expect(query(fixture, '.answer-cards')).not.toBeNull()
    })
 
    it('should save a submitted country and show its result on the map', async () => {
@@ -98,7 +135,7 @@ describe('App', () => {
       })
    })
 
-   it('should reserve only the completed country in the pickers', async () => {
+   it('should leave only the completed country out of the pickers', async () => {
       // Arrange
       const fixture = await renderApp()
       await answer(fixture, 'LT', 'Latvia', 'Latvia')
@@ -108,11 +145,8 @@ describe('App', () => {
       await click(fixture, 'button[aria-label="Choose flag"]')
 
       // Assert
-      const lithuania = query(fixture, '.picker-choice[aria-label="Lithuania"]')
-      expect(lithuania?.hasAttribute('disabled')).toBe(true)
-      expect(query(fixture, '.picker-choice[aria-label="Latvia"]')?.hasAttribute('disabled')).toBe(
-         false,
-      )
+      expect(query(fixture, '.picker-choice[aria-label="Lithuania"]')).toBeNull()
+      expect(query(fixture, '.picker-choice[aria-label="Latvia"]')).not.toBeNull()
    })
 
    it('should disable the restart pill while nothing is complete', async () => {
@@ -134,7 +168,7 @@ describe('App', () => {
 
       // Assert
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
    })
 
    it('should keep progress when a restart is cancelled', async () => {
@@ -148,7 +182,7 @@ describe('App', () => {
 
       // Assert
       expect(query(fixture, 'app-restart-pill dialog')?.hasAttribute('open')).toBe(false)
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('1 / 118 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('1% COMPLETE')
    })
 
    it('should show only the flag on the flag card after choosing it', async () => {
@@ -196,7 +230,7 @@ describe('App', () => {
       expect(completionShown).toBe(true)
       expect(saved.completedSeas.baltic).toBe('baltic')
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-      expect(query(fixture, '.progress-pill')?.textContent).toContain('0 / 118 COMPLETE')
+      expect(query(fixture, '.progress-pill')?.textContent).toContain('0% COMPLETE')
       expect(query(fixture, '.restart-button')).toBeNull()
    })
 })

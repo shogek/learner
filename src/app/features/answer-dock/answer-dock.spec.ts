@@ -1,10 +1,5 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import {
-   COUNTRY_OPTIONS,
-   type CountryAnswers,
-   getCountry,
-   LearningFact,
-} from '../data/country-options'
+import { type CountryAnswers, getCountry, LearningFact } from '../data/country-options'
 import { AnswerDock } from './answer-dock'
 
 async function renderDock(inputs: Record<string, unknown> = {}): Promise<{
@@ -112,7 +107,8 @@ describe('AnswerDock', () => {
       await click(fixture, 'button[aria-label="Choose flag"]')
       await click(fixture, '.picker-choice[aria-label="Latvia"]')
       await click(fixture, 'button[aria-label="Choose country"]')
-      const lithuania = COUNTRY_OPTIONS.findIndex((country) => country.code === 'LT')
+      const names = [...fixture.nativeElement.querySelectorAll('.picker-choice')]
+      const lithuania = names.findIndex((name) => name.textContent.includes('Lithuania'))
       await click(fixture, `.picker-choice:nth-child(${lithuania + 1})`)
 
       // Act

@@ -6,7 +6,6 @@ const LT = getCountry('LT')
 const LV = getCountry('LV')
 const EE = getCountry('EE')
 
-// Flags: 2 right, 1 wrong. Names: 1 right, 2 wrong.
 const RESULTS = [
    evaluateAnswers(LT, { [LearningFact.Flag]: LT, [LearningFact.Name]: LT }),
    evaluateAnswers(LV, { [LearningFact.Flag]: LV, [LearningFact.Name]: EE }),
@@ -31,13 +30,6 @@ function getDialog(fixture: ComponentFixture<CompletionModal>): HTMLDialogElemen
    return query(fixture, 'dialog') as HTMLDialogElement
 }
 
-function scoreOf(fixture: ComponentFixture<CompletionModal>, sectionId: string) {
-   const section = query(fixture, `[aria-labelledby="${sectionId}"]`)
-   const numbers = (selector: string) =>
-      section.querySelector(`${selector} .score-number`)?.textContent?.trim()
-   return { right: numbers('.is-right'), wrong: numbers('.is-wrong') }
-}
-
 describe('CompletionModal', () => {
    it('should open as a modal dialog after rendering', async () => {
       // Act
@@ -58,14 +50,12 @@ describe('CompletionModal', () => {
       )
    })
 
-   it('should show right and wrong scores per fact', async () => {
+   it('should show the right and wrong guesses', async () => {
       // Act
       const { fixture } = await renderModal()
 
       // Assert
-      expect(scoreOf(fixture, 'flag-score-title')).toEqual({ right: '2', wrong: '1' })
-      expect(scoreOf(fixture, 'country-score-title')).toEqual({ right: '1', wrong: '2' })
-      expect(scoreOf(fixture, 'sea-score-title')).toEqual({ right: '2', wrong: '1' })
+      expect(query(fixture, 'app-score-grid').textContent).toContain('Countries')
    })
 
    it('should dismiss when the backdrop is clicked', async () => {

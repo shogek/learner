@@ -28,7 +28,7 @@ import {
    UNLABELED_LAND_PATH,
 } from '../data/country-boundaries'
 import { SEA_NAMES } from '../data/sea-names'
-import { type CompletedSeas, SEA_OPTIONS, type SeaCode } from '../data/sea-options'
+import { type CompletedSeas, type SeaCode } from '../data/sea-options'
 import { CountryFlag } from '../country-flag/country-flag'
 import { MapProgressPill } from '../map-progress-pill/map-progress-pill'
 import { RestartPill } from '../restart-pill/restart-pill'
@@ -88,7 +88,7 @@ export class AtlasMap {
    readonly selectedCountryCode = input<CountryCode | null>(null)
    readonly completedResults = input<readonly CountryAnswerResult[]>([])
    readonly completedSeas = input<CompletedSeas>({})
-   /** `null` when a random pick lands on a sea, which closes the selected country. */
+   /** `null` when the selected country is unselected. */
    readonly countrySelected = output<CountryCode | null>()
    readonly seaRequested = output<SeaCode>()
    readonly restartRequested = output<void>()
@@ -96,7 +96,6 @@ export class AtlasMap {
       read: ElementRef,
    })
    protected readonly LearningFact = LearningFact
-   protected readonly totalCount = COUNTRY_OPTIONS.length + SEA_OPTIONS.length
    protected readonly completedCount = computed(
       () => this.completedResults().length + Object.keys(this.completedSeas()).length,
    )
@@ -179,7 +178,7 @@ export class AtlasMap {
       return `${countryName} completed. Flag identification was ${flagResult}. Country name identification was ${nameResult}.`
    }
 
-   protected selectCountry(countryCode: CountryCode): void {
+   private selectCountry(countryCode: CountryCode): void {
       const country = this.mapCountries.find((candidate) => candidate.code === countryCode)
       if (!country || this.resultFor(countryCode)) {
          return
@@ -190,9 +189,19 @@ export class AtlasMap {
       this.countrySelected.emit(countryCode)
    }
 
-   protected selectCountryFromKeyboard(event: Event, countryCode: CountryCode): void {
+   protected toggleCountry(countryCode: CountryCode): void {
+      if (this.selectedCountryCode() === countryCode) {
+         this.countrySelected.emit(null)
+      } else {
+         this.selectCountry(countryCode)
+      }
+   }
+
+   protected toggleCountryFromKeyboard(event: Event, countryCode: CountryCode): void {
       event.preventDefault()
-      this.selectCountry(countryCode)
+      if (!(event as KeyboardEvent).repeat) {
+         this.toggleCountry(countryCode)
+      }
    }
 
    protected requestSea(sea: SeaMapGeometry): void {
@@ -215,11 +224,9 @@ export class AtlasMap {
       }
    }
 
-   /** Selects a random incomplete country, never the one already selected, or moves to a random unguessed sea. */
+   /** Selects a random incomplete country or moves to a random unguessed sea. */
    focusRandomIncomplete(): void {
-      const countries = COUNTRY_OPTIONS.filter(
-         ({ code }) => code !== this.selectedCountryCode() && !this.resultFor(code),
-      )
+      const countries = COUNTRY_OPTIONS.filter(({ code }) => !this.resultFor(code))
       const seas = SEA_MAP_GEOMETRIES.filter(({ code }) => !this.completedSeas()[code])
       const index = Math.floor(Math.random() * (countries.length + seas.length))
       const country = countries.at(index)
@@ -230,7 +237,6 @@ export class AtlasMap {
 
       const sea = seas.at(index - countries.length)
       if (sea) {
-         this.countrySelected.emit(null)
          this.showSea(sea)
          this.focusTarget(`[data-sea-code="${sea.code}"]`)
       }

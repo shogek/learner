@@ -1,11 +1,7 @@
 <section class="map-stage" aria-label="Country atlas">
    <div class="map-pills">
       <app-theme-pill />
-      <app-map-progress-pill
-         [completedCount]="completedCount()"
-         [totalCount]="totalCount"
-         (activate)="focusRandomIncomplete()"
-      />
+      <app-map-progress-pill [results]="completedResults()" [completedSeas]="completedSeas()" />
       <app-restart-pill [disabled]="completedCount() === 0" (confirmed)="restartRequested.emit()" />
    </div>
    <div class="map-canvas" aria-label="Map area">
@@ -89,9 +85,9 @@
                [attr.tabindex]="result ? -1 : 0"
                [attr.aria-label]="accessibleCountryName(country.code)"
                [attr.aria-pressed]="result ? null : selectedCountryCode() === country.code"
-               (click)="selectCountry(country.code)"
-               (keydown.enter)="selectCountryFromKeyboard($event, country.code)"
-               (keydown.space)="selectCountryFromKeyboard($event, country.code)"
+               (click)="toggleCountry(country.code)"
+               (keydown.enter)="toggleCountryFromKeyboard($event, country.code)"
+               (keydown.space)="toggleCountryFromKeyboard($event, country.code)"
             >
                @if (country.isScattered) {
                   <rect

@@ -1,12 +1,17 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
-import { COUNTRY_OPTIONS, getCountry, LearningFact } from '../data/country-options'
+import { type CountryCode, getCountry, LearningFact } from '../data/country-options'
 import { type CountryChoice, CountryPicker } from './country-picker'
+import { nearbyCountries } from './nearby-countries'
 
-async function renderPicker(fact: LearningFact): Promise<{
+async function renderPicker(
+   fact: LearningFact,
+   selected: CountryCode = 'LT',
+): Promise<{
    fixture: ComponentFixture<CountryPicker>
    chosen: CountryChoice[]
 }> {
    const fixture = TestBed.createComponent(CountryPicker)
+   fixture.componentRef.setInput('selectedCountry', getCountry(selected))
    const chosen: CountryChoice[] = []
    fixture.componentInstance.chosen.subscribe((choice) => chosen.push(choice))
    await fixture.whenStable()
@@ -43,7 +48,8 @@ async function search(fixture: ComponentFixture<CountryPicker>, text: string): P
    await fixture.whenStable()
 }
 
-const ALPHABETICAL_NAMES = COUNTRY_OPTIONS.map((country) => country.name)
+/** The names offered for Lithuania, the country these tests select. */
+const ALPHABETICAL_NAMES = nearbyCountries('LT', new Set()).map((country) => country.name)
 
 function getDialog(fixture: ComponentFixture<CountryPicker>): HTMLDialogElement {
    return fixture.nativeElement.querySelector('dialog')
@@ -109,9 +115,26 @@ describe('CountryPicker', () => {
       expect(getDialog(fixture).open).toBe(false)
    })
 
-   it('should disable completed countries', async () => {
+   it('should offer the same nearby countries for the flag and the name', async () => {
+      // Arrange
+      const { fixture } = await renderPicker(LearningFact.Flag)
+      const flags = choiceLabels(fixture)
+      query(fixture, '.close-picker')?.click()
+      await fixture.whenStable()
+
+      // Act
+      fixture.componentInstance.open(LearningFact.Name)
+      await fixture.whenStable()
+
+      // Assert
+      expect(choiceLabels(fixture)).toEqual(ALPHABETICAL_NAMES)
+      expect([...flags].sort()).toEqual([...ALPHABETICAL_NAMES].sort())
+   })
+
+   it('should leave out completed countries', async () => {
       // Arrange
       const fixture = TestBed.createComponent(CountryPicker)
+      fixture.componentRef.setInput('selectedCountry', getCountry('EE'))
       fixture.componentRef.setInput('unavailableCountryCodes', new Set(['LT']))
       await fixture.whenStable()
 
@@ -120,16 +143,15 @@ describe('CountryPicker', () => {
       await fixture.whenStable()
 
       // Assert
-      expect(choice(fixture, 'Lithuania').disabled).toBe(true)
-      expect(choice(fixture, 'Lithuania').getAttribute('aria-description')).toBe(
-         'Unavailable because this country is complete',
-      )
-      expect(choice(fixture, 'Latvia').disabled).toBe(false)
+      expect(choiceLabels(fixture)).toHaveLength(28)
+      expect(choiceLabels(fixture)).toContain('Latvia')
+      expect(choiceLabels(fixture)).not.toContain('Lithuania')
    })
 
    it('should mark the current choice for the open fact', async () => {
       // Arrange
       const fixture = TestBed.createComponent(CountryPicker)
+      fixture.componentRef.setInput('selectedCountry', getCountry('LT'))
       fixture.componentRef.setInput('choices', {
          [LearningFact.Flag]: getCountry('LV'),
          [LearningFact.Name]: getCountry('EE'),
@@ -154,7 +176,7 @@ describe('CountryPicker', () => {
       const firstOrder = choiceLabels(fixture)
       query(fixture, '.close-picker')?.click()
       await fixture.whenStable()
-      // Swaps every flag with itself, so the reopened picker shows the catalog order.
+      // Swaps every flag with itself, so the reopened picker shows them in alphabetical order.
       random.mockReturnValue(0.99)
 
       // Act
@@ -191,7 +213,7 @@ describe('CountryPicker', () => {
 
    it('should filter names ignoring case and accents', async () => {
       // Arrange
-      const { fixture } = await renderPicker(LearningFact.Name)
+      const { fixture } = await renderPicker(LearningFact.Name, 'IR')
 
       // Act
       await search(fixture, ' TURK')
@@ -211,19 +233,20 @@ describe('CountryPicker', () => {
       expect(choiceLabels(fixture)).toEqual(['Czech Republic'])
    })
 
-   it.each(['VOKIETIJA', 'prancuz', 'pietų kor'])(
-      'should find one country by its Lithuanian name from %j',
-      async (text) => {
-         // Arrange
-         const { fixture } = await renderPicker(LearningFact.Name)
+   it.each([
+      ['VOKIETIJA', 'LT'],
+      ['prancuz', 'LT'],
+      ['pietų kor', 'CN'],
+   ] as const)('should find one country by its Lithuanian name from %j', async (text, selected) => {
+      // Arrange
+      const { fixture } = await renderPicker(LearningFact.Name, selected)
 
-         // Act
-         await search(fixture, text)
+      // Act
+      await search(fixture, text)
 
-         // Assert
-         expect(choices(fixture)).toHaveLength(1)
-      },
-   )
+      // Assert
+      expect(choices(fixture)).toHaveLength(1)
+   })
 
    it('should say so when no name matches the search', async () => {
       // Arrange
@@ -234,7 +257,9 @@ describe('CountryPicker', () => {
 
       // Assert
       expect(choiceLabels(fixture)).toEqual([])
-      expect(query(fixture, '.picker-empty')?.textContent).toBe('No country matches “atlantis”.')
+      expect(query(fixture, '.picker-empty')?.textContent).toBe(
+         'No country in this list matches “atlantis”.',
+      )
    })
 
    it('should clear the search when the picker opens again', async () => {
