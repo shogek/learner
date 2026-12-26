@@ -1,11 +1,16 @@
 .answer-dock {
    display: grid;
+   grid-template-rows: 1fr;
    gap: 11px;
+}
+
+/* As tall as the cards with Submit in every state, so the map above keeps its size during a guess. */
+.answer-dock:not(:empty) {
+   min-height: 152px;
 }
 
 .empty-dock {
    display: grid;
-   min-height: 100px;
    place-items: center;
    color: var(--text-soft);
    background: var(--surface-muted);

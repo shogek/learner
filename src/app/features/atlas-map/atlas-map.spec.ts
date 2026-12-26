@@ -283,17 +283,89 @@ describe('AtlasMap', () => {
       ).toBeTruthy()
    })
 
-   it('should size a label box to the label, so a long name is not cut off', async () => {
+   it('should fit the flag and name boxes around the label, so a long name is not cut off', async () => {
       // Arrange
-      const boxWidth = Math.ceil(getGeometry('LT').label.width) + 2
+      const labelWidth = getGeometry('LT').label.width
 
       // Act
       const { fixture } = await renderMap([BOTH_CORRECT])
 
       // Assert
-      const box = query(fixture, '.country-answer-label foreignObject')
-      expect(box.getAttribute('width')).toBe(`${boxWidth}`)
-      expect(box.getAttribute('x')).toBe(`${boxWidth / -2}`)
+      const boxes = fixture.nativeElement.querySelectorAll('.country-answer-label foreignObject')
+      const [flag, name] = [...boxes].map((box: Element) => {
+         const x = Number(box.getAttribute('x'))
+         return { left: x, right: x + Number(box.getAttribute('width')) }
+      })
+      expect(flag.left).toBeCloseTo(labelWidth / -2 - 1)
+      expect(flag.right).toBeLessThan(name.left)
+      expect(name.right).toBeCloseTo(labelWidth / 2 + 1)
+   })
+
+   it('should reveal only the result of the country guessed last, not the saved ones', async () => {
+      // Arrange
+      const { fixture } = await renderMap([BOTH_CORRECT])
+      const revealed = () => fixture.nativeElement.querySelectorAll('.just-guessed')
+      const revealedOnLoad = revealed().length
+
+      // Act
+      fixture.componentRef.setInput('completedResults', [NAME_WRONG, BOTH_CORRECT])
+      await fixture.whenStable()
+
+      // Assert
+      expect(revealedOnLoad).toBe(0)
+      expect(revealed()).toHaveLength(1)
+      expect(revealed()[0].textContent).toContain('Latvia')
+   })
+
+   it('should reveal the first result of a new game', async () => {
+      // Arrange
+      const { fixture } = await renderMap()
+
+      // Act
+      fixture.componentRef.setInput('completedResults', [BOTH_CORRECT])
+      await fixture.whenStable()
+
+      // Assert
+      expect(query(fixture, '.just-guessed')?.textContent).toContain('Lithuania')
+   })
+
+   it('should reveal a country again when it is guessed after a restart', async () => {
+      // Arrange
+      const { fixture } = await renderMap([BOTH_CORRECT])
+      fixture.componentRef.setInput('completedResults', [])
+      await fixture.whenStable()
+
+      // Act
+      fixture.componentRef.setInput('completedResults', [BOTH_CORRECT])
+      await fixture.whenStable()
+
+      // Assert
+      expect(query(fixture, '.just-guessed')?.textContent).toContain('Lithuania')
+   })
+
+   it('should keep the zoom it is gliding to when another country is selected on the way', async () => {
+      // Arrange
+      const { fixture } = await renderMap()
+      const svg = renderOnPhone(fixture)
+      const select = (code: CountryCode, clientX: number) =>
+         getTarget(fixture, code).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX }))
+      select('AD', 0)
+      await fixture.whenStable()
+      const andorraWidth = getViewBox(svg).width
+      for (let step = 0; step < 25; step++) {
+         svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, clientX: 195, clientY: 400 }))
+      }
+
+      // Act
+      const media = vi.spyOn(window, 'matchMedia')
+      media.mockReturnValue({ matches: false } as MediaQueryList)
+      select('AD', 100)
+      media.mockRestore()
+      select('LT', 200)
+      await fixture.whenStable()
+
+      // Assert
+      expect(getViewBox(svg).width).toBeCloseTo(andorraWidth)
    })
 
    it('should say in the aria-label whether each guess was correct', async () => {

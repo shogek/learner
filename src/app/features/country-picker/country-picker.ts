@@ -39,13 +39,17 @@ export class CountryPicker {
    protected readonly openFact = signal<LearningFact | null>(null)
    protected readonly flagOrder = signal<readonly CountryOption[]>([])
    protected readonly query = signal('')
+   /** Measured once, so both pickers keep offering the same countries when the window changes size. */
+   private readonly nearbyCount = flagsThatFit(window.innerHeight)
    private readonly offeredCountries = computed(() => {
       if (this.settings.hardMode()) {
          return COUNTRY_OPTIONS
       }
 
       const country = this.selectedCountry()
-      return country ? nearbyCountries(country.code, this.unavailableCountryCodes()) : []
+      return country
+         ? nearbyCountries(country.code, this.unavailableCountryCodes(), this.nearbyCount)
+         : []
    })
    protected readonly matchingCountries = computed(() =>
       filterByName(this.offeredCountries(), this.query()),
@@ -69,6 +73,18 @@ export class CountryPicker {
       }
       this.dialog().close()
    }
+}
+
+/**
+ * The flags that fill the picker without scrolling, in full rows of four. At least the seven rows that fit on a
+ * small phone, and at most ten, so a tall window does not turn the nearby countries into most of the catalog.
+ */
+function flagsThatFit(windowHeight: number): number {
+   // From the picker's CSS: a row with its gap, and all that is above and below the rows, with room for taller fonts.
+   const rowHeight = 72
+   const otherHeight = 130
+   const rows = Math.floor((windowHeight - otherHeight) / rowHeight)
+   return 4 * Math.min(10, Math.max(7, rows))
 }
 
 /** A copy in random order (Fisher–Yates). */

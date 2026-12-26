@@ -265,6 +265,14 @@ select {
    outline-offset: 3px;
 }
 
+.primary-button:disabled {
+   color: var(--disabled-text);
+   background: var(--disabled-bg);
+   border-color: var(--disabled-border);
+   box-shadow: none;
+   cursor: not-allowed;
+}
+
 ::selection {
    color: var(--ink);
    background: var(--selection);

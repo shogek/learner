@@ -29,6 +29,17 @@ async function renderOpenDialog(closeOnBackdrop = false) {
    return { host: fixture.componentInstance, element }
 }
 
+/** Gives the dialog an exit animation, and returns a function that ends it. */
+function animateExit(element: HTMLDialogElement): () => Promise<void> {
+   let end: () => void = () => undefined
+   const finished = new Promise<void>((resolve) => (end = resolve))
+   element.getAnimations = () => [{ finished } as unknown as Animation]
+   return async () => {
+      end()
+      await vi.advanceTimersByTimeAsync(0)
+   }
+}
+
 /** The click counts of the clicks that reach the page behind the dialog. */
 function listenForClicks(): () => number[] {
    const counts: number[] = []
@@ -141,6 +152,36 @@ describe('ModalDialog', () => {
 
       // Assert
       expect(element.open).toBe(true)
+   })
+
+   it('should emit closed only once its exit animation has ended, so its content stays until then', async () => {
+      // Arrange
+      const { host, element } = await renderOpenDialog()
+      const endExit = animateExit(element)
+
+      // Act
+      host.dialog().close()
+      const closedDuringExit = host.closedCount
+      await endExit()
+
+      // Assert
+      expect(element.open).toBe(false)
+      expect(closedDuringExit).toBe(0)
+      expect(host.closedCount).toBe(1)
+   })
+
+   it('should not emit closed when it is opened again during its exit animation', async () => {
+      // Arrange
+      const { host, element } = await renderOpenDialog()
+      const endExit = animateExit(element)
+
+      // Act
+      host.dialog().close()
+      host.dialog().open()
+      await endExit()
+
+      // Assert
+      expect(host.closedCount).toBe(0)
    })
 
    it('should keep the second click of a double-click from what it uncovers when it closes', async () => {

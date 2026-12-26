@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core'
+import { Component, signal, viewChild } from '@angular/core'
 import { type ComponentFixture, TestBed } from '@angular/core/testing'
 import { COUNTRY_MAP_VIEWBOX } from '../data/country-boundaries'
 import { MapPanZoom } from './map-pan-zoom'
@@ -22,6 +22,7 @@ const RECT = {
 })
 class TestHost {
    readonly viewBox = signal<MapViewBox>(COUNTRY_MAP_VIEWBOX)
+   readonly panZoom = viewChild.required(MapPanZoom)
    countryTaps = 0
 }
 
@@ -253,5 +254,111 @@ describe('MapPanZoom', () => {
 
       // Assert
       expect(fixture.componentInstance.countryTaps).toBe(1)
+   })
+
+   describe('glide', () => {
+      const TARGET = clampViewBox({ x: 300, y: 200, width: 100, height: 0 })
+      /** Longer than any glide. */
+      const ARRIVAL_MS = 3000
+
+      afterEach(() => {
+         vi.useRealTimers()
+         vi.restoreAllMocks()
+      })
+
+      /** Starts a glide from the whole map and stops the clock partway. */
+      async function glidePartway() {
+         const fixture = await renderHost()
+         const { viewBox, panZoom } = fixture.componentInstance
+         vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+         vi.useFakeTimers()
+         panZoom().glideTo(TARGET)
+         vi.advanceTimersByTime(200)
+         return { fixture, viewBox, panZoom: panZoom() }
+      }
+
+      it('should pass through the views in between and stop at the target', async () => {
+         // Act
+         const { viewBox, panZoom } = await glidePartway()
+         const partway = viewBox()
+         const destination = panZoom.destination()
+         vi.advanceTimersByTime(ARRIVAL_MS)
+
+         // Assert
+         expect(partway.width).toBeLessThan(COUNTRY_MAP_VIEWBOX.width)
+         expect(partway.width).toBeGreaterThan(TARGET.width)
+         expect(destination).toEqual(TARGET)
+         expect(viewBox()).toEqual(TARGET)
+      })
+
+      it('should jump to the target when the player prefers less motion', async () => {
+         // Arrange
+         const fixture = await renderHost()
+
+         // Act
+         fixture.componentInstance.panZoom().glideTo(TARGET)
+
+         // Assert
+         expect(fixture.componentInstance.viewBox()).toEqual(TARGET)
+      })
+
+      it('should stop when the player scrolls', async () => {
+         // Arrange
+         const { fixture, viewBox, panZoom } = await glidePartway()
+         const { width } = viewBox()
+
+         // Act
+         scroll(fixture, { deltaY: -100 })
+         vi.advanceTimersByTime(ARRIVAL_MS)
+
+         // Assert
+         expect(viewBox().width).toBeCloseTo(width * NOTCH_ZOOM_IN)
+         expect(panZoom.destination()).toEqual(viewBox())
+      })
+
+      it('should let a drag take over from where the map is by then', async () => {
+         // Arrange
+         const { fixture, viewBox } = await glidePartway()
+         const svg = getSvg(fixture)
+
+         // Act
+         dispatchPointer(svg, 'pointerdown', 100, 100)
+         vi.advanceTimersByTime(50)
+         const { x, width } = viewBox()
+         dispatchPointer(svg, 'pointermove', 110, 100)
+         vi.advanceTimersByTime(ARRIVAL_MS)
+
+         // Assert
+         expect(viewBox().width).toBeCloseTo(width)
+         expect(viewBox().x).toBeCloseTo(x - (10 * width) / RECT.width)
+      })
+
+      it('should stop when a second finger starts a pinch', async () => {
+         // Arrange
+         const { fixture, viewBox } = await glidePartway()
+         const svg = getSvg(fixture)
+         const { width } = viewBox()
+
+         // Act
+         dispatchPointer(svg, 'pointerdown', 100, 100, 1)
+         dispatchPointer(svg, 'pointerdown', 200, 100, 2)
+         vi.advanceTimersByTime(ARRIVAL_MS)
+
+         // Assert
+         expect(viewBox().width).toBe(width)
+      })
+
+      it('should go on through a tap, so a double-tap does not stop it halfway', async () => {
+         // Arrange
+         const { fixture, viewBox } = await glidePartway()
+
+         // Act
+         dispatchPointer(getSvg(fixture), 'pointerdown', 100, 100)
+         dispatchPointer(getSvg(fixture), 'pointerup', 100, 100)
+         vi.advanceTimersByTime(ARRIVAL_MS)
+
+         // Assert
+         expect(viewBox()).toEqual(TARGET)
+      })
    })
 })

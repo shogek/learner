@@ -4,7 +4,7 @@ import { nearbyCountries } from './nearby-countries'
 const NONE: ReadonlySet<CountryCode> = new Set()
 
 function codes(target: CountryCode, unavailable = NONE): CountryCode[] {
-   return nearbyCountries(target, unavailable).map((country) => country.code)
+   return nearbyCountries(target, unavailable, 28).map((country) => country.code)
 }
 
 describe('nearbyCountries', () => {
@@ -73,7 +73,7 @@ describe('nearbyCountries', () => {
 
    it('should list the countries in catalog order', () => {
       // Act
-      const offered = nearbyCountries('LT', NONE)
+      const offered = nearbyCountries('LT', NONE, 28)
 
       // Assert
       expect(offered).toEqual(COUNTRY_OPTIONS.filter((country) => offered.includes(country)))

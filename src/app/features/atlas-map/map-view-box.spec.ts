@@ -6,6 +6,7 @@ import {
    MIN_MAP_WIDTH,
    panViewBox,
    viewBoxAroundPoint,
+   viewBoxFlight,
    viewBoxShowing,
 } from './map-view-box'
 
@@ -125,5 +126,55 @@ describe('map view box', () => {
       // Assert
       expect(panned.x).toBeCloseTo(80)
       expect(panned.y).toBeCloseTo(start.y)
+   })
+
+   it.each([
+      ['a far place', { x: 100, y: 100, width: 60 }, { x: 900, y: 400, width: 60 }],
+      ['the same place, closer', { x: 100, y: 100, width: 200 }, { x: 150, y: 133.5, width: 100 }],
+      ['the same view', { x: 100, y: 100, width: 60 }, { x: 100, y: 100, width: 60 }],
+   ])('should fly from one view to %s', (_, start, end) => {
+      // Arrange
+      const from = clampViewBox({ ...start, height: 0 })
+      const to = clampViewBox({ ...end, height: 0 })
+
+      // Act
+      const flight = viewBoxFlight(from, to)
+
+      // Assert
+      for (const [progress, expected] of [
+         [0, from],
+         [1, to],
+      ] as const) {
+         const viewBox = flight.at(progress)
+         expect(viewBox.x).toBeCloseTo(expected.x)
+         expect(viewBox.y).toBeCloseTo(expected.y)
+         expect(viewBox.width).toBeCloseTo(expected.width)
+      }
+   })
+
+   it('should zoom out on the way to a far place until the middle of both is in view', () => {
+      // Arrange
+      const from = clampViewBox({ x: 300, y: 300, width: 60, height: 0 })
+      const to = clampViewBox({ x: 600, y: 300, width: 60, height: 0 })
+
+      // Act
+      const halfway = viewBoxFlight(from, to).at(0.5)
+
+      // Assert
+      expect(halfway.x).toBeLessThan(from.x + from.width / 2)
+      expect(halfway.x + halfway.width).toBeGreaterThan(to.x + to.width / 2)
+   })
+
+   it('should make a flight to a far place longer than one to a near place', () => {
+      // Arrange
+      const from = clampViewBox({ x: 300, y: 300, width: 60, height: 0 })
+
+      // Act
+      const near = viewBoxFlight(from, { ...from, x: 320 })
+      const far = viewBoxFlight(from, { ...from, x: 800 })
+
+      // Assert
+      expect(near.length).toBeGreaterThan(0)
+      expect(far.length).toBeGreaterThan(2 * near.length)
    })
 })

@@ -169,7 +169,7 @@ describe('App', () => {
       await click(fixture, '.confirm-button')
 
       // Assert
-      expect(before).toBe(28)
+      expect(before).toBeLessThan(COUNTRY_OPTIONS.length)
       expect(inHardMode).toBe(COUNTRY_OPTIONS.length)
       expect(await countChoices()).toBe(COUNTRY_OPTIONS.length)
    })

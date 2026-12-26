@@ -7,6 +7,7 @@ import {
    ElementRef,
    inject,
    input,
+   linkedSignal,
    output,
    signal,
    viewChild,
@@ -48,7 +49,6 @@ const LABEL_CSS_VARIABLES = {
    '--label-card-padding-x': `${LABEL_LAYOUT.cardPaddingX}px`,
    '--label-card-border-width': `${LABEL_LAYOUT.cardBorderWidth}px`,
    '--label-flag-card-width': `${LABEL_LAYOUT.flagCardWidth}px`,
-   '--label-gap': `${LABEL_LAYOUT.gap}px`,
    '--sea-name-font-family': LABEL_LAYOUT.seaNameFontFamily,
    '--sea-name-font-size': `${LABEL_LAYOUT.seaNameFontSize}px`,
    '--sea-name-letter-spacing': `${LABEL_LAYOUT.seaNameLetterSpacing}px`,
@@ -95,6 +95,7 @@ export class AtlasMap {
    private readonly mapSvg = viewChild.required<MapPanZoom, ElementRef<SVGSVGElement>>(MapPanZoom, {
       read: ElementRef,
    })
+   private readonly panZoom = viewChild.required(MapPanZoom)
    protected readonly LearningFact = LearningFact
    protected readonly completedCount = computed(
       () => this.completedResults().length + Object.keys(this.completedSeas()).length,
@@ -102,6 +103,17 @@ export class AtlasMap {
    private readonly resultsByCode = computed(
       () => new Map(this.completedResults().map((result) => [result.targetCountry.code, result])),
    )
+   /** The country guessed last, whose result is revealed step by step; `null` for results saved earlier. */
+   protected readonly justGuessed = linkedSignal<
+      readonly CountryAnswerResult[],
+      CountryCode | null
+   >({
+      source: this.completedResults,
+      computation: (results, previous) => {
+         const known = new Set((previous?.source ?? results).map((r) => r.targetCountry.code))
+         return results.find((r) => !known.has(r.targetCountry.code))?.targetCountry.code ?? null
+      },
+   })
    protected readonly mapCountries = COUNTRY_MAP_GEOMETRIES
    protected readonly contextRegions = CONTEXT_REGION_GEOMETRIES
    protected readonly unlabeledLandPath = UNLABELED_LAND_PATH
@@ -110,6 +122,9 @@ export class AtlasMap {
    protected readonly seaPath = SEA_PATH
    protected readonly viewBox = signal<MapViewBox>(COUNTRY_MAP_VIEWBOX)
    protected readonly labelCssVariables = LABEL_CSS_VARIABLES
+   protected readonly flagCardWidth = LABEL_LAYOUT.flagCardWidth
+   /** How far right of the flag card's left edge the name card starts. */
+   protected readonly nameCardOffset = LABEL_LAYOUT.flagCardWidth + LABEL_LAYOUT.gap
    protected readonly seaMarkerRadius = LABEL_LAYOUT.seaMarkerSize / 2
    protected readonly seaCrossGap = LABEL_LAYOUT.seaCrossGap
    /** Labels are fitted to the label font's widths, so they wait for it instead of showing in a fallback font. */
@@ -216,8 +231,9 @@ export class AtlasMap {
    }
 
    /** Keyboard focus can land on a sea that is off screen or too small to show: zooms or pans to it. */
-   protected revealFocusedSea(sea: SeaMapGeometry, shown: boolean): void {
-      const { x, y, width, height } = this.viewBox()
+   protected revealFocusedSea(sea: SeaMapGeometry): void {
+      const { x, y, width, height } = this.panZoom().destination()
+      const shown = seaMarkerScale(this.mapPixelWidth() / width, sea.marker.fitScale) !== null
       const { x: seaX, y: seaY } = sea.marker
       if (!shown || seaX < x || seaX > x + width || seaY < y || seaY > y + height) {
          this.showSea(sea)
@@ -283,7 +299,8 @@ export class AtlasMap {
    /** Centres the area, zooming in to `focusWidth` from further out. */
    private moveTo(area: MapViewBox, focusWidth: number): void {
       const rect = this.mapSvg().nativeElement.getBoundingClientRect()
-      this.viewBox.set(viewBoxShowing(rect, this.viewBox(), area, focusWidth))
+      const panZoom = this.panZoom()
+      panZoom.glideTo(viewBoxShowing(rect, panZoom.destination(), area, focusWidth))
    }
 
    private focusTarget(selector: string): void {

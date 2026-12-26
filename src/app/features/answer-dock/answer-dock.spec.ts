@@ -89,16 +89,23 @@ describe('AnswerDock', () => {
       expect(query(fixture, '.answer-cards')).toBeNull()
    })
 
-   it('should show Submit only after both answers are chosen', async () => {
+   it('should enable Submit only after both answers are chosen', async () => {
       // Arrange
       const { fixture } = await renderDock({ selectedCountry: getCountry('LT') })
+      const submitDisabled = () => query(fixture, '.submit-button')?.hasAttribute('disabled')
+      const withNoAnswer = submitDisabled()
 
       // Act
       await click(fixture, 'button[aria-label="Choose flag"]')
       await click(fixture, '.picker-choice[aria-label="Latvia"]')
+      const withFlagOnly = submitDisabled()
+      await click(fixture, 'button[aria-label="Choose country"]')
+      await click(fixture, '.picker-choice')
 
       // Assert
-      expect(query(fixture, '.submit-button')).toBeNull()
+      expect(withNoAnswer).toBe(true)
+      expect(withFlagOnly).toBe(true)
+      expect(submitDisabled()).toBe(false)
    })
 
    it('should submit the chosen answers', async () => {

@@ -1,4 +1,4 @@
-import { computed, Directive, ElementRef, inject, model } from '@angular/core'
+import { computed, DestroyRef, Directive, ElementRef, inject, model } from '@angular/core'
 import { DOUBLE_CLICK_MS } from '../../shared/modal-dialog'
 import {
    clientPointToMap,
@@ -6,6 +6,7 @@ import {
    type MapViewBox,
    panViewBox,
    viewBoxAroundPoint,
+   viewBoxFlight,
 } from './map-view-box'
 
 /** Where a one-finger or mouse drag, or a two-finger pinch, began: on screen and in the view it started from. */
@@ -33,6 +34,10 @@ const MAX_ZOOM_STEP = 0.2
 const PIXELS_PER_LINE = 100 / 3
 /** Pointer travel in screen pixels before a press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD_PX = 6
+/** A glide takes this long, plus GLIDE_MS_PER_LENGTH for each unit of its flight's length. */
+const MIN_GLIDE_MS = 250
+/** e.g. from the full map to Lithuania, a flight of length 1.96 => 250 + 1.96 * 130 = 505 ms */
+const GLIDE_MS_PER_LENGTH = 130
 /** How far apart the two taps of a double-tap can land. */
 const DOUBLE_TAP_DISTANCE_PX = 40
 
@@ -66,6 +71,7 @@ export class MapPanZoom {
    private readonly activePointers = new Map<number, MapPoint>()
    private gesture: MapGesture | null = null
    private gestureMoved = false
+   private glide: { readonly target: MapViewBox; readonly frame: number } | null = null
    /** The browser fires a click at the end of a drag; the next one is not a tap. */
    private clickEndsDrag = false
    /** Anywhere on the page: a double-tap that closes a dialog lands its second tap on the map behind it. */
@@ -74,10 +80,45 @@ export class MapPanZoom {
    constructor() {
       // In the capture phase, so the click is stopped before it reaches any tap handler inside the map.
       this.svg.addEventListener('click', (event) => this.stopUnlessTap(event), { capture: true })
+      inject(DestroyRef).onDestroy(() => this.stopGlide())
+   }
+
+   /** Moves the map there over a few frames, or at once for a player who prefers less motion. */
+   glideTo(target: MapViewBox): void {
+      this.stopGlide()
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+         this.viewBox.set(target)
+         return
+      }
+
+      const flight = viewBoxFlight(this.viewBox(), target)
+      const duration = MIN_GLIDE_MS + GLIDE_MS_PER_LENGTH * flight.length
+      const start = performance.now()
+      const scheduleFrame = () => {
+         this.glide = { target, frame: requestAnimationFrame(showFrame) }
+      }
+      const showFrame = (now: number) => {
+         const elapsed = (now - start) / duration
+         if (elapsed >= 1) {
+            this.viewBox.set(target)
+            this.glide = null
+         } else {
+            // Speeds up at the start and slows down at the end.
+            this.viewBox.set(flight.at((1 - Math.cos(Math.PI * elapsed)) / 2))
+            scheduleFrame()
+         }
+      }
+      scheduleFrame()
+   }
+
+   /** The view that the map is gliding to, or else the current one. */
+   destination(): MapViewBox {
+      return this.glide?.target ?? this.viewBox()
    }
 
    protected zoomAtPointer(event: WheelEvent): void {
       event.preventDefault()
+      this.stopGlide()
       const rect = this.svg.getBoundingClientRect()
       const anchor = clientPointToMap(rect, event.clientX, event.clientY, this.viewBox())
       this.viewBox.set(
@@ -107,6 +148,7 @@ export class MapPanZoom {
       if (this.activePointers.size === 1) {
          this.startPanGesture(event.clientX, event.clientY)
       } else if (this.activePointers.size === 2) {
+         this.stopGlide()
          this.startPinchGesture()
       }
    }
@@ -120,8 +162,13 @@ export class MapPanZoom {
       if (this.gesture?.kind === 'pan') {
          const deltaX = event.clientX - this.gesture.startX
          const deltaY = event.clientY - this.gesture.startY
-         this.gestureMoved ||= Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD_PX
+         if (!this.gestureMoved && Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD_PX) {
+            this.gestureMoved = true
+            // The map may have glided on since the press.
+            this.gesture = { ...this.gesture, viewBox: this.viewBox() }
+         }
          if (this.gestureMoved) {
+            this.stopGlide()
             const rect = this.svg.getBoundingClientRect()
             this.viewBox.set(panViewBox(rect, this.gesture.viewBox, deltaX, deltaY))
          }
@@ -153,6 +200,13 @@ export class MapPanZoom {
          this.startPanGesture(remainingPointer.x, remainingPointer.y)
       } else {
          this.gesture = null
+      }
+   }
+
+   private stopGlide(): void {
+      if (this.glide) {
+         cancelAnimationFrame(this.glide.frame)
+         this.glide = null
       }
    }
 

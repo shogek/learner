@@ -2,7 +2,8 @@ import { booleanAttribute, Directive, ElementRef, inject, input, output } from '
 
 /**
  * A native modal `<dialog>` that closes on Escape and, with `closeOnBackdrop`, on a click outside its
- * content. `closed` fires however it closes, including the system back gesture.
+ * content. `closed` fires however it closes, including the system back gesture, and after its exit animation if its
+ * CSS has one.
  */
 @Directive({
    selector: 'dialog[appModalDialog]',
@@ -11,7 +12,7 @@ import { booleanAttribute, Directive, ElementRef, inject, input, output } from '
       tabindex: '-1',
       '(click)': 'closeIfBackdrop($event)',
       '(keydown.escape)': 'closeFromEscape($event)',
-      '(close)': 'closed.emit()',
+      '(close)': 'emitClosedOnceOutOfSight()',
    },
 })
 export class ModalDialog {
@@ -35,6 +36,20 @@ export class ModalDialog {
          this.dialog.close()
          ignoreSecondClick()
       }
+   }
+
+   protected emitClosedOnceOutOfSight(): void {
+      const exitAnimations = this.dialog.getAnimations()
+      if (exitAnimations.length === 0) {
+         this.closed.emit()
+         return
+      }
+      void Promise.allSettled(exitAnimations.map(({ finished }) => finished)).then(() => {
+         // It may have been opened again on its way out.
+         if (!this.dialog.open) {
+            this.closed.emit()
+         }
+      })
    }
 
    protected closeIfBackdrop(event: MouseEvent): void {

@@ -54,14 +54,17 @@ async function search(fixture: ComponentFixture<CountryPicker>, text: string): P
    await fixture.whenStable()
 }
 
-/** The names offered for Lithuania, the country these tests select. */
-const ALPHABETICAL_NAMES = nearbyCountries('LT', new Set()).map((country) => country.name)
+/** The names offered on a small phone for Lithuania, the country these tests select. */
+const ALPHABETICAL_NAMES = nearbyCountries('LT', new Set(), 28).map((country) => country.name)
 
 function getDialog(fixture: ComponentFixture<CountryPicker>): HTMLDialogElement {
    return fixture.nativeElement.querySelector('dialog')
 }
 
 describe('CountryPicker', () => {
+   beforeEach(() => vi.stubGlobal('innerHeight', 640))
+   afterEach(() => vi.unstubAllGlobals())
+
    it('should show flags without country names when choosing a flag', async () => {
       // Act
       const { fixture } = await renderPicker(LearningFact.Flag)
@@ -135,6 +138,37 @@ describe('CountryPicker', () => {
       // Assert
       expect(choiceLabels(fixture)).toEqual(ALPHABETICAL_NAMES)
       expect([...flags].sort()).toEqual([...ALPHABETICAL_NAMES].sort())
+   })
+
+   it.each([
+      [500, 28],
+      [640, 28],
+      [852, 40],
+      [1440, 40],
+   ])('should fill a window %i pixels high with %i flags', async (height, count) => {
+      // Arrange
+      vi.stubGlobal('innerHeight', height)
+
+      // Act
+      const { fixture } = await renderPicker(LearningFact.Flag)
+
+      // Assert
+      expect(choices(fixture)).toHaveLength(count)
+   })
+
+   it('should offer the same countries after the window changes size', async () => {
+      // Arrange
+      const { fixture } = await renderPicker(LearningFact.Flag)
+      query(fixture, '.close-picker')?.click()
+      vi.stubGlobal('innerHeight', 852)
+      await fixture.whenStable()
+
+      // Act
+      fixture.componentInstance.open(LearningFact.Name)
+      await fixture.whenStable()
+
+      // Assert
+      expect(choiceLabels(fixture)).toEqual(ALPHABETICAL_NAMES)
    })
 
    it('should leave out completed countries', async () => {

@@ -15,11 +15,14 @@
          />
       </div>
 
-      @if (answers()) {
-         <button class="primary-button submit-button" type="button" (click)="submitAnswers()">
-            Submit
-         </button>
-      }
+      <button
+         class="primary-button submit-button"
+         type="button"
+         [disabled]="answers() === null"
+         (click)="submitAnswers()"
+      >
+         Submit
+      </button>
    } @else if (prompt()) {
       <button
          class="empty-dock"

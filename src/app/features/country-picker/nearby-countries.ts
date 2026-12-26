@@ -1,17 +1,15 @@
 import { COUNTRY_MAP_GEOMETRIES } from '../data/country-boundaries'
 import { COUNTRY_OPTIONS, type CountryCode, type CountryOption } from '../data/country-options'
 
-/** Seven full rows of flags, which fit on a phone without scrolling. */
-const NEARBY_COUNTRY_COUNT = 28
-
 /**
- * The target, its available land neighbours and then the available countries whose borders are nearest to its
- * centre, in catalog order.
+ * Up to `count` countries: the target, its available land neighbours and then the available countries whose
+ * borders are nearest to its centre, in catalog order.
  * Not random, so the flag and name pickers offer the same countries and comparing them reveals nothing.
  */
 export function nearbyCountries(
    target: CountryCode,
    unavailable: ReadonlySet<CountryCode>,
+   count: number,
 ): CountryOption[] {
    const targetGeometry = COUNTRY_MAP_GEOMETRIES.find(({ code }) => code === target)
    if (!targetGeometry) {
@@ -42,7 +40,7 @@ export function nearbyCountries(
    const nearest = COUNTRY_MAP_GEOMETRIES.filter(({ code }) => !unavailable.has(code))
       .map((geometry) => ({ code: geometry.code, distance: distanceTo(geometry.path) }))
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, NEARBY_COUNTRY_COUNT)
+      .slice(0, count)
    const nearestCodes = new Set(nearest.map(({ code }) => code))
    return COUNTRY_OPTIONS.filter(({ code }) => nearestCodes.has(code))
 }

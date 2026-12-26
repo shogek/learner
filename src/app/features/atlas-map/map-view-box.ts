@@ -100,6 +100,49 @@ export function viewBoxShowing(
    return viewBoxCenteredOn(center, Math.max(fitWidth, Math.min(current.width, focusWidth)))
 }
 
+/** How strongly a flight zooms out on the way: the value that Van Wijk and Nuij recommend. */
+const FLIGHT_CURVE = Math.SQRT2
+
+/**
+ * A smooth way from one view to another. On the way to a far place it zooms out and back in, so the player sees where
+ * the two lie. `length` grows with the distance and the change in zoom; `at` takes the progress, from 0 to 1.
+ * The formulas are from "Smooth and efficient zooming and panning" (Van Wijk and Nuij, 2003).
+ */
+export function viewBoxFlight(
+   from: MapViewBox,
+   to: MapViewBox,
+): { readonly length: number; readonly at: (progress: number) => MapViewBox } {
+   const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
+   const deltaX = to.x + to.width / 2 - start.x
+   const deltaY = to.y + to.height / 2 - start.y
+   const distance = Math.hypot(deltaX, deltaY)
+   if (distance < 1e-6) {
+      const zoom = Math.log(to.width / from.width)
+      return {
+         length: Math.abs(zoom) / FLIGHT_CURVE,
+         at: (progress) => viewBoxCenteredOn(start, from.width * Math.exp(zoom * progress)),
+      }
+   }
+
+   const reach = FLIGHT_CURVE ** 2 * distance
+   const widening = to.width ** 2 - from.width ** 2
+   const startAngle = -Math.asinh((widening + reach ** 2) / (2 * from.width * reach))
+   const endAngle = -Math.asinh((widening - reach ** 2) / (2 * to.width * reach))
+   return {
+      length: (endAngle - startAngle) / FLIGHT_CURVE,
+      at: (progress) => {
+         const angle = startAngle + (endAngle - startAngle) * progress
+         const travelled =
+            (from.width / reach) *
+            (Math.cosh(startAngle) * Math.tanh(angle) - Math.sinh(startAngle))
+         return viewBoxCenteredOn(
+            { x: start.x + deltaX * travelled, y: start.y + deltaY * travelled },
+            (from.width * Math.cosh(startAngle)) / Math.cosh(angle),
+         )
+      },
+   }
+}
+
 /** The view box's width on screen; `meet` shows extra map beyond it on the screen's longer side. */
 export function viewBoxPixelWidth(rect: Pick<ScreenRect, 'width' | 'height'>): number {
    return Math.min(rect.width, rect.height * MAP_ASPECT_RATIO)
