@@ -8,7 +8,18 @@
          "isBackground": true,
          "problemMatcher": {
             "owner": "typescript",
-            "pattern": "$tsc",
+            "fileLocation": ["autoDetect", "${workspaceFolder}"],
+            // Angular prints an error's message, an empty line and then its place in the code.
+            // Only the last line of a longer message ends in "[plugin …]".
+            "pattern": [
+               {
+                  "regexp": "^(?=.*\\[(?:ERROR|WARNING|plugin)\\b)(?:.*\\[(ERROR|WARNING)\\])?\\s*(.*)$",
+                  "severity": 1,
+                  "message": 2
+               },
+               { "regexp": "^\\s*$" },
+               { "regexp": "^\\s+(.+):(\\d+):(\\d+):$", "file": 1, "line": 2, "column": 3 }
+            ],
             "background": {
                "activeOnStart": true,
                "beginsPattern": {
@@ -26,7 +37,18 @@
          "isBackground": true,
          "problemMatcher": {
             "owner": "typescript",
-            "pattern": "$tsc",
+            "fileLocation": ["autoDetect", "${workspaceFolder}"],
+            // Angular prints an error's message, an empty line and then its place in the code.
+            // Only the last line of a longer message ends in "[plugin …]".
+            "pattern": [
+               {
+                  "regexp": "^(?=.*\\[(?:ERROR|WARNING|plugin)\\b)(?:.*\\[(ERROR|WARNING)\\])?\\s*(.*)$",
+                  "severity": 1,
+                  "message": 2
+               },
+               { "regexp": "^\\s*$" },
+               { "regexp": "^\\s+(.+):(\\d+):(\\d+):$", "file": 1, "line": 2, "column": 3 }
+            ],
             "background": {
                "activeOnStart": true,
                "beginsPattern": {
